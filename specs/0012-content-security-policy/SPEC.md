@@ -62,7 +62,7 @@ Priority reason: operators run MediOSS behind different proxies; a fixed policy 
 
 - **FR-001** THE SYSTEM SHALL send a `Content-Security-Policy` header on every page response that allows scripts only from the app's own origin and from inline scripts the app itself ships, and allows no `eval`-style code and no script from another origin.
 - **FR-002** THE SYSTEM SHALL NOT allow arbitrary inline scripts or inline event handlers: an inline script runs only if the app shipped it.
-- **FR-003** THE SYSTEM SHALL allow the styles, fonts, audio, video and network connections the app needs from its own origin, and `data:` and `blob:` sources only where a flow needs them, so that every flow works with no violation (US2). Images are the one exception: they may also load from any `https:` source, so that articles with linked remote images keep working. Scripts, styles, connections and frames stay limited to the app's own origin.
+- **FR-003** THE SYSTEM SHALL allow the styles, fonts, audio, video and network connections the app needs from its own origin, and `data:` and `blob:` sources only where a flow needs them, so that every flow works with no violation (US2). Images are the one exception: they may also load from any `https:` source, so that articles with linked remote images keep working. Scripts, connections and frames stay limited to the app's own origin. Styles are limited to the app's own origin and inline styles: the app sets style attributes at run time (for example sizes and grid positions in the statistics and mood screens), and a hash cannot cover a style attribute, so inline styles are allowed for styles only. This is a deliberate limit, because style injection cannot run code, and the documentation says so (FR-008).
 - **FR-004** THE SYSTEM SHALL keep the article reading view working: embedded images, audio and video that the app serves from its own authenticated routes load and play.
 - **FR-005** THE SYSTEM SHALL forbid the app from being shown inside another site's frame, forbid plugins and `<base>` rewriting, and limit form posts to its own origin.
 - **FR-006** WHEN a response is not a page (a JSON API reply, a media file, an immutable asset) THE SYSTEM SHALL still send `X-Content-Type-Options: nosniff` as today, and MAY send the policy header on it.
@@ -70,7 +70,7 @@ Priority reason: operators run MediOSS behind different proxies; a fixed policy 
 ### Operation
 
 - **FR-007** THE SYSTEM SHALL let the operator choose the policy mode with one setting: enforced (the default), report-only, or off. An unknown value stops the app at start with a clear error.
-- **FR-008** THE SYSTEM SHALL document the policy, the setting, and how to relax one directive in the deployment documentation.
+- **FR-008** THE SYSTEM SHALL document the policy, the setting, and how to relax one directive in the deployment documentation. The documentation also states two limits: that a linked remote `https:` image tells its host the reader's IP address and reading time, and that inline styles are allowed.
 
 ### Regression guard
 
@@ -103,6 +103,7 @@ none — no user interface. A blocked request shows only in the browser console.
 - The app's own inline bootstrap scripts (language boot, island loader) are static text per build; their allowance must survive a rebuild without a manual edit.
 - Article bodies are sanitized Markdown. The reading view may contain `<img>`, `<audio>` and `<video>` that point at the app's own media routes; images that an author links from an `https:` address still load, because the policy allows them (FR-003). Remote audio and video are not allowed; they must be uploaded. The documentation says so.
 - A reverse proxy that serves the app on another host or port keeps working, because "own origin" is relative to the page, not a fixed host.
+- The sources the app needs beyond its own origin are: `data:` images (an inline SVG in the support dialog's heart shape and the icon preview) and `blob:` images (the sound icon picker previews a chosen file). The app uses no WebSocket, no WebAssembly and no web worker; if one is added, a same-origin WebSocket is allowed and the others need a spec change. The plan lists every source it allows and why.
 - The setup page and the login page are page responses and carry the policy like any other.
 - A browser that ignores CSP shows the app as it does today; the policy adds protection and never removes it.
 
@@ -123,4 +124,4 @@ none — no user interface. A blocked request shows only in the browser console.
 
 ## Clarifications
 
-- 2026-12-03 (owner delegate, god): enforced is the default and report-only is the escape setting; remote `https:` images in articles stay allowed so existing articles keep working, and everything else stays strict; the policy header on non-page responses is optional (FR-006).
+- 2026-12-03 (owner decision): enforced is the default and report-only is the escape setting; remote `https:` images in articles stay allowed so existing articles keep working, and everything else stays strict; the policy header on non-page responses is optional (FR-006).
