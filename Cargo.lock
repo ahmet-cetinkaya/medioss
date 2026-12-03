@@ -2323,14 +2323,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "portability-infrastructure"
-version = "0.0.0"
-dependencies = [
- "kernel",
- "portability-application",
-]
-
-[[package]]
 name = "portability-presentation"
 version = "0.0.0"
 dependencies = [
@@ -3846,7 +3838,7 @@ dependencies = [
  "articles-presentation",
  "async-trait",
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "clap",
  "dotenvy",
