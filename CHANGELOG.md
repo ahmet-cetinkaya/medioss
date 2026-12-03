@@ -11,11 +11,13 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Changed
 
+- **An accessibility scan (axe-core, WCAG 2.1 AA, English and Turkish) now runs on every screen in CI and blocks a merge on a critical or serious violation.** The results are in `docs/ACCESSIBILITY_AUDIT.md`. The weekly dependency audit also uses the pinned Rust toolchain.
 - **The player no longer shows a round program cover while playing.** The cover is already the background.
 - **The background mix keeps playing when the meditation ends**, through the completion dialog, so the session ends softly. It stops when that dialog closes (Continue, X, Escape or a click outside), and when you leave the player.
 
 ### Fixed
 
+- **The sticky day header on Mood no longer blurs the page when the system asks for reduced transparency.**
 - **The player no longer goes idle (big clock) while the Soundscape dialog is open**, so the clock does not cover the dialog.
 - **History shows the score's face on mood entries; Home's recent programs sit side by side without wide gaps.**
 - **Admin opens Meditations first**; Users moved to `/admin/users/`.

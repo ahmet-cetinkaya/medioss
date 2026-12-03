@@ -137,3 +137,5 @@ Remediation keeps the Soft Glass look. Visible changes are limited to focus ring
 ## Clarifications
 
 _None yet._
+
+Approved after the independent review passed at commit 978f8cb.

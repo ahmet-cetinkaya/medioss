@@ -18,5 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Activate pinned toolchain
+        run: rustup show active-toolchain
+
       - name: Dependency advisories
         run: cargo install cargo-audit --version 0.22.2 --locked && cargo audit

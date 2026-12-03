@@ -361,6 +361,8 @@ Use at most one primary button per view.
 
 ## 8. Accessibility (WCAG 2.1 AA)
 
+The audit results and the checks that keep them are in [ACCESSIBILITY_AUDIT.md](ACCESSIBILITY_AUDIT.md).
+
 MediOSS commits to WCAG 2.1 AA. The soft aesthetic needs these guardrails:
 
 - **Contrast:** `--text-muted` on a translucent surface over the pastel canvas is the main risk. Verify every text token against the _actual composited_ background (worst case: bottom-right lavender). Body text needs 4.5:1, large text (≥ 24 px, or ≥ 19 px bold) needs 3:1. Darken `--text-muted` before reducing its use.
