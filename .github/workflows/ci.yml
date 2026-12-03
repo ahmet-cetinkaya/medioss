@@ -93,6 +93,49 @@ jobs:
         run: grep -q astro-island dist/index.html
         working-directory: src/apps/web-ui
 
+  # Scans every screen and dialog with axe-core in a real browser. The merge is
+  # blocked on any critical or serious WCAG 2.1 AA violation. It builds the
+  # app through `make run`, so it needs its own job instead of the build-only
+  # web-ui job.
+  a11y:
+    runs-on: ubuntu-latest
+    env:
+      SESSION_SECRET: ci-e2e-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Activate pinned toolchain
+        run: rustup show active-toolchain
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install
+        run: bun install --frozen-lockfile
+        working-directory: src/apps/web-ui
+
+      - name: Install browser
+        run: bunx playwright install --with-deps chromium
+        working-directory: src/apps/web-ui
+
+      - name: Accessibility scan
+        run: bunx playwright test --project=a11y
+        working-directory: src/apps/web-ui
+
+      - name: Upload scan evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-results
+          path: .agents/qa/test-results-3000
+          if-no-files-found: ignore
+
   # Independent of the other jobs (the Dockerfile builds the UI and the binary
   # itself), so it runs alongside them instead of after them.
   docker-smoke:

@@ -1,3 +1,5 @@
+// Spec 0011: this is the merge-gating accessibility scan (the `a11y` Playwright
+// project, run by the CI job of the same name). Origin: T25 of spec 0009.
 // T25: axe-core (WCAG 2.0 A/AA + 2.1 AA) on every screen, the forced
 // change-password view, and every dialog/sheet, in English and Turkish
 // (SC-012). Zero serious or critical violations. Dialogs are only opened and
@@ -7,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { newApi, postJson } from "../support/api-client";
+import { FIXTURES } from "../support/fixtures-media";
 import { scanA11y } from "../support/a11y";
 import { loginApi, storageStatePath, USERS } from "../support/auth";
 import { evidenceDir } from "../support/evidence";
@@ -24,9 +27,13 @@ import {
 } from "../../src/lib/screens/admin/admin.messages";
 import { playerMessages } from "../../src/lib/screens/player/player.messages";
 import { soundscapeMessages } from "../../src/lib/screens/soundscape/soundscape.messages";
-import { navMessages } from "../../src/lib/i18n/common.messages";
+import {
+  actionMessages,
+  navMessages,
+} from "../../src/lib/i18n/common.messages";
 import { signOutMessages } from "../../src/lib/components/shell/shell.messages";
-import { FIXTURES } from "../support/fixtures-media";
+import { seedArticle, type SeededArticle } from "../support/seed-article";
+import { articlesAdminMessages } from "../../src/lib/screens/articles/articles.messages";
 
 type Copy = Record<AppLocale, string | ((p: any) => string)>;
 
@@ -45,6 +52,15 @@ const dialogs = (page: Page): Locator =>
   page.locator('[role="dialog"], [role="alertdialog"]');
 
 /** Waits for the screen's data to load and for animations to finish. */
+async function chooseMenuAction(
+  page: Page,
+  menu: string | RegExp,
+  action: string,
+): Promise<void> {
+  await page.getByRole("button", { name: menu }).first().click();
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
+}
+
 async function settle(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
   await expect(page.locator('[data-region-state="loading"]')).toHaveCount(0);
@@ -118,6 +134,7 @@ for (const locale of ["en", "tr"] as const) {
           ["history", "/history/"],
           ["stats", "/stats/"],
           ["settings", "/settings/"],
+          ["about", "/about/"],
         ];
         for (const [name, url] of memberScreens) {
           await page.goto(url);
@@ -170,13 +187,19 @@ for (const locale of ["en", "tr"] as const) {
         // Mood delete.
         await page.goto("/mood/");
         await settle(page);
-        await page
-          .getByRole("button", {
-            name: locale === "en" ? /^Delete entry from/ : /kaydını sil$/,
-          })
-          .first()
-          .click();
+        await chooseMenuAction(
+          page,
+          locale === "en" ? /^Actions for entry/ : /kaydı için işlemler$/,
+          copy(actionMessages.delete, locale),
+        );
         await scanDialog(page, `${locale}-dialog-mood-delete`);
+
+        // Shell layouts: rail (768px) and bottom bar (375px).
+        for (const width of [768, 375] as const) {
+          await page.setViewportSize(viewport(width));
+          await page.goto("/");
+          await scan(page, `${locale}-screen-home-${width}`);
+        }
 
         // More sheet (375px).
         await page.setViewportSize(viewport(375));
@@ -229,7 +252,7 @@ for (const locale of ["en", "tr"] as const) {
         await page.goto("/admin/");
         await scan(page, `${locale}-screen-admin`);
 
-        await page.goto("/admin/?section=users");
+        await page.goto("/admin/users/");
         await settle(page);
         const email = { email: USERS.member.email };
         await page
@@ -245,39 +268,57 @@ for (const locale of ["en", "tr"] as const) {
           .click();
         await scanDialog(page, `${locale}-dialog-user-delete`);
 
-        await page.goto("/admin/?section=soundscape");
+        await page.goto("/admin/soundscape/");
         await settle(page);
         const category = { name: seed.soundCategories.studio.name };
-        await page
-          .getByRole("button", {
-            name: copy(soundAdminMessages.renameNamed, locale, category),
-            exact: true,
-          })
-          .click();
+        const categoryMenu = copy(
+          soundAdminMessages.categoryActions,
+          locale,
+          category,
+        );
+        await chooseMenuAction(
+          page,
+          categoryMenu,
+          copy(actionMessages.rename, locale),
+        );
         await scanDialog(page, `${locale}-dialog-category-rename`);
-        await page
-          .getByRole("button", {
-            name: copy(soundAdminMessages.deleteNamed, locale, category),
-            exact: true,
-          })
-          .click();
+        await chooseMenuAction(
+          page,
+          categoryMenu,
+          copy(actionMessages.delete, locale),
+        );
         await scanDialog(page, `${locale}-dialog-category-delete`);
 
-        const sound = { name: seed.sounds.rain.name };
-        const sounds = page.getByRole("region", {
-          name: locale === "en" ? "Sounds" : "Sesler",
-          exact: true,
-        });
-        await sounds
+        await page
           .getByRole("button", {
-            name: copy(soundAdminMessages.editNamed, locale, sound),
+            name: copy(
+              soundAdminMessages.selectCategory,
+              locale,
+              seed.soundCategories.weather,
+            ),
+          })
+          .click();
+        const sound = { name: seed.sounds.rain.name };
+        const sounds = page.getByRole("list").filter({
+          has: page.getByText(seed.sounds.wind.name, { exact: true }),
+        });
+        const soundMenu = copy(soundAdminMessages.soundActions, locale, sound);
+        await sounds
+          .getByRole("button", { name: soundMenu, exact: true })
+          .click();
+        await page
+          .getByRole("menuitem", {
+            name: copy(actionMessages.edit, locale),
             exact: true,
           })
           .click();
         await scanDialog(page, `${locale}-dialog-sound-edit`);
         await sounds
-          .getByRole("button", {
-            name: copy(soundAdminMessages.deleteNamed, locale, sound),
+          .getByRole("button", { name: soundMenu, exact: true })
+          .click();
+        await page
+          .getByRole("menuitem", {
+            name: copy(actionMessages.delete, locale),
             exact: true,
           })
           .click();
@@ -313,13 +354,95 @@ for (const locale of ["en", "tr"] as const) {
           name: copy(deleteAccountMessages.heading, locale),
           exact: true,
         });
-        await danger.getByRole("textbox").fill(user.email);
         await danger
           .getByRole("button", {
             name: copy(deleteAccountMessages.action, locale),
           })
           .click();
         await scanDialog(page, `${locale}-dialog-account-delete`);
+      });
+    });
+  });
+}
+
+for (const locale of ["en", "tr"] as const) {
+  test.describe(`a11y articles (${locale})`, () => {
+    test.use(localeOptions(locale));
+    let seeded: SeededArticle;
+    test.beforeAll(async () => {
+      seeded = await seedArticle();
+    });
+
+    test.describe("member", () => {
+      test.use({ storageState: storageStatePath("member") });
+
+      test("list and reading view have no serious or critical violations", async ({
+        page,
+      }) => {
+        await page.goto("/articles/");
+        await expect(page.getByText(seeded.title)).toBeVisible();
+        await scan(page, `${locale}-screen-articles-list`);
+        await page.goto(`/articles/${seeded.id}/`);
+        await expect(
+          page.getByRole("heading", { name: "Heading" }),
+        ).toBeVisible();
+        await scan(page, `${locale}-screen-article-reading`);
+      });
+    });
+
+    test.describe("admin", () => {
+      test.use({ storageState: storageStatePath("admin") });
+
+      test("articles admin, editor and dialogs have no serious or critical violations", async ({
+        page,
+      }) => {
+        test.setTimeout(180_000);
+        const m = articlesAdminMessages;
+        await page.goto("/admin/articles/");
+        await page
+          .getByRole("button", {
+            name: copy(m.selectCategory, locale, { name: seeded.categoryName }),
+          })
+          .click();
+        await expect(page.getByText(seeded.title)).toBeVisible();
+        await scan(page, `${locale}-screen-admin-articles`);
+
+        await page
+          .getByRole("button", { name: copy(m.addCategory, locale) })
+          .click();
+        await scanDialog(page, `${locale}-dialog-article-category-add`);
+
+        await page
+          .getByRole("button", {
+            name: copy(m.deleteArticle, locale),
+          })
+          .first()
+          .click();
+        await scanDialog(page, `${locale}-dialog-article-delete`);
+
+        await page
+          .getByRole("button", { name: copy(m.newArticle, locale) })
+          .click();
+        await expect(
+          page.getByLabel(copy(m.titleLabel, locale), { exact: true }),
+        ).toBeVisible();
+        await scan(page, `${locale}-screen-article-editor-new`);
+
+        await page.goto("/admin/articles/");
+        await page
+          .getByRole("button", {
+            name: copy(m.selectCategory, locale, { name: seeded.categoryName }),
+          })
+          .click();
+        await page
+          .getByRole("button", {
+            name: copy(m.editArticle, locale, { title: seeded.title }),
+          })
+          .click();
+        await expect(
+          page.getByLabel(copy(m.titleLabel, locale), { exact: true }),
+        ).toBeVisible();
+        await scan(page, `${locale}-screen-article-editor-edit`);
       });
     });
   });

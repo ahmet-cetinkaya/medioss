@@ -79,7 +79,7 @@
       {#each days as day (day.key)}
         <section class="flex flex-col gap-3" data-testid="mood-day">
           <h3
-            class="sticky top-0 z-10 bg-surface-solid/90 py-2 text-label font-semibold text-ink-muted backdrop-blur-sm"
+            class="sticky top-0 z-10 bg-surface-solid/90 py-2 text-label font-semibold text-ink-muted backdrop-blur-sm reduce-transparency:bg-surface-solid reduce-transparency:backdrop-blur-none"
           >
             {dayHeading(day.iso)}
           </h3>

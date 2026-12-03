@@ -1,9 +1,11 @@
-// axe-core scan limited to WCAG 2.0 A/AA and 2.1 AA; returns serious and critical violations.
+// axe-core scan limited to WCAG 2.0 A/AA and 2.1 AA; returns serious and critical violations and records every finding.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { saveJson } from "./evidence";
 
 export const A11Y_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
+
+const GATED_IMPACTS = ["serious", "critical"];
 
 export type A11yViolation = {
   id: string;
@@ -20,21 +22,22 @@ export async function scanA11y(
   const results = await configure(
     new AxeBuilder({ page }).withTags(A11Y_TAGS),
   ).analyze();
-  const violations = results.violations
-    .filter(
-      (violation) =>
-        violation.impact === "serious" || violation.impact === "critical",
-    )
-    .map((violation) => ({
-      id: violation.id,
-      impact: violation.impact ?? "",
-      help: violation.help,
-      nodes: violation.nodes.map((node) => node.target.join(" ")),
-    }));
+  const findings = results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact ?? "",
+    help: violation.help,
+    nodes: violation.nodes.map((node) => node.target.join(" ")),
+  }));
+  // Moderate and minor findings are recorded in the evidence (audit record)
+  // but do not fail the scan; only the gated impacts do.
+  const violations = findings.filter((finding) =>
+    GATED_IMPACTS.includes(finding.impact),
+  );
   saveJson(evidence.task, `axe-${evidence.name}`, {
     url: page.url(),
     tags: A11Y_TAGS,
     violations,
+    findings,
   });
   return violations;
 }

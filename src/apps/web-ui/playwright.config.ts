@@ -34,6 +34,8 @@ export default defineConfig({
     // suites are retired into e2e/extended/ (see the policy note above).
     { name: "core", testDir: "./e2e/core", dependencies: ["seed"] },
     { name: "seeded", testDir: "./e2e/seeded", dependencies: ["seed"] },
+    // Merge-gating accessibility scan (spec 0011); CI runs it as its own job.
+    { name: "a11y", testDir: "./e2e/a11y", dependencies: ["seed"] },
   ],
   webServer: webServer(),
 });
