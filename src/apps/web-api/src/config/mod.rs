@@ -13,6 +13,7 @@ use url::{Position, Url};
 
 // The file name mirrors the domain topic; splitting it out keeps one type per file.
 #[allow(clippy::module_inception)]
+pub mod compression_mode;
 pub mod config;
 pub mod csp_mode;
 pub mod error;
@@ -20,6 +21,7 @@ pub mod perf_timing;
 pub mod session_secret;
 pub mod upload_limits;
 
+pub use compression_mode::CompressionMode;
 pub use config::Config;
 pub use csp_mode::CspMode;
 pub use error::ConfigError;
@@ -42,6 +44,7 @@ const MEDIOSS_ORIGIN_VAR: &str = "MEDIOSS_ORIGIN";
 const DEV_ORIGIN_VAR: &str = "MEDIOSS_DEV_ORIGIN";
 const SESSION_COOKIE_SECURE_VAR: &str = "SESSION_COOKIE_SECURE";
 const CSP_VAR: &str = "MEDIOSS_CSP";
+const COMPRESSION_VAR: &str = "MEDIOSS_COMPRESSION";
 const PERF_TIMING_VAR: &str = "MEDIOSS_PERF_TIMING";
 const MAX_UPLOAD_BYTES_VAR: &str = "MEDIOSS_MAX_UPLOAD_BYTES";
 const MAX_SOUND_UPLOAD_BYTES_VAR: &str = "MEDIOSS_MAX_SOUND_UPLOAD_BYTES";
@@ -155,6 +158,12 @@ pub fn from_vars(vars: &dyn Fn(&str) -> Option<String>) -> Result<Config, Config
         Some(value) => CspMode::parse(value.trim()).ok_or(ConfigError::InvalidCspMode { value })?,
     };
 
+    let compression = match vars(COMPRESSION_VAR) {
+        None => CompressionMode::default(),
+        Some(value) => CompressionMode::parse(value.trim())
+            .ok_or(ConfigError::InvalidCompressionMode { value })?,
+    };
+
     let perf_timing = match vars(PERF_TIMING_VAR) {
         None => PerfTiming::default(),
         Some(value) => {
@@ -196,6 +205,7 @@ pub fn from_vars(vars: &dyn Fn(&str) -> Option<String>) -> Result<Config, Config
         dev_origin,
         session_cookie_secure,
         csp_mode,
+        compression,
         perf_timing,
         upload_limits,
     })

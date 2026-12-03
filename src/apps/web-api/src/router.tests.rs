@@ -6,7 +6,7 @@ use axum::{
 use tower::ServiceExt;
 
 use crate::{
-    config::{CspMode, PerfTiming},
+    config::{CompressionMode, CspMode, PerfTiming},
     router::router,
     test_support::{test_state, test_state_with_cookie_secure},
 };
@@ -314,4 +314,105 @@ async fn server_timing_is_sent_on_api_responses_when_switched_on() {
     let response = get(&app, "/api/health").await;
 
     assert!(header_value(&response, "server-timing").starts_with("app;dur="));
+}
+
+const TEXT: &str = "<html><body>a body long enough to be worth compressing, repeated repeated repeated repeated repeated repeated</body></html>";
+
+async fn router_with_compression(mode: CompressionMode) -> (Router, tempfile::TempDir) {
+    let (mut state, directory) = test_state().await;
+    write_static(&directory, "index.html", TEXT);
+    write_static(&directory, "_astro/app.js", &"console.log(1);".repeat(50));
+    write_static(&directory, "tone.mp3", &"audio bytes ".repeat(50));
+    let mut config = (*state.config).clone();
+    config.compression = mode;
+    state.config = std::sync::Arc::new(config);
+    (router(state), directory)
+}
+
+async fn get_encoded(app: &Router, uri: &str, encoding: &str) -> Response<Body> {
+    app.clone()
+        .oneshot(
+            Request::get(uri)
+                .header(header::ACCEPT_ENCODING, encoding)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn pages_and_scripts_are_compressed_with_gzip_or_brotli() {
+    let (app, _directory) = router_with_compression(CompressionMode::On).await;
+
+    for uri in ["/", "/_astro/app.js"] {
+        let gzip = get_encoded(&app, uri, "gzip").await;
+        assert_eq!(header_value(&gzip, "content-encoding"), "gzip", "{uri}");
+        let brotli = get_encoded(&app, uri, "br").await;
+        assert_eq!(header_value(&brotli, "content-encoding"), "br", "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn a_client_that_accepts_no_encoding_gets_the_plain_body() {
+    let (app, _directory) = router_with_compression(CompressionMode::On).await;
+    let response = get(&app, "/").await;
+
+    assert!(response.headers().get("content-encoding").is_none());
+    assert_eq!(body_text(response).await, TEXT);
+}
+
+#[tokio::test]
+async fn audio_is_never_compressed() {
+    let (app, _directory) = router_with_compression(CompressionMode::On).await;
+    let response = get_encoded(&app, "/tone.mp3", "gzip, br").await;
+
+    assert!(response.headers().get("content-encoding").is_none());
+}
+
+#[tokio::test]
+async fn a_ranged_media_read_still_returns_the_requested_bytes() {
+    let (app, _directory) = router_with_compression(CompressionMode::On).await;
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get("/tone.mp3")
+                .header(header::ACCEPT_ENCODING, "gzip, br")
+                .header(header::RANGE, "bytes=0-4")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+    assert!(response.headers().get("content-encoding").is_none());
+    assert_eq!(body_text(response).await, "audio");
+}
+
+#[tokio::test]
+async fn a_response_that_is_already_encoded_is_not_compressed_again() {
+    let app = Router::new()
+        .route(
+            "/encoded",
+            axum::routing::get(|| async {
+                (
+                    [(header::CONTENT_ENCODING, "br")],
+                    "already compressed already compressed already compressed",
+                )
+            }),
+        )
+        .layer(super::compression_layer());
+    let response = get_encoded(&app, "/encoded", "gzip, br").await;
+
+    assert_eq!(header_value(&response, "content-encoding"), "br");
+}
+
+#[tokio::test]
+async fn switching_compression_off_sends_identity() {
+    let (app, _directory) = router_with_compression(CompressionMode::Off).await;
+    let response = get_encoded(&app, "/", "gzip, br").await;
+
+    assert!(response.headers().get("content-encoding").is_none());
+    assert_eq!(body_text(response).await, TEXT);
 }

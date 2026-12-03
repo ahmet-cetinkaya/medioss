@@ -329,6 +329,28 @@ fn csp_mode_rejects_an_unknown_value_and_names_the_variable() {
 }
 
 #[test]
+fn compression_is_on_by_default_and_off_when_set() {
+    let config = from_vars(&required_vars(&[])).unwrap();
+    assert_eq!(config.compression, CompressionMode::On);
+
+    let config = from_vars(&required_vars(&[("MEDIOSS_COMPRESSION", "off")])).unwrap();
+    assert_eq!(config.compression, CompressionMode::Off);
+}
+
+#[test]
+fn compression_rejects_an_unknown_value_and_names_the_variable() {
+    let error = from_vars(&required_vars(&[("MEDIOSS_COMPRESSION", "gzip")])).unwrap_err();
+
+    assert_eq!(
+        error,
+        ConfigError::InvalidCompressionMode {
+            value: "gzip".to_owned()
+        }
+    );
+    assert!(error.to_string().contains("MEDIOSS_COMPRESSION"));
+}
+
+#[test]
 fn perf_timing_is_off_by_default_and_on_when_set() {
     let config = from_vars(&required_vars(&[])).unwrap();
     assert_eq!(config.perf_timing, PerfTiming::Off);

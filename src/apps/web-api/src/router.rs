@@ -7,12 +7,18 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
+use tower_http::{
+    compression::{
+        predicate::{DefaultPredicate, NotForContentType, Predicate},
+        CompressionLayer,
+    },
+    services::ServeDir,
+};
 use tower_sessions::{Expiry, SessionManagerLayer};
 
 use crate::{
-    config::PerfTiming,
+    config::{CompressionMode, PerfTiming},
     content_security_policy::{apply_content_security_policy, ContentSecurityPolicyHeader},
     server_timing::add_server_timing,
     session::resolve_actor,
@@ -106,10 +112,27 @@ pub fn router(state: AppState) -> Router {
         None => app,
     };
 
-    match state.config.perf_timing {
+    let app = match state.config.perf_timing {
         PerfTiming::On => app.layer(axum::middleware::from_fn(add_server_timing)),
         PerfTiming::Off => app,
+    };
+
+    match state.config.compression {
+        CompressionMode::On => app.layer(compression_layer()),
+        CompressionMode::Off => app,
     }
+}
+
+/// Text compresses well; media, fonts and images are already compressed, and a
+/// response with a `Content-Encoding` or a `Content-Range` (a ranged media
+/// read) is left alone by the layer itself.
+fn compression_layer() -> CompressionLayer<impl Predicate> {
+    CompressionLayer::new().compress_when(
+        DefaultPredicate::new()
+            .and(NotForContentType::new("audio/"))
+            .and(NotForContentType::new("video/"))
+            .and(NotForContentType::new("font/")),
+    )
 }
 
 /// Content-hashed assets are immutable; everything else must revalidate.
