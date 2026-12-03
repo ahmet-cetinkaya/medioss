@@ -1,7 +1,7 @@
 ---
 title: Accessibility audit
 id: 0011-accessibility-audit
-status: draft
+status: approved
 capability: accessibility
 created: 2026-12-03
 plan:
