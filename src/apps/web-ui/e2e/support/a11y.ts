@@ -1,6 +1,6 @@
 // axe-core scan limited to WCAG 2.0 A/AA and 2.1 AA; returns serious and critical violations and records every finding.
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { saveJson } from "./evidence";
 
 export const A11Y_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
@@ -40,4 +40,14 @@ export async function scanA11y(
     findings,
   });
   return violations;
+}
+
+/** Scans the page and fails the test on a critical or serious violation. */
+export async function expectNoSeriousViolations(
+  page: Page,
+  name: string,
+): Promise<void> {
+  const safeName = name.replace(/[^a-zA-Z0-9._-]+/g, "-");
+  const violations = await scanA11y(page, { task: "T25", name: safeName });
+  expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
 }

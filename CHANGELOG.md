@@ -18,6 +18,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Fixed
 
+- **Pressing Play in the player by keyboard no longer drops focus to the page**, so Space pauses and Tab continues from the control you used.
 - **The sticky day header on Mood no longer blurs the page when the system asks for reduced transparency.**
 - **The player no longer goes idle (big clock) while the Soundscape dialog is open**, so the clock does not cover the dialog.
 - **History shows the score's face on mood entries; Home's recent programs sit side by side without wide gaps.**

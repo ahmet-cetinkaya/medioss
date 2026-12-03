@@ -5,28 +5,32 @@ This record lists what the accessibility audit checked, what it found and what c
 ## How it is checked
 
 - **Automated scan.** axe-core runs with the tags `wcag2a`, `wcag2aa` and `wcag21aa` on every flow below, in English and in Turkish, on the populated (seeded) instance. A critical or serious violation fails the test. Every finding of any impact is also saved to the run evidence.
-- **Keyboard.** `keyboard-and-preferences.e2e.ts` presses Tab through nine member screens and fails if a visible control is never focused or if focus is trapped. A radio group counts as one Tab stop, and its options move with the arrow keys. The same file opens a menu and a dialog by keyboard and checks that focus moves in, stays inside the dialog, and returns to the control on Escape.
-- **Reflow.** At 320 CSS px wide, nine member screens do not scroll sideways.
+- **Setup, empty and error states.** The first-run setup form (English and Turkish) and its status-error state are scanned. Every empty state (Home, Library, Soundscape, Mood, History, Statistics) is scanned in English and Turkish. Home, Library, Soundscape, Mood, History, Statistics and Articles are scanned in English and Turkish with their API requests failing (500).
+- **Keyboard.** `keyboard-and-preferences.e2e.ts` presses Tab through nine member screens and four admin screens, and through the empty and error states in both languages. It fails if a visible control is never focused or if focus is trapped. A radio group counts as one Tab stop, and its options move with the arrow keys. The same file opens a menu and a dialog by keyboard and checks that focus moves in, stays inside the dialog, and returns to the control on Escape.
+- **Keyboard stories.** `keyboard-stories.e2e.ts` runs the nine scripted keyboard-only stories (US1 to US9) in the `a11y` project, so CI runs them. Five of them were repaired for the current markup (US2, US3, US5, US6, US7).
+- **Reflow and zoom.** At 320 CSS px and at 640 CSS px wide, nine member screens and four admin screens do not scroll sideways, in English and Turkish. 640 CSS px is what a 1280 px window renders at 200 percent browser zoom, so the check uses that width as its method.
 - **Reduced motion and reduced transparency.** Both settings are emulated together. No element keeps a backdrop blur and no animation repeats forever, on Home, Library, Soundscape, Mood, Articles and the article reading view.
 
 ## Result per flow
 
 | Flow | Scan (EN, TR) | Dialogs and sheets scanned | Keyboard walk |
 | --- | --- | --- | --- |
-| Login, forced password change | clean | none | scan only¹ |
+| Setup (form, status error) | clean | none | scan only |
+| Login, forced password change | clean | none | scan only |
 | Home, Library, Program, Player, Soundscape, Mood, History, Statistics, Settings, About | clean | sign out, note delete, mix rename and delete, mood delete, avatar remove, account delete | all controls reached, no trap |
 | Navigation shell | clean | More sheet (375 px), rail (768 px), bottom bar (375 px) | all controls reached, no trap |
 | Articles list, article reading view | clean | none | all controls reached, no trap |
-| Admin: users, soundscape, articles | clean | user disable and delete, category rename and delete, sound edit and delete, article category add, article delete, article editor (new, edit) | scan only² |
-
-¹ The older keyboard suites in `e2e/extended/` are retired. Five of their nine stories no longer match the markup and fail on selectors, so they are not used as evidence here. ² The Tab walk covers member screens. The admin screens are covered by the scan, and by the dialog focus check on the shared dialog component.
+| Admin: users, soundscape, articles | clean | user disable and delete, category rename and delete, sound edit and delete, article category add, article delete, article editor (new, edit) | all controls reached, no trap |
+| Error states (API fails) | clean (EN, TR) | none | all controls reached, no trap |
+| Empty states | clean (EN, TR) | none | all controls reached, no trap |
 
 ## Findings
 
 | Rule | Element | Impact | Language | Status |
 | --- | --- | --- | --- | --- |
 | backdrop blur kept under reduced transparency (FR-011) | sticky day header on Mood (`mood-entries-panel.svelte`) | not an axe rule | both | Fixed: the header is opaque and has no blur under `prefers-reduced-transparency: reduce`. |
-| axe-core, any rule | all 72 scans | critical to minor | both | None reported. No critical, serious, moderate or minor violation was found, so no finding is accepted without a fix (FR-004, FR-008). |
+| keyboard focus lost when the player enters its focus overlay | Player, after Play by keyboard (`player-focus-overlay.ts`) | not an axe rule | both | Fixed: moving the controls to the page body dropped focus to the page. Focus now stays on the pressed control. Found by the repaired US3 story. |
+| axe-core, any rule | all scans | critical to minor | both | None reported. No critical, serious, moderate or minor violation was found, so no finding is accepted without a fix (FR-004, FR-008). |
 
 ## Regression guard
 
@@ -37,5 +41,4 @@ This record lists what the accessibility audit checked, what it found and what c
 
 - Whether alternative text and link names are meaningful. Automated rules cannot judge this.
 - Text contrast over article covers and the focus-indicator contrast, beyond what axe-core's contrast rule checks.
-- 200 percent browser zoom. Reflow is checked at 320 CSS px only.
 - A real screen reader. The checks are headless.

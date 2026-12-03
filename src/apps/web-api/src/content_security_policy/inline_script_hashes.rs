@@ -9,8 +9,8 @@ const SCRIPT_OPEN: &str = "<script";
 const SCRIPT_CLOSE: &str = "</script>";
 
 /// Returns the sorted `sha256-...` sources of every inline script in the HTML
-/// files under `static_dir`. A missing or unreadable directory gives none, and
-/// symbolic links are not followed.
+/// files under `static_dir`. A missing or unreadable directory gives none. A
+/// symbolic link to an HTML file is read; a link to a directory is not entered.
 pub(super) fn inline_script_hashes(static_dir: &Path) -> BTreeSet<String> {
     let mut hashes = BTreeSet::new();
     collect(static_dir, &mut hashes);
@@ -23,22 +23,29 @@ fn collect(directory: &Path, hashes: &mut BTreeSet<String>) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        // `file_type` does not follow symlinks, so a link cycle cannot recurse forever.
+        // `file_type` does not follow symlinks, so a link to a directory is not
+        // entered and a link cycle cannot recurse forever.
         let Ok(file_type) = entry.file_type() else {
             continue;
         };
         if file_type.is_dir() {
             collect(&path, hashes);
-        } else if file_type.is_file()
-            && path
-                .extension()
-                .is_some_and(|extension| extension == "html")
-        {
+        } else if is_html(&path) && is_regular_file(&path) {
             if let Ok(page) = fs::read_to_string(&path) {
                 hashes.extend(inline_scripts(&page).map(hash_source));
             }
         }
     }
+}
+
+fn is_html(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension == "html")
+}
+
+/// True for a regular file, or a symbolic link that points at one.
+fn is_regular_file(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
 }
 
 /// The text of every `<script>` that has no `src` attribute.
