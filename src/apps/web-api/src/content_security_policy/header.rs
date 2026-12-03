@@ -23,7 +23,7 @@ pub struct ContentSecurityPolicyHeader {
 }
 
 impl ContentSecurityPolicyHeader {
-    /// `None` when the mode is off, or when the policy is not a valid header value.
+    /// `None` when the mode is off.
     pub fn for_static_dir(static_dir: &Path, mode: CspMode) -> Option<Arc<Self>> {
         let name = match mode {
             CspMode::Off => return None,
@@ -31,7 +31,8 @@ impl ContentSecurityPolicyHeader {
             CspMode::ReportOnly => HeaderName::from_static(REPORT_ONLY_HEADER),
         };
         let policy = build_policy(&inline_script_hashes(static_dir));
-        let value = HeaderValue::from_str(&policy).ok()?;
+        // The policy is fixed ASCII plus base64 hashes, so this cannot fail.
+        let value = HeaderValue::from_str(&policy).expect("the policy is printable ASCII");
         Some(Arc::new(Self { name, value }))
     }
 }

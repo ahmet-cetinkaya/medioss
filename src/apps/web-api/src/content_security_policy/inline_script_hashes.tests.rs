@@ -47,3 +47,17 @@ fn identical_scripts_on_many_pages_give_one_hash() {
 fn a_missing_directory_gives_no_hashes() {
     assert!(inline_script_hashes(Path::new("/nonexistent/medioss-static")).is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn a_symlink_cycle_does_not_recurse_forever() {
+    let directory = tempfile::tempdir().unwrap();
+    fs::write(
+        directory.path().join("index.html"),
+        "<script>alert(1)</script>",
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(directory.path(), directory.path().join("loop")).unwrap();
+
+    assert_eq!(inline_script_hashes(directory.path()).len(), 1);
+}

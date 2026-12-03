@@ -9,7 +9,8 @@ const SCRIPT_OPEN: &str = "<script";
 const SCRIPT_CLOSE: &str = "</script>";
 
 /// Returns the sorted `sha256-...` sources of every inline script in the HTML
-/// files under `static_dir`. A missing or unreadable directory gives none.
+/// files under `static_dir`. A missing or unreadable directory gives none, and
+/// symbolic links are not followed.
 pub(super) fn inline_script_hashes(static_dir: &Path) -> BTreeSet<String> {
     let mut hashes = BTreeSet::new();
     collect(static_dir, &mut hashes);
@@ -22,11 +23,16 @@ fn collect(directory: &Path, hashes: &mut BTreeSet<String>) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.is_dir() {
+        // `file_type` does not follow symlinks, so a link cycle cannot recurse forever.
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_dir() {
             collect(&path, hashes);
-        } else if path
-            .extension()
-            .is_some_and(|extension| extension == "html")
+        } else if file_type.is_file()
+            && path
+                .extension()
+                .is_some_and(|extension| extension == "html")
         {
             if let Ok(page) = fs::read_to_string(&path) {
                 hashes.extend(inline_scripts(&page).map(hash_source));
