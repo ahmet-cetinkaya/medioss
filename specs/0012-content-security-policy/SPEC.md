@@ -1,7 +1,7 @@
 ---
 title: Content Security Policy
 id: 0012-content-security-policy
-status: draft
+status: approved
 capability: security-headers
 created: 2026-12-03
 plan:
@@ -62,7 +62,7 @@ Priority reason: operators run MediOSS behind different proxies; a fixed policy 
 
 - **FR-001** THE SYSTEM SHALL send a `Content-Security-Policy` header on every page response that allows scripts only from the app's own origin and from inline scripts the app itself ships, and allows no `eval`-style code and no script from another origin.
 - **FR-002** THE SYSTEM SHALL NOT allow arbitrary inline scripts or inline event handlers: an inline script runs only if the app shipped it.
-- **FR-003** THE SYSTEM SHALL allow the styles, fonts, audio, video and network connections the app needs from its own origin, and `data:` and `blob:` sources only where a flow needs them, so that every flow works with no violation (US2). Images are the one exception: they may also load from any `https:` source, so that articles with linked remote images keep working. Scripts, connections and frames stay limited to the app's own origin. Styles are limited to the app's own origin and inline styles: the app sets style attributes at run time (for example sizes and grid positions in the statistics and mood screens), and a hash cannot cover a style attribute, so inline styles are allowed for styles only. This is a deliberate limit, because style injection cannot run code, and the documentation says so (FR-008).
+- **FR-003** THE SYSTEM SHALL allow the styles, fonts, audio, video and network connections the app needs from its own origin, and `data:` and `blob:` sources only where a flow needs them, so that every flow works with no violation (US2). Images are the one exception: they may also load from any `https:` source, so that articles with linked remote images keep working. Scripts, connections and frames stay limited to the app's own origin. Styles are limited to the app's own origin and inline styles: the app sets style attributes at run time (for example sizes and grid positions in the statistics and mood screens), and a hash cannot cover a style attribute, so inline styles are allowed for styles only. This is a deliberate limit, because injected styles cannot run script, although they can still change the look and, with remote images allowed, can send page data to an `https:` host. The documentation says so (FR-008).
 - **FR-004** THE SYSTEM SHALL keep the article reading view working: embedded images, audio and video that the app serves from its own authenticated routes load and play.
 - **FR-005** THE SYSTEM SHALL forbid the app from being shown inside another site's frame, forbid plugins and `<base>` rewriting, and limit form posts to its own origin.
 - **FR-006** WHEN a response is not a page (a JSON API reply, a media file, an immutable asset) THE SYSTEM SHALL still send `X-Content-Type-Options: nosniff` as today, and MAY send the policy header on it.
@@ -125,3 +125,5 @@ none — no user interface. A blocked request shows only in the browser console.
 ## Clarifications
 
 - 2026-12-03 (owner decision): enforced is the default and report-only is the escape setting; remote `https:` images in articles stay allowed so existing articles keep working, and everything else stays strict; the policy header on non-page responses is optional (FR-006).
+
+Approved after the independent review passed at commit 99518cd.
