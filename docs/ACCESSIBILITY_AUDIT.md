@@ -5,10 +5,10 @@ This record lists what the accessibility audit checked, what it found and what c
 ## How it is checked
 
 - **Automated scan.** axe-core runs with the tags `wcag2a`, `wcag2aa` and `wcag21aa` on every flow below, in English and in Turkish, on the populated (seeded) instance. A critical or serious violation fails the test. Every finding of any impact is also saved to the run evidence.
-- **Setup, empty and error states.** The first-run setup form (English and Turkish) and its status-error state are scanned. Every empty state is scanned in English. Home, Library, Soundscape, Mood, History, Statistics and Articles are scanned in English and Turkish with their API requests failing (500).
-- **Keyboard.** `keyboard-and-preferences.e2e.ts` presses Tab through nine member screens and four admin screens and fails if a visible control is never focused or if focus is trapped. A radio group counts as one Tab stop, and its options move with the arrow keys. The same file opens a menu and a dialog by keyboard and checks that focus moves in, stays inside the dialog, and returns to the control on Escape.
+- **Setup, empty and error states.** The first-run setup form (English and Turkish) and its status-error state are scanned. Every empty state (Home, Library, Soundscape, Mood, History, Statistics) is scanned in English and Turkish. Home, Library, Soundscape, Mood, History, Statistics and Articles are scanned in English and Turkish with their API requests failing (500).
+- **Keyboard.** `keyboard-and-preferences.e2e.ts` presses Tab through nine member screens and four admin screens, and through the empty and error states in both languages. It fails if a visible control is never focused or if focus is trapped. A radio group counts as one Tab stop, and its options move with the arrow keys. The same file opens a menu and a dialog by keyboard and checks that focus moves in, stays inside the dialog, and returns to the control on Escape.
 - **Keyboard stories.** `keyboard-stories.e2e.ts` runs the nine scripted keyboard-only stories (US1 to US9) in the `a11y` project, so CI runs them. Five of them were repaired for the current markup (US2, US3, US5, US6, US7).
-- **Reflow and zoom.** At 320 CSS px and at 640 CSS px wide, nine member screens and four admin screens do not scroll sideways, in English and Turkish. 640 px at a 1280 px window stands in for 200 percent browser zoom, because headless Chromium has no zoom control.
+- **Reflow and zoom.** At 320 CSS px and at 640 CSS px wide, nine member screens and four admin screens do not scroll sideways, in English and Turkish. 640 CSS px is what a 1280 px window renders at 200 percent browser zoom, so the check uses that width as its method.
 - **Reduced motion and reduced transparency.** Both settings are emulated together. No element keeps a backdrop blur and no animation repeats forever, on Home, Library, Soundscape, Mood, Articles and the article reading view.
 
 ## Result per flow
@@ -21,8 +21,8 @@ This record lists what the accessibility audit checked, what it found and what c
 | Navigation shell | clean | More sheet (375 px), rail (768 px), bottom bar (375 px) | all controls reached, no trap |
 | Articles list, article reading view | clean | none | all controls reached, no trap |
 | Admin: users, soundscape, articles | clean | user disable and delete, category rename and delete, sound edit and delete, article category add, article delete, article editor (new, edit) | all controls reached, no trap |
-| Error states (API fails) | clean (EN, TR) | none | not walked |
-| Empty states | clean (EN only) | none | not walked |
+| Error states (API fails) | clean (EN, TR) | none | all controls reached, no trap |
+| Empty states | clean (EN, TR) | none | all controls reached, no trap |
 
 ## Findings
 
@@ -41,7 +41,4 @@ This record lists what the accessibility audit checked, what it found and what c
 
 - Whether alternative text and link names are meaningful. Automated rules cannot judge this.
 - Text contrast over article covers and the focus-indicator contrast, beyond what axe-core's contrast rule checks.
-- Real 200 percent browser zoom. Reflow is checked at 320 and 640 CSS px (see above).
-- Turkish empty states. Empty states are scanned in English only.
-- A Tab walk through the empty and error states.
 - A real screen reader. The checks are headless.

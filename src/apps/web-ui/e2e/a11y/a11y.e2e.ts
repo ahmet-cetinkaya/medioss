@@ -15,6 +15,7 @@ import { loginApi, storageStatePath, USERS } from "../support/auth";
 import { evidenceDir } from "../support/evidence";
 import { localeOptions, type AppLocale } from "../support/locale";
 import { readSeed, SEED } from "../support/seed-content";
+import { expectEveryControlReachedByTab } from "../support/tab-walk";
 import { expect, test } from "../support/test-fixture";
 import { viewport } from "../support/viewport";
 import {
@@ -258,6 +259,7 @@ for (const locale of ["en", "tr"] as const) {
         ] as const) {
           await page.goto(url);
           await scan(page, `${locale}-error-${name}`);
+          await expectEveryControlReachedByTab(page, `${locale} error ${name}`);
         }
       });
     });
