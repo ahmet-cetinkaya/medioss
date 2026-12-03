@@ -1,8 +1,8 @@
 // Spec 0013 SC-7: time from process start to a healthy /api/health, and the
-// resident memory after one minute idle. This test starts its own copy of the
+// resident plus swapped memory (VmRSS + VmSwap) after one minute idle. This test starts its own copy of the
 // release binary on a copy of the seeded data dir, so the shared server is not
 // restarted.
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { recordMeasure } from "../support/perf";
@@ -18,12 +18,20 @@ import { expect, test } from "../support/test-fixture";
 test.setTimeout(5 * 60_000);
 
 const STARTUP_TARGET_MS = 3000;
-const RSS_TARGET_MB = 150;
+const MEMORY_TARGET_MB = 150;
 const IDLE_MS = 60_000;
 const POLL_MS = 20;
 const KB_PER_MB = 1024;
 const PORT = 3999;
 const GIVE_UP_FACTOR = 10;
+
+/** Resident plus swapped-out memory, so a process cannot look small by being swapped. */
+function residentAndSwappedKb(pid: number | undefined): number {
+  const status = fs.readFileSync(`/proc/${pid}/status`, "utf8");
+  const field = (name: string) =>
+    Number(new RegExp(`^${name}:\\s+(\\d+) kB`, "m").exec(status)?.[1] ?? 0);
+  return field("VmRSS") + field("VmSwap");
+}
 
 async function healthy(): Promise<boolean> {
   try {
@@ -71,13 +79,9 @@ test("startup time and idle memory (SC-7)", async () => {
     );
     await new Promise((resolve) => setTimeout(resolve, IDLE_MS));
     expect(server.exitCode, "the server is still running").toBeNull();
-    const rssKb = Number(
-      execFileSync("ps", ["-o", "rss=", "-p", String(server.pid)])
-        .toString()
-        .trim(),
-    );
-    expect(rssKb).toBeGreaterThan(0);
-    recordMeasure("idle-rss", rssKb / KB_PER_MB, "MB", RSS_TARGET_MB);
+    const memoryKb = residentAndSwappedKb(server.pid);
+    expect(memoryKb).toBeGreaterThan(0);
+    recordMeasure("idle-memory", memoryKb / KB_PER_MB, "MB", MEMORY_TARGET_MB);
   } finally {
     server.kill("SIGTERM");
   }

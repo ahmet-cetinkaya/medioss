@@ -21,7 +21,7 @@ make perf
 - **First content** is the first moment a region shows its content or its empty state, unthrottled.
 - **Mixer gain change** is the time from the key press on a mixer slider to the changed `volume` of an audio element, because a headless browser has no output device.
 - **Transfer** counts bytes on the wire for the page, scripts, styles and fonts; API and media bytes are excluded.
-- **Idle memory** is the resident memory (`ps` RSS) of a copy of the release binary one minute after it is healthy. The system was under memory pressure, and the process can be partly swapped out, so read it as a lower bound.
+- **Idle memory** is the resident plus swapped-out memory (`VmRSS` + `VmSwap` from `/proc/<pid>/status`) of a copy of the release binary one minute after it is healthy, so swapping cannot make the process look smaller.
 
 ## Results
 
@@ -53,7 +53,7 @@ The baseline was taken on `main` plus only the off-by-default `MEDIOSS_PERF_TIMI
 | `home-largest-js-signed-out` | 338.9 KB | 74.85 KB | 150 KB | met |
 | `home-transfer-signed-in` | 661.28 KB | 208.23 KB | 350 KB | met |
 | `home-transfer-signed-out` | 674.31 KB | 214.86 KB | 350 KB | met |
-| `idle-rss` | 5.07 MB | 5.68 MB | 150 MB | met |
+| `idle-memory` | 5.07 MB (RSS only) | 7.81 MB | 150 MB | met |
 | `interactive-articles` | 932 ms | 558 ms | 3000 ms | met |
 | `interactive-history` | 1057 ms | 431 ms | 3000 ms | met |
 | `interactive-home` | 928 ms | 452 ms | 2500 ms | met |
@@ -66,7 +66,7 @@ The baseline was taken on `main` plus only the off-by-default `MEDIOSS_PERF_TIMI
 | `startup-to-healthy` | 188 ms | 391 ms | 3000 ms | met |
 | `warm-astro-downloads` | 0 count | 0 count | 0 count | met |
 
-Before the change, only the Home transfer size and the largest script missed their targets, because the server sent static files uncompressed. Compression fixed both. Every other measure was already met by a wide margin and got no change (spec 0013, FR-012). The idle-memory number varies between runs (5 and 15 MB here, 25 MB right after start) because the system was under memory pressure and the process can be partly swapped out; treat it as a lower bound.
+Before the change, only the Home transfer size and the largest script missed their targets, because the server sent static files uncompressed. Compression fixed both. Every other measure was already met by a wide margin and got no change (spec 0013, FR-012).
 
 ## Size gate in CI
 
