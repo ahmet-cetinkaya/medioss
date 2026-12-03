@@ -111,7 +111,7 @@ async fn missing_static_file_is_not_found() {
 }
 
 #[tokio::test]
-async fn astro_assets_are_immutable_and_everything_else_revalidates() {
+async fn astro_assets_are_immutable_and_everything_else_is_never_stored() {
     let (state, directory) = test_state().await;
     write_static(&directory, "_astro/app.js", "console.log(1)");
     write_static(&directory, "plain.txt", "x");
@@ -125,8 +125,30 @@ async fn astro_assets_are_immutable_and_everything_else_revalidates() {
         header_value(&hashed, "cache-control"),
         "public, max-age=31536000, immutable"
     );
-    assert_eq!(header_value(&plain, "cache-control"), "no-cache");
-    assert_eq!(header_value(&api, "cache-control"), "no-cache");
+    assert_eq!(header_value(&plain, "cache-control"), "no-store");
+    assert_eq!(header_value(&api, "cache-control"), "no-store");
+}
+
+#[tokio::test]
+async fn pages_and_the_sign_out_response_are_never_stored() {
+    let (state, directory) = test_state().await;
+    write_static(&directory, "index.html", PAGE);
+    let app = router(state);
+
+    let page = get(&app, "/").await;
+    let sign_out = app
+        .clone()
+        .oneshot(
+            Request::post("/api/identity/logout")
+                .header("origin", ORIGIN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(header_value(&page, "cache-control"), "no-store");
+    assert_eq!(header_value(&sign_out, "cache-control"), "no-store");
 }
 
 #[tokio::test]
@@ -179,7 +201,7 @@ async fn spa_fallbacks_serve_the_matching_index_page() {
         );
         assert_eq!(
             header_value(&response, "cache-control"),
-            "no-cache",
+            "no-store",
             "{uri}"
         );
         assert_eq!(body_text(response).await, expected, "{uri}");

@@ -135,7 +135,9 @@ fn compression_layer() -> CompressionLayer<impl Predicate> {
     )
 }
 
-/// Content-hashed assets are immutable; everything else must revalidate.
+/// Content-hashed assets are immutable; everything else is never stored, so a
+/// signed-in page or API answer cannot come back from a cache (or from the
+/// back/forward cache) after sign-out.
 async fn cache_headers(
     request: axum::extract::Request,
     next: axum::middleware::Next,
@@ -146,7 +148,7 @@ async fn cache_headers(
         let value = if immutable {
             "public, max-age=31536000, immutable"
         } else {
-            "no-cache"
+            "no-store"
         };
         if let Ok(parsed) = value.parse() {
             response.headers_mut().insert("cache-control", parsed);
