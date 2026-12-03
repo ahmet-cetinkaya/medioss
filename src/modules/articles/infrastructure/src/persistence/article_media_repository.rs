@@ -66,7 +66,7 @@ pub(super) async fn claim_and_cleanup_in<C: ConnectionTrait>(
         let mut values: Vec<sea_orm::Value> = claim_ids.iter().map(|id| (*id).into()).collect();
         values.push(article_id.into());
         let rows = conn
-            .query_all(Statement::from_sql_and_values(
+            .query_all_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 format!(
                     "SELECT id,article_id FROM articles_media WHERE id IN ({placeholders}) AND article_id IS NOT NULL AND article_id<>?"
@@ -84,7 +84,7 @@ pub(super) async fn claim_and_cleanup_in<C: ConnectionTrait>(
         let existing_values: Vec<sea_orm::Value> =
             claim_ids.iter().map(|id| (*id).into()).collect();
         let rows = conn
-            .query_all(Statement::from_sql_and_values(
+            .query_all_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 format!("SELECT id FROM articles_media WHERE id IN ({placeholders})"),
                 existing_values,
@@ -115,7 +115,7 @@ pub(super) async fn claim_and_cleanup_in<C: ConnectionTrait>(
         let mut values: Vec<sea_orm::Value> = vec![article_id.into()];
         values.extend(claim_ids.iter().map(|id| (*id).into()));
         claim.claimed_ids = conn
-            .query_all(Statement::from_sql_and_values(
+            .query_all_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 format!(
                     "UPDATE articles_media SET article_id=? WHERE id IN ({placeholders}) AND article_id IS NULL RETURNING id"
@@ -140,7 +140,7 @@ pub(super) async fn claim_and_cleanup_in<C: ConnectionTrait>(
         format!(" AND id NOT IN ({})", placeholders_for(keep_ids))
     };
     let removed = conn
-        .query_all(Statement::from_sql_and_values(
+        .query_all_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             format!(
                 "DELETE FROM articles_media WHERE article_id=?{keep_clause} RETURNING id,storage_key"
@@ -167,7 +167,7 @@ impl MediaRepository for SeaOrmMediaRepository {
     async fn find(&self, id: i64) -> Result<Option<ArticleMedia>, String> {
         let result = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 format!("{SELECT} WHERE id=?"),
                 [id.into()],
@@ -179,7 +179,7 @@ impl MediaRepository for SeaOrmMediaRepository {
 
     async fn list_for_article(&self, article_id: i64) -> Result<Vec<ArticleMedia>, String> {
         self.db
-            .query_all(Statement::from_sql_and_values(
+            .query_all_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 format!("{SELECT} WHERE article_id=? ORDER BY id"),
                 [article_id.into()],
@@ -193,7 +193,7 @@ impl MediaRepository for SeaOrmMediaRepository {
 
     async fn create(&self, record: ArticleMediaRecord) -> Result<ArticleMedia, String> {
         self.db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "INSERT INTO articles_media(article_id,kind,storage_key,content_type,byte_size,created_at) \
                  VALUES(NULL,?,?,?,?,?) RETURNING id,article_id,kind,storage_key,content_type,byte_size,created_at",
@@ -229,7 +229,7 @@ impl MediaRepository for SeaOrmMediaRepository {
 
     async fn unclaimed_before(&self, before: DateTime<Utc>) -> Result<Vec<ArticleMedia>, String> {
         self.db
-            .query_all(Statement::from_sql_and_values(
+            .query_all_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 format!("{SELECT} WHERE article_id IS NULL AND created_at<? ORDER BY id"),
                 [before.to_rfc3339().into()],
@@ -244,7 +244,7 @@ impl MediaRepository for SeaOrmMediaRepository {
     async fn delete(&self, id: i64) -> Result<bool, String> {
         let result = self
             .db
-            .execute(Statement::from_sql_and_values(
+            .execute_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "DELETE FROM articles_media WHERE id=?",
                 [id.into()],
@@ -257,7 +257,7 @@ impl MediaRepository for SeaOrmMediaRepository {
     async fn delete_unclaimed(&self, id: i64) -> Result<bool, String> {
         let result = self
             .db
-            .execute(Statement::from_sql_and_values(
+            .execute_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "DELETE FROM articles_media WHERE id=? AND article_id IS NULL",
                 [id.into()],

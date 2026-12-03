@@ -22,7 +22,7 @@ impl MigrationTrait for Migration {
             db.execute_unprepared(sql).await?;
         }
         let rows = db
-            .query_all(Statement::from_string(
+            .query_all_raw(Statement::from_string(
                 DatabaseBackend::Sqlite,
                 "SELECT s.id AS id, s.name AS name, c.slug AS slug FROM soundscape_sounds s JOIN soundscape_categories c ON c.id = s.category_id".to_owned(),
             ))
@@ -32,7 +32,7 @@ impl MigrationTrait for Migration {
             let name: String = row.try_get("", "name")?;
             let slug: String = row.try_get("", "slug")?;
             if let Some(key) = default_icon_key(&slug, &name) {
-                db.execute(Statement::from_sql_and_values(
+                db.execute_raw(Statement::from_sql_and_values(
                     DatabaseBackend::Sqlite,
                     "UPDATE soundscape_sounds SET icon_key = ? WHERE id = ?",
                     [key.into(), id.into()],

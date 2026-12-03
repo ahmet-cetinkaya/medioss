@@ -42,7 +42,7 @@ const SELECT: &str =
 
 async fn find_article<C: ConnectionTrait>(conn: &C, id: i64) -> Result<Option<Article>, String> {
     let result = conn
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             format!("{SELECT} WHERE id=?"),
             [id.into()],
@@ -57,7 +57,7 @@ async fn insert_article<C: ConnectionTrait>(
     record: &ArticleRecord,
 ) -> Result<i64, String> {
     let created = conn
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             "INSERT INTO articles(title,category_id,cover_media_id,body,created_at,updated_at) \
              VALUES(?,?,?,?,?,?) RETURNING id",
@@ -83,7 +83,7 @@ async fn update_article<C: ConnectionTrait>(
     record: &ArticleRecord,
 ) -> Result<bool, String> {
     let result = conn
-        .execute(Statement::from_sql_and_values(
+        .execute_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             "UPDATE articles SET title=?,category_id=?,cover_media_id=?,body=?,updated_at=? WHERE id=?",
             [
@@ -105,7 +105,7 @@ impl ArticleRepository for SeaOrmArticleRepository {
     async fn find(&self, id: i64) -> Result<Option<Article>, String> {
         let result = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 format!("{SELECT} WHERE id=?"),
                 [id.into()],
@@ -118,7 +118,7 @@ impl ArticleRepository for SeaOrmArticleRepository {
     async fn create(&self, record: ArticleRecord) -> Result<Article, String> {
         // RETURNING binds the returned row to this INSERT.
         self.db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "INSERT INTO articles(title,category_id,cover_media_id,body,created_at,updated_at) \
                  VALUES(?,?,?,?,?,?) RETURNING id,title,category_id,cover_media_id,body,created_at,updated_at",
@@ -142,7 +142,7 @@ impl ArticleRepository for SeaOrmArticleRepository {
     async fn update(&self, id: i64, record: ArticleRecord) -> Result<Option<Article>, String> {
         let result = self
             .db
-            .execute(Statement::from_sql_and_values(
+            .execute_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "UPDATE articles SET title=?,category_id=?,cover_media_id=?,body=?,updated_at=? WHERE id=?",
                 [
@@ -195,7 +195,7 @@ impl ArticleRepository for SeaOrmArticleRepository {
     async fn delete(&self, id: i64) -> Result<bool, String> {
         let result = self
             .db
-            .execute(Statement::from_sql_and_values(
+            .execute_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "DELETE FROM articles WHERE id=?",
                 [id.into()],
@@ -231,7 +231,7 @@ impl ArticleRepository for SeaOrmArticleRepository {
             ),
         };
         self.db
-            .query_all(Statement::from_sql_and_values(
+            .query_all_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 &sql,
                 values,

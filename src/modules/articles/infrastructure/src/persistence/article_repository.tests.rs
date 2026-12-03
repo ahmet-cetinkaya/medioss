@@ -92,7 +92,7 @@ async fn a_category_with_articles_cannot_be_deleted_by_the_database() {
     repo.create(record("Kept", category.id)).await.unwrap();
     let removed = db
         .connection
-        .execute(Statement::from_sql_and_values(
+        .execute_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             "DELETE FROM articles_categories WHERE id=?",
             [category.id.into()],

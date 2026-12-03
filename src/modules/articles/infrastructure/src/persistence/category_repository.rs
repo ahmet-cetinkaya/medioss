@@ -32,7 +32,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
     async fn name_taken(&self, name: &str) -> Result<bool, String> {
         let taken: i64 = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT COUNT(*) AS n FROM articles_categories WHERE name=? COLLATE NOCASE",
                 [name.trim().into()],
@@ -46,7 +46,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
 
     async fn list(&self) -> Result<Vec<ArticleCategory>, String> {
         self.db
-            .query_all(Statement::from_string(
+            .query_all_raw(Statement::from_string(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT id,name FROM articles_categories ORDER BY name COLLATE NOCASE,id"
                     .to_owned(),
@@ -61,7 +61,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
     async fn find(&self, id: i64) -> Result<Option<ArticleCategory>, String> {
         let result = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT id,name FROM articles_categories WHERE id=?",
                 [id.into()],
@@ -77,7 +77,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
         // remains as the backstop. RETURNING binds the row to this INSERT.
         let tx = self.db.begin().await.map_err(|e| e.to_string())?;
         let taken: i64 = tx
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT COUNT(*) AS n FROM articles_categories WHERE name=? COLLATE NOCASE",
                 [name.trim().into()],
@@ -90,7 +90,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
             return Err(DUPLICATE_NAME.to_string());
         }
         let created = tx
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "INSERT INTO articles_categories(name,created_at) VALUES(?,?) RETURNING id,name",
                 [name.trim().into(), Utc::now().to_rfc3339().into()],
@@ -108,7 +108,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
     async fn rename(&self, id: i64, name: &str) -> Result<Option<ArticleCategory>, String> {
         let tx = self.db.begin().await.map_err(|e| e.to_string())?;
         let taken: i64 = tx
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT COUNT(*) AS n FROM articles_categories WHERE name=? COLLATE NOCASE AND id<>?",
                 [name.trim().into(), id.into()],
@@ -121,7 +121,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
             return Err(DUPLICATE_NAME.to_string());
         }
         let result = tx
-            .execute(Statement::from_sql_and_values(
+            .execute_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "UPDATE articles_categories SET name=? WHERE id=?",
                 [name.trim().into(), id.into()],
@@ -132,7 +132,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
             return Ok(None);
         }
         let renamed = tx
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT id,name FROM articles_categories WHERE id=?",
                 [id.into()],
@@ -149,7 +149,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
     async fn article_count(&self, id: i64) -> Result<i64, String> {
         let count: i64 = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT COUNT(*) AS n FROM articles WHERE category_id=?",
                 [id.into()],
@@ -164,7 +164,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
     async fn delete(&self, id: i64) -> Result<CategoryDelete, String> {
         let tx = self.db.begin().await.map_err(|e| e.to_string())?;
         let exists = tx
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT id FROM articles_categories WHERE id=?",
                 [id.into()],
@@ -175,7 +175,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
             return Ok(CategoryDelete::NotFound);
         }
         let articles: i64 = tx
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT COUNT(*) AS n FROM articles WHERE category_id=?",
                 [id.into()],
@@ -187,7 +187,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
         if articles > 0 {
             return Ok(CategoryDelete::InUse);
         }
-        tx.execute(Statement::from_sql_and_values(
+        tx.execute_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             "DELETE FROM articles_categories WHERE id=?",
             [id.into()],

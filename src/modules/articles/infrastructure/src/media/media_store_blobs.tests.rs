@@ -3,11 +3,13 @@ use super::*;
 fn temp_root() -> std::path::PathBuf {
     std::env::temp_dir().join(format!(
         "articles-blobs-{}",
-        std::process::id() * 1000
-            + std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .subsec_nanos()
+        u64::from(std::process::id()) * 1_000_000_000
+            + u64::from(
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .subsec_nanos()
+            )
     ))
 }
 
