@@ -28,7 +28,7 @@ impl MigrationTrait for Migration {
 async fn column_exists(manager: &SchemaManager<'_>, column: &str) -> Result<bool, DbErr> {
     let row = manager
         .get_connection()
-        .query_one(sea_orm::Statement::from_string(
+        .query_one_raw(sea_orm::Statement::from_string(
             sea_orm::DatabaseBackend::Sqlite,
             format!("SELECT 1 FROM pragma_table_info('users') WHERE name = '{column}'"),
         ))

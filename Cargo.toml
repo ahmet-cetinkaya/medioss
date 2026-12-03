@@ -31,11 +31,11 @@ tower = "0.5"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tempfile = "3"
-sea-orm = { version = "1.1", features = ["sqlx-sqlite", "runtime-tokio-rustls", "macros"] }
-sea-orm-migration = "1.1"
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "sqlite"] }
-tower-sessions = "0.14"
-tower-sessions-sqlx-store = { version = "0.15", features = ["sqlite"] }
+sea-orm = { version = "2.0", features = ["sqlx-sqlite", "runtime-tokio", "macros"] }
+sea-orm-migration = "2.0"
+sqlx = { version = "0.9", features = ["runtime-tokio", "sqlite"] }
+tower-sessions = "0.15"
+tower-sessions-sqlx-store = { version = "0.16", features = ["sqlite"] }
 argon2 = { version = "0.5", features = ["std"] }
 clap = { version = "4", features = ["derive"] }
 rand = "0.9"

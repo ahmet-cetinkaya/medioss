@@ -5,7 +5,6 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use kernel::UserId;
 use meditation_application::ports::FavoriteRepository;
-use sea_orm::sea_query::OnConflict;
 use sea_orm::{
     ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
@@ -39,12 +38,7 @@ impl FavoriteRepository for SeaOrmFavoriteRepository {
         // A repeat add keeps the original created_at, so re-favoriting does
         // not reorder the list.
         table::Entity::insert(row)
-            .on_conflict(
-                OnConflict::columns([table::Column::UserId, table::Column::MeditationId])
-                    .do_nothing()
-                    .to_owned(),
-            )
-            .do_nothing()
+            .on_conflict_do_nothing_on([table::Column::UserId, table::Column::MeditationId])
             .exec(&self.db)
             .await
             .map_err(|e| e.to_string())?;

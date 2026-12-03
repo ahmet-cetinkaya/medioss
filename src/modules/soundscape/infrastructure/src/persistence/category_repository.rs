@@ -26,7 +26,7 @@ fn row(row: &sea_orm::QueryResult) -> Result<SoundCategory, String> {
 impl CategoryRepository for SeaOrmCategoryRepository {
     async fn list(&self) -> Result<Vec<SoundCategory>, String> {
         self.db
-            .query_all(Statement::from_string(
+            .query_all_raw(Statement::from_string(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT id,name,slug FROM soundscape_categories ORDER BY name COLLATE NOCASE,id"
                     .to_owned(),
@@ -40,7 +40,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
     async fn find(&self, id: i64) -> Result<Option<SoundCategory>, String> {
         let r = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT id,name,slug FROM soundscape_categories WHERE id=?",
                 [id.into()],
@@ -54,7 +54,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
         // RETURNING binds the returned row to this INSERT; a global
         // last-inserted select could pick up a concurrent category.
         self.db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "INSERT INTO soundscape_categories(slug,name) VALUES(?,?) RETURNING id,name,slug",
                 [slug.into(), name.trim().into()],
@@ -70,7 +70,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
         let slug = slug(name);
         let result = self
             .db
-            .execute(Statement::from_sql_and_values(
+            .execute_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "UPDATE soundscape_categories SET slug=?,name=? WHERE id=?",
                 [slug.into(), name.trim().into(), id.into()],
@@ -85,7 +85,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
     async fn delete_empty(&self, id: i64) -> Result<CategoryDelete, String> {
         let in_use = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT 1 FROM soundscape_sounds WHERE category_id=? LIMIT 1",
                 [id.into()],
@@ -98,7 +98,7 @@ impl CategoryRepository for SeaOrmCategoryRepository {
         };
         let r = self
             .db
-            .execute(Statement::from_sql_and_values(
+            .execute_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "DELETE FROM soundscape_categories WHERE id=?",
                 [id.into()],

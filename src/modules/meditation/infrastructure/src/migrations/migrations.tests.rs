@@ -57,7 +57,7 @@ async fn table_exists(pool: &SqlitePool, table: &str) -> bool {
 }
 
 async fn ledger_rows(pool: &SqlitePool, table: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table}"))
+    sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {table}")))
         .fetch_one(pool)
         .await
         .unwrap()
@@ -123,10 +123,12 @@ async fn down_is_refused_and_leaves_schema_untouched() {
 }
 
 async fn column_names(pool: &SqlitePool, table: &str) -> Vec<String> {
-    sqlx::query_scalar::<_, String>(&format!("SELECT name FROM pragma_table_info('{table}')"))
-        .fetch_all(pool)
-        .await
-        .unwrap()
+    sqlx::query_scalar::<_, String>(sqlx::AssertSqlSafe(format!(
+        "SELECT name FROM pragma_table_info('{table}')"
+    )))
+    .fetch_all(pool)
+    .await
+    .unwrap()
 }
 
 #[tokio::test]

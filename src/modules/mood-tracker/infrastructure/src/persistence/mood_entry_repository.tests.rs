@@ -240,7 +240,7 @@ async fn delete_all_for_user_reports_the_count_and_spares_other_users() {
 #[tokio::test]
 async fn corrupt_rows_surface_as_errors_instead_of_being_skipped() {
     let db = open().await;
-    db.execute(Statement::from_string(
+    db.execute_raw(Statement::from_string(
         db.get_database_backend(),
         "INSERT INTO mood_tracker_entries (user_id, score, note, recorded_at, updated_at) \
          VALUES (1, 3, NULL, 'not-a-date', '2026-09-29T12:00:00+00:00')",
@@ -262,7 +262,7 @@ async fn the_schema_refuses_scores_outside_one_to_five() {
     let db = open().await;
 
     let result = db
-        .execute(Statement::from_string(
+        .execute_raw(Statement::from_string(
             db.get_database_backend(),
             "INSERT INTO mood_tracker_entries (user_id, score, note, recorded_at, updated_at) \
              VALUES (1, 9, NULL, '2026-09-29T12:00:00+00:00', '2026-09-29T12:00:00+00:00')",
