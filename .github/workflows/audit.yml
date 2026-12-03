@@ -1,0 +1,22 @@
+name: Dependency audit
+
+# CI audits only when a change is pushed, so advisories published between
+# changes went unseen for weeks (three blocked a feature PR on 2026-12-03).
+# This run checks the lockfile on a schedule; a failed scheduled run is what
+# notifies the maintainers.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependency advisories
+        run: cargo install cargo-audit --version 0.22.2 --locked && cargo audit
