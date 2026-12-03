@@ -55,6 +55,8 @@ tower-sessions-sqlx-store = { workspace = true }
 tower = { workspace = true }
 async-trait = { workspace = true }
 chrono = { workspace = true }
+sha2 = "0.11"
+base64 = "0.22"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

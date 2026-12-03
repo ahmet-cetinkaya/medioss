@@ -11,7 +11,11 @@ use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_sessions::{Expiry, SessionManagerLayer};
 
-use crate::{session::resolve_actor, state::AppState};
+use crate::{
+    content_security_policy::{apply_content_security_policy, ContentSecurityPolicyHeader},
+    session::resolve_actor,
+    state::AppState,
+};
 
 pub fn router(state: AppState) -> Router {
     let static_files = ServeDir::new(&state.config.static_dir);
@@ -46,7 +50,7 @@ pub fn router(state: AppState) -> Router {
         ))
         .fallback(unknown_api_route);
 
-    Router::new()
+    let app = Router::new()
         .nest("/api", api)
         .layer(session_layer(&state))
         .route(
@@ -87,7 +91,18 @@ pub fn router(state: AppState) -> Router {
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),
         ))
-        .with_state(state)
+        .with_state(state.clone());
+
+    match ContentSecurityPolicyHeader::for_static_dir(
+        &state.config.static_dir,
+        state.config.csp_mode,
+    ) {
+        Some(policy) => app.layer(axum::middleware::from_fn_with_state(
+            policy,
+            apply_content_security_policy,
+        )),
+        None => app,
+    }
 }
 
 /// Content-hashed assets are immutable; everything else must revalidate.
