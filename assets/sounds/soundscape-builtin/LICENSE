@@ -30,8 +30,11 @@ here as part of an application, not offered as a standalone pack. A
 reuser who needs certainty must obtain the per-file source from upstream
 or replace the file.
 
-Files without a confirmed license are listed for the project owner in the
-table; none were removed.
+The project owner took these files and their license information from the
+Moodist repository (commit `11c0be2`) and chose to keep all 89. The license
+statements above are upstream's, not verified against each file's original
+source page. Files marked unconfirmed stay in the set on that basis; a
+reuser who needs per-file certainty should follow the note above.
 
 ## Storage form
 
