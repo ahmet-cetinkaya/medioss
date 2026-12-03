@@ -17,10 +17,11 @@ supersedes:
 ## Terminology
 
 - **Measure** — one named number, taken by one fixed procedure on a fixed data set and machine class.
-- **Target** — the limit a measure must meet. A measure is _met_ when its median of five runs is at or below the target.
+- **Target** — the limit a measure must meet. A measure is _met_ when its median of five runs is at or below the target; a measure that is itself a percentile (SC-4) is taken from one run of at least 200 calls and is met when that percentile is at or below the target.
 - **Reference data set** — the seeded instance used for every run: 1 admin, 1 member, 50 meditations in 5 programs, 1000 mood entries, 500 history rows, 200 articles with 3 embedded images each, and 20 built-in sounds.
+- **Interactive** — the first moment after navigation at which the screen's main region has rendered its content (its region state is not loading) and a Tab press moves focus to a control, measured in the page with the Performance API and a state check. **First content** (SC-3) is the earlier moment the first row or empty state is visible.
 - **Cold load** — first visit with an empty browser cache. **Warm load** — a reload with a populated cache.
-- **Reference machine** — a developer laptop-class machine with 4 CPU cores and no other heavy load (system load under 14 on this build host). Headless Chromium, no network throttling unless a measure says so.
+- **Reference machine** — a developer laptop-class machine with 4 CPU cores and no other heavy load. Headless Chromium, no network throttling unless a measure says so.
 
 ## User Stories
 
@@ -33,7 +34,7 @@ Priority reason: every visit starts with a page load, and uncompressed static fi
 **Independent test:** run the load measures on the reference data set and compare them with the targets.
 
 - **Given** a cold load of Home over a simulated 10 Mbit/s, 40 ms round-trip link, **when** the page loads, **then** its transfer size and time to interactive meet the targets (FR-001, FR-002).
-- **Given** a warm load of any screen, **when** the page loads, **then** no static file is downloaded again (FR-003).
+- **Given** a warm load of any screen, **when** the page loads, **then** no file under `/_astro/` is downloaded again; the HTML page itself is revalidated and may be re-sent (FR-003).
 
 ### US2 — Data screens stay fast with a lot of data (Priority: P1)
 
@@ -73,17 +74,19 @@ As a maintainer, I want the measures to run on demand with one command and the s
 
 Priority reason: without it the gains decay.
 
-**Independent test:** add 200 KB of unused script to a page by hand, run the check, and confirm it fails.
+**Independent test:** import a 200 KB module into a page's script by hand, run the check, and confirm it fails.
 
 - **Given** a change that raises a static-size measure over its target, **when** CI runs, **then** the run fails and names the measure (FR-010).
 
 ## Functional Requirements
 
 - **FR-001** WHEN a static file is served and the browser accepts gzip or brotli THE SYSTEM SHALL send it compressed, except media and already-compressed files.
-- **FR-002** THE SYSTEM SHALL meet the load targets in SC-1 and SC-2 on a cold load of each screen.
+- **FR-002** THE SYSTEM SHALL meet the load targets in SC-1 and SC-2 on a cold load of each screen, where _interactive_ is as defined in Terminology.
 - **FR-003** WHEN a file under `/_astro/` is requested again THE SYSTEM SHALL let the browser reuse it without a request (immutable cache, already in place; the measure confirms it).
 - **FR-004** THE SYSTEM SHALL meet the screen targets in SC-3 on the reference data set.
-- **FR-005** THE SYSTEM SHALL answer each list and statistics API call within its server time target (SC-4) on the reference data set.
+- **FR-005** THE SYSTEM SHALL answer each API call listed in SC-4 within its server time target on the reference data set.
+- **FR-013** WHERE the operator sets `MEDIOSS_COMPRESSION=off` THE SYSTEM SHALL send static files uncompressed, and a response that already carries a `Content-Encoding` SHALL NOT be compressed again.
+- **FR-014** WHEN a user signs out THE SYSTEM SHALL NOT let the browser show that user's data from a cache to the next visitor: API responses stay uncacheable (`no-store` or `private`) and only files under `/_astro/` are cached.
 - **FR-006** THE SYSTEM SHALL start playback within SC-5 of pressing Play.
 - **FR-007** THE SYSTEM SHALL apply a mixer volume change within SC-6.
 - **FR-008** THE SYSTEM SHALL meet the startup and memory targets in SC-7.
@@ -105,22 +108,23 @@ none beyond load and response time. No screen, text or control changes. Compress
 
 Targets are proposals. The first task records the baseline for each; the owner confirms or changes a target before the plan starts, because a target the baseline already meets is not a goal and one it misses by 10x may need a different fix.
 
-- **SC-1** Cold-load static transfer of Home is at most 350 KB (today about 0.3 MB of JavaScript plus HTML and CSS, so this mainly proves compression is on and nothing grows), and the largest single JavaScript file is at most 150 KB gzip.
+- **SC-1** Cold-load static transfer of Home, signed in and signed out, is at most 350 KB (HTML, CSS, JavaScript and fonts; API and media bytes are excluded; today about 0.3 MB of JavaScript plus HTML and CSS, so this mainly proves compression is on and nothing grows), and the largest single JavaScript file is at most 150 KB gzip.
 - **SC-2** Cold load of Home on the simulated link reaches interactive within 2.5 s; Library, Soundscape, Mood, History, Statistics and Articles within 3 s.
 - **SC-3** First content on the reference data set within 1 s for Mood (PRD), History and Statistics, and 1.5 s for Articles and Library.
-- **SC-4** Server time per API call on the reference data set: list calls 100 ms or less at the 95th percentile; statistics and mood calls 200 ms or less.
+- **SC-4** Server time on the reference data set, 95th percentile over at least 200 calls per endpoint: 100 ms or less for `GET /api/meditation/library`, `/api/meditation/recent-programs`, `/api/meditation/continue`, `/api/meditation/daily-suggestion`, `/api/meditation/favorites`, `/api/timeline`, `/api/articles/articles`, `/api/articles/categories`, `/api/soundscape/sounds` and `/api/soundscape/mixes`; 200 ms or less for `GET /api/mood`, `/api/mood/statistics` and `/api/meditation/statistics`.
 - **SC-5** Play to first audio frame within 2 s (PRD), warm cache.
 - **SC-6** Mixer slider input to the changed gain within 100 ms (PRD).
 - **SC-7** Release binary starts to a healthy `/api/health` within 3 s on the reference data set (PRD); resident memory after one minute idle is at most 150 MB.
 - **SC-8** One command produces all numbers in a JSON file, and CI runs the static-size measures (SC-1) on every pull request.
+- **SC-10** Compression is on by default, `MEDIOSS_COMPRESSION=off` turns it off, and a response with a `Content-Encoding` is not compressed twice (each checked once and recorded). After sign-out, no API response is cacheable and no signed-in data is served from a cache.
 - **SC-9** The full end-to-end suite and the accessibility scan pass after the changes, with no Content-Security-Policy violation.
 
 ## Edge Cases
 
-- Timing is noisy: each measure takes the median of five runs, and a run that overlaps another heavy job is discarded. Heavy runs wait for system load under 14.
-- A proxy in front of the app may compress already: the server must not double-compress, and compression must be skippable by the operator if the proxy does it.
+- Timing is noisy: each time measure takes the median of five runs (percentile measures follow Terminology), and a run that overlaps another heavy job is discarded. Heavy runs wait for system load under 14 and free memory above 6 GB.
+- A proxy in front of the app may compress already: FR-013 covers double compression and the operator switch.
 - Range requests for media (seek in a long audio file) must keep working with compression on; media files are not compressed.
-- A page that renders a cached copy must not show another user's data after sign-out.
+- A browser cache must not show another user's data after sign-out: FR-014.
 - The reference data set differs from a real instance: the targets are about the shape (list size), not about a specific machine.
 
 ## Assumptions
