@@ -1,0 +1,19 @@
+version: 2
+
+# Weekly update PRs. Security advisories for Rust crates are also checked by
+# .github/workflows/audit.yml; this file keeps versions from drifting.
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: bun
+    directory: /src/apps/web-ui
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
