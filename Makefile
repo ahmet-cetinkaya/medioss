@@ -17,7 +17,7 @@ PRETTIER_REPO_FILES := '**/*.{md,yml,yaml,json}' '!src/apps/web-ui/**'
 # $(1) = cargo subcommand line, $(2) = package providing it
 cargo-gate = if cargo $(firstword $(1)) --version >/dev/null 2>&1; then cargo $(1); else nix-shell -p $(2) --run "cargo $(1)"; fi
 
-.PHONY: help format build-ui build-service build dev-ui dev-service dev run lint test docker-build up down restart logs clean demo demo-seed demo-screenshots
+.PHONY: help perf format build-ui build-service build dev-ui dev-service dev run lint test docker-build up down restart logs clean demo demo-seed demo-screenshots
 
 help:
 	@printf '%s\n' \
@@ -26,6 +26,7 @@ help:
 		'make build          Build the frontend and release Rust binary' \
 		'make lint           Check formatting, frontend files, Clippy, and boundaries' \
 		'make test           Run frontend and workspace Rust tests' \
+		'make perf           Run the performance measures (heavy; quiet machine only)' \
 		'make demo           Seed a throwaway instance and write screenshots to docs/screenshots (see docs/demo.md)' \
 		'make docker-build   Build the production Docker image' \
 		'make docker-up      Build and start the Docker Compose service' \
@@ -84,6 +85,13 @@ lint:
 	@$(call cargo-gate,fmt --all --check,rustfmt)
 	@$(call cargo-gate,clippy --workspace --all-targets -- -D warnings,clippy)
 	./scripts/check-boundaries.sh
+
+# Spec 0013: run every performance measure on a fresh, reference-sized instance.
+# Heavy: run it only when the machine is quiet. Results: .agents/qa/perf/.
+# Needs SESSION_SECRET in the environment, like the end-to-end run.
+perf:
+	cargo build --release -p web-api
+	cd src/apps/web-ui && E2E_PORT=$${E2E_PORT:-3123} MEDIOSS_PERF_TIMING=1 bunx playwright test --project=fresh --project=empty --project=seed --project=perf --reporter=list
 
 test:
 	$(UI_SETUP) && bun test
