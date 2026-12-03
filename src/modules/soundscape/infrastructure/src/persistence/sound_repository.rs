@@ -58,10 +58,10 @@ fn to_sound(row: &QueryResult) -> Result<Sound, String> {
 #[async_trait]
 impl SoundRepository for SeaOrmSoundRepository {
     async fn list(&self) -> Result<Vec<Sound>, String> {
-        self.db.query_all(Statement::from_string(DatabaseBackend::Sqlite,"SELECT id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type FROM soundscape_sounds ORDER BY category_id,name COLLATE NOCASE,id".to_owned())).await.map_err(|e|e.to_string())?.iter().map(to_sound).collect()
+        self.db.query_all_raw(Statement::from_string(DatabaseBackend::Sqlite,"SELECT id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type FROM soundscape_sounds ORDER BY category_id,name COLLATE NOCASE,id".to_owned())).await.map_err(|e|e.to_string())?.iter().map(to_sound).collect()
     }
     async fn find(&self, id: i64) -> Result<Option<Sound>, String> {
-        let row=self.db.query_one(Statement::from_sql_and_values(DatabaseBackend::Sqlite,"SELECT id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type FROM soundscape_sounds WHERE id=?",[id.into()])).await.map_err(|e|e.to_string())?;
+        let row=self.db.query_one_raw(Statement::from_sql_and_values(DatabaseBackend::Sqlite,"SELECT id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type FROM soundscape_sounds WHERE id=?",[id.into()])).await.map_err(|e|e.to_string())?;
         row.as_ref().map(to_sound).transpose()
     }
     async fn create(&self, s: NewSound) -> Result<Sound, String> {
@@ -69,7 +69,7 @@ impl SoundRepository for SeaOrmSoundRepository {
         // can never be picked up (and then mutated or deleted) by mistake.
         let row = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 DatabaseBackend::Sqlite,
                 "INSERT INTO soundscape_sounds(name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,icon_key) VALUES(?,?,?,?,?,?,?,?) RETURNING id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type",
                 [s.name.into(), s.category_id.into(), s.content_type.into(), s.size_bytes.into(), s.storage_key.into(), s.duration_ms.into(), s.created_at.to_rfc3339().into(), s.icon_key.into()],
@@ -90,7 +90,7 @@ impl SoundRepository for SeaOrmSoundRepository {
     ) -> Result<Option<Sound>, String> {
         let r = self
             .db
-            .execute(Statement::from_sql_and_values(
+            .execute_raw(Statement::from_sql_and_values(
                 DatabaseBackend::Sqlite,
                 "UPDATE soundscape_sounds SET name=?,category_id=?,icon_key=? WHERE id=?",
                 [
@@ -117,7 +117,7 @@ impl SoundRepository for SeaOrmSoundRepository {
         // read cannot fail after the icon key was already persisted.
         let row = self
             .db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 DatabaseBackend::Sqlite,
                 "UPDATE soundscape_sounds SET icon_storage_key=?,icon_content_type=? WHERE id=? RETURNING id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type",
                 [key.into(), content_type.into(), id.into()],
@@ -133,7 +133,7 @@ impl SoundRepository for SeaOrmSoundRepository {
         };
         let tx = self.db.begin().await.map_err(|e| e.to_string())?;
         let builtin_id = tx
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 DatabaseBackend::Sqlite,
                 "SELECT builtin_id FROM soundscape_sounds WHERE id=?",
                 [id.into()],
@@ -141,7 +141,7 @@ impl SoundRepository for SeaOrmSoundRepository {
             .await
             .map_err(|e| e.to_string())?
             .and_then(|row| row.try_get::<String>("", "builtin_id").ok());
-        tx.execute(Statement::from_sql_and_values(
+        tx.execute_raw(Statement::from_sql_and_values(
             DatabaseBackend::Sqlite,
             "DELETE FROM soundscape_mix_items WHERE sound_id=?",
             [id.into()],
@@ -151,7 +151,7 @@ impl SoundRepository for SeaOrmSoundRepository {
         // Remaining items must keep contiguous positions or every later read of the
         // affected mixes fails domain validation, so compact the gaps per mix.
         let affected = tx
-            .query_all(Statement::from_string(
+            .query_all_raw(Statement::from_string(
                 DatabaseBackend::Sqlite,
                 "SELECT DISTINCT mix_id FROM soundscape_mix_items".to_owned(),
             ))
@@ -162,7 +162,7 @@ impl SoundRepository for SeaOrmSoundRepository {
                 .try_get::<i64>("", "mix_id")
                 .map_err(|e| e.to_string())?;
             let items = tx
-                .query_all(Statement::from_sql_and_values(
+                .query_all_raw(Statement::from_sql_and_values(
                     DatabaseBackend::Sqlite,
                     "SELECT sound_id FROM soundscape_mix_items WHERE mix_id=? ORDER BY position",
                     [mix_id.into()],
@@ -173,7 +173,7 @@ impl SoundRepository for SeaOrmSoundRepository {
                 let sound_id = item
                     .try_get::<i64>("", "sound_id")
                     .map_err(|e| e.to_string())?;
-                tx.execute(Statement::from_sql_and_values(
+                tx.execute_raw(Statement::from_sql_and_values(
                     DatabaseBackend::Sqlite,
                     "UPDATE soundscape_mix_items SET position=? WHERE mix_id=? AND sound_id=?",
                     [(index as i64).into(), mix_id.into(), sound_id.into()],
@@ -182,7 +182,7 @@ impl SoundRepository for SeaOrmSoundRepository {
                 .map_err(|e| e.to_string())?;
             }
         }
-        tx.execute(Statement::from_sql_and_values(
+        tx.execute_raw(Statement::from_sql_and_values(
             DatabaseBackend::Sqlite,
             "DELETE FROM soundscape_sounds WHERE id=?",
             [id.into()],
@@ -192,7 +192,7 @@ impl SoundRepository for SeaOrmSoundRepository {
         // A removed built-in must stay removed: record its builtin_id so the
         // startup seeder skips it instead of resurrecting the row (FR-029).
         if let Some(builtin_id) = builtin_id {
-            tx.execute(Statement::from_sql_and_values(
+            tx.execute_raw(Statement::from_sql_and_values(
                 DatabaseBackend::Sqlite,
                 "INSERT OR IGNORE INTO soundscape_builtin_tombstones(builtin_id, deleted_at) VALUES(?, ?)",
                 [builtin_id.into(), chrono::Utc::now().to_rfc3339().into()],

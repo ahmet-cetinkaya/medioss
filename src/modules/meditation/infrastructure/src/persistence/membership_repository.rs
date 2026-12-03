@@ -145,7 +145,7 @@ impl MembershipRepository for SeaOrmMembershipRepository {
         // per meditation), joined with the program's cover presence.
         let rows = self
             .db
-            .query_all(sea_orm::Statement::from_string(
+            .query_all_raw(sea_orm::Statement::from_string(
                 sea_orm::DatabaseBackend::Sqlite,
                 "SELECT m.meditation_id AS meditation_id, m.program_id AS program_id, \
                  (p.cover_storage_key IS NOT NULL) AS has_cover \

@@ -73,7 +73,7 @@ async fn seed(
 /// resurrected.
 async fn needs_seeding(db: &DatabaseConnection, builtin_id: &str) -> Result<bool, SeedError> {
     let exists = db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             "SELECT id FROM soundscape_sounds WHERE builtin_id = ?",
             vec![builtin_id.into()],
@@ -86,7 +86,7 @@ async fn needs_seeding(db: &DatabaseConnection, builtin_id: &str) -> Result<bool
         return Ok(false);
     }
     let tombstoned = db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             "SELECT builtin_id FROM soundscape_builtin_tombstones WHERE builtin_id = ?",
             vec![builtin_id.into()],
@@ -130,7 +130,7 @@ async fn insert_builtin_sound(
 ) -> Result<(), SeedError> {
     let name = display_name(&entry.name);
     let icon_key = crate::icon_defaults::default_icon_key(slug, &name).map(str::to_owned);
-    db.execute(Statement::from_sql_and_values(
+    db.execute_raw(Statement::from_sql_and_values(
         sea_orm::DatabaseBackend::Sqlite,
         "INSERT INTO soundscape_sounds (name, category_id, content_type, size_bytes, storage_key, duration_ms, created_at, builtin_id, icon_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         vec![
@@ -170,7 +170,7 @@ fn display_name(name: &str) -> String {
 
 async fn lookup_category(db: &DatabaseConnection, slug: &str) -> Result<Option<i64>, SeedError> {
     Ok(db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             "SELECT id FROM soundscape_categories WHERE slug = ?",
             vec![slug.into()],
@@ -185,7 +185,7 @@ async fn insert_category(
     slug: &str,
     name: &str,
 ) -> Result<i64, SeedError> {
-    db.execute(Statement::from_sql_and_values(
+    db.execute_raw(Statement::from_sql_and_values(
         sea_orm::DatabaseBackend::Sqlite,
         "INSERT INTO soundscape_categories (slug, name) VALUES (?, ?)",
         vec![slug.into(), name.into()],
