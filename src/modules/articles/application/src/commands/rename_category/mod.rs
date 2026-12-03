@@ -1,0 +1,7 @@
+mod rename_category_command;
+mod rename_category_command_handler;
+mod rename_category_command_validator;
+
+pub use rename_category_command::RenameCategoryCommand;
+pub use rename_category_command_handler::{RenameCategoryCommandHandler, DUPLICATE_NAME_MARKER};
+pub use rename_category_command_validator::RenameCategoryCommandValidator;

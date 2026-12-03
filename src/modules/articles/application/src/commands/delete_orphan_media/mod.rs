@@ -1,0 +1,7 @@
+mod delete_orphan_media_command;
+mod delete_orphan_media_command_handler;
+mod delete_orphan_media_command_validator;
+
+pub use delete_orphan_media_command::DeleteOrphanMediaCommand;
+pub use delete_orphan_media_command_handler::DeleteOrphanMediaCommandHandler;
+pub use delete_orphan_media_command_validator::DeleteOrphanMediaCommandValidator;

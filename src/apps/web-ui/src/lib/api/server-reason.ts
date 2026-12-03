@@ -10,6 +10,7 @@ export const SERVER_REASONS = [
   "emailExists",
   "setupAlreadyCompleted",
   "setupForbidden",
+  "articleCategoryInUse",
   "lastActiveAdmin",
   "selfDisable",
   "passwordTooShort",
@@ -69,6 +70,8 @@ const UPLOAD_LIMIT_MB: Partial<Record<ApiAction, number>> = {
 
 const DUPLICATE_NAME_ACTIONS: readonly ApiAction[] = [
   "soundscape.category.create",
+  "articles.category.create",
+  "articles.category.rename",
   "soundscape.category.rename",
   "category.create",
   "category.rename",
@@ -130,6 +133,8 @@ export function serverReason(
     return { reason: "setupAlreadyCompleted" };
   if (action === "import" && (status === 400 || status === 413))
     return { reason: importReason(status, message) };
+  if (action === "articles.category.delete" && status === 409)
+    return { reason: "articleCategoryInUse" };
   if (action === "soundscape.category.delete" && status === 409)
     return { reason: "categoryInUse" };
   if (DUPLICATE_NAME_ACTIONS.includes(action) && status === 409)

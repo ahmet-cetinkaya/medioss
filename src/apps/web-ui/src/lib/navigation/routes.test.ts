@@ -21,7 +21,7 @@ describe("routes", () => {
     expect(
       NAV_GROUPS.map((group) => [group.key, group.items.map((i) => i.key)]),
     ).toEqual([
-      ["practice", ["home", "library", "soundscape", "mood"]],
+      ["practice", ["home", "library", "soundscape", "articles", "mood"]],
       ["progress", ["history", "stats"]],
       ["account", ["settings", "admin", "signOut"]],
       ["project", ["about"]],
@@ -61,6 +61,7 @@ describe("routes", () => {
       "mood",
     ]);
     expect(MORE_ITEMS.map((i) => i.key)).toEqual([
+      "articles",
       "history",
       "stats",
       "settings",
@@ -70,8 +71,9 @@ describe("routes", () => {
     ]);
   });
 
-  test("More is current exactly for history, stats, settings, about, admin", () => {
+  test("More is current exactly for articles, history, stats, settings, about, admin", () => {
     expect(ALL_SCREENS.filter(isMoreCurrent)).toEqual([
+      "articles",
       "history",
       "stats",
       "settings",
@@ -85,17 +87,18 @@ describe("routes", () => {
       ...NAV_GROUPS.flatMap((g) => g.items.map((i) => i.icon)),
       MORE_ICON,
     ];
-    expect(icons).toHaveLength(11);
+    expect(icons).toHaveLength(12);
     for (const icon of icons) expect(ICON_NAMES).toContain(icon);
   });
 
-  test("allowlist is the eleven directory-form paths", () => {
+  test("allowlist is the twelve directory-form paths", () => {
     expect(SCREEN_ALLOWLIST).toEqual([
       "/",
       "/library/",
       "/program/",
       "/player/",
       "/soundscape/",
+      "/articles/",
       "/mood/",
       "/history/",
       "/stats/",
@@ -108,6 +111,7 @@ describe("routes", () => {
   test("screen addresses include the canonical deep paths", () => {
     for (const path of [
       "/player/5/",
+      "/articles/7/",
       "/admin/meditations/",
       "/admin/soundscape/",
       "/admin/meditations/12/",
@@ -116,6 +120,7 @@ describe("routes", () => {
     }
     for (const path of [
       "/player/abc/",
+      "/articles/abc/",
       "/player/5/extra/",
       "/admin/meditations/12/extra/",
       "/unknown/",

@@ -1,7 +1,12 @@
 // Admin section addresses (FR-072): each section is its own path under
-// /admin/ — /admin/ (meditations), /admin/soundscape/, /admin/users/.
+// /admin/ — /admin/ (meditations), /admin/soundscape/, /admin/articles/, /admin/users/.
 
-export const ADMIN_SECTIONS = ["meditations", "soundscape", "users"] as const;
+export const ADMIN_SECTIONS = [
+  "meditations",
+  "soundscape",
+  "articles",
+  "users",
+] as const;
 
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
 

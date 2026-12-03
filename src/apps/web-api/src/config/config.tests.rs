@@ -296,10 +296,11 @@ fn session_cookie_secure_rejects_non_literal_booleans() {
     }
 }
 
-const UPLOAD_LIMIT_VARS: [&str; 3] = [
+const UPLOAD_LIMIT_VARS: [&str; 4] = [
     "MEDIOSS_MAX_UPLOAD_BYTES",
     "MEDIOSS_MAX_SOUND_UPLOAD_BYTES",
     "MEDIOSS_MAX_COVER_BYTES",
+    "MEDIOSS_MAX_ARTICLE_UPLOAD_BYTES",
 ];
 
 #[test]
@@ -312,6 +313,7 @@ fn upload_limits_default_to_the_documented_sizes() {
             meditation_audio_bytes: 104_857_600,
             sound_audio_bytes: 104_857_600,
             program_cover_bytes: 5_242_880,
+            article_upload_bytes: 524_288_000,
         }
     );
 }
@@ -328,6 +330,7 @@ fn upload_limits_accept_valid_overrides_independently() {
     assert_eq!(config.upload_limits.meditation_audio_bytes, 209_715_200);
     assert_eq!(config.upload_limits.sound_audio_bytes, 1024);
     assert_eq!(config.upload_limits.program_cover_bytes, 1);
+    assert_eq!(config.upload_limits.article_upload_bytes, 524_288_000);
 }
 
 #[test]

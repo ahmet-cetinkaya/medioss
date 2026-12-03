@@ -61,6 +61,9 @@ pub fn migrate_media_layout(data_dir: &Path) {
     }
 }
 
+/// Module-owned roots under `media/`; never legacy program folders.
+const MODULE_MEDIA_ROOTS: [&str; 4] = ["soundscape", "meditation", "identity", "articles"];
+
 /// Where a legacy `media/` child moves: `(module name, target path)`.
 /// Returns `None` for anything already module-prefixed or unrecognized —
 /// an unknown child is never moved, only a human can decide about it.
@@ -69,7 +72,7 @@ fn migration_target(
     name: &std::ffi::OsStr,
 ) -> Option<(&'static str, std::path::PathBuf)> {
     let name = name.to_str()?;
-    if name == "soundscape" || name == "meditation" || name == "identity" || name.contains('.') {
+    if MODULE_MEDIA_ROOTS.contains(&name) || name.contains('.') {
         return None; // Already module-prefixed roots; stray files stay put.
     }
     if is_user_id(name) {

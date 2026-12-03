@@ -36,6 +36,7 @@ fn leaves_module_roots_and_unknown_children_alone() {
     touch(&dir.path().join("media/soundscape/builtin/rain.opus"));
     touch(&dir.path().join("media/meditation/P/cover.webp"));
     touch(&dir.path().join("media/identity/7/avatar.webp"));
+    touch(&dir.path().join("media/articles/image-1.webp"));
     touch(&dir.path().join("media/notes.txt"));
     touch(&dir.path().join("media/something.else/file.bin"));
 
@@ -47,6 +48,7 @@ fn leaves_module_roots_and_unknown_children_alone() {
         .exists());
     assert!(dir.path().join("media/meditation/P/cover.webp").exists());
     assert!(dir.path().join("media/identity/7/avatar.webp").exists());
+    assert!(dir.path().join("media/articles/image-1.webp").exists());
     assert!(dir.path().join("media/notes.txt").exists());
     assert!(dir.path().join("media/something.else").exists());
 }

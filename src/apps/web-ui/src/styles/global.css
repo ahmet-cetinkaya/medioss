@@ -642,3 +642,41 @@
 .player-focus-on [data-live-announcer] {
   visibility: visible;
 }
+
+/* Article bodies are rendered Markdown (sanitized): restore the structure
+   the Tailwind reset removes, and keep embeds inside the column. */
+.article-body {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.article-body > * + * {
+  margin-top: 1rem;
+}
+.article-body h1,
+.article-body h2,
+.article-body h3 {
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+.article-body ul,
+.article-body ol {
+  padding-inline-start: 1.5rem;
+  list-style: revert;
+}
+.article-body a {
+  text-decoration: underline;
+}
+.article-body img,
+.article-body video {
+  max-width: 100%;
+  border-radius: 0.75rem;
+}
+.article-body audio {
+  width: 100%;
+}
+.article-body pre {
+  overflow-x: auto;
+}
+.article-media-missing {
+  font-style: italic;
+}

@@ -28,6 +28,8 @@ pub fn router(state: AppState) -> Router {
         .with_state(state.soundscape.clone());
     let portability =
         portability_presentation::router::router().with_state(state.portability.clone());
+    let articles = articles_presentation::articles_router(state.articles.max_upload_bytes)
+        .with_state(state.articles.clone());
 
     let api = Router::new()
         .route("/health", get(health))
@@ -37,6 +39,7 @@ pub fn router(state: AppState) -> Router {
         .merge(mood_tracker)
         .merge(soundscape)
         .merge(portability)
+        .merge(articles)
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             resolve_actor,
@@ -55,11 +58,20 @@ pub fn router(state: AppState) -> Router {
                         "admin/meditations/index.html"
                     } else if path.split('/').next() == Some("soundscape") {
                         "admin/soundscape/index.html"
+                    } else if path.split('/').next() == Some("articles") {
+                        "admin/articles/index.html"
                     } else {
                         "admin/index.html"
                     };
                     serve_static_file(&static_dir, page).await
                 }
+            }),
+        )
+        .route(
+            "/articles/{*rest}",
+            get({
+                let static_dir = state.config.static_dir.clone();
+                move || async move { serve_static_file(&static_dir, "articles/index.html").await }
             }),
         )
         .route(

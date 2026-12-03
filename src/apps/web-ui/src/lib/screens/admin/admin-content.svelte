@@ -15,6 +15,7 @@
     parseAdminSection,
     type AdminSection,
   } from "./admin-section";
+  import ArticlesSection from "./articles-section.svelte";
   import MeditationsSection from "./meditations-section.svelte";
   import SoundscapeSection from "./soundscape-section.svelte";
   import UsersSection from "./users-section.svelte";
@@ -32,6 +33,7 @@
   const options = $derived([
     { value: "meditations" as const, label: t(m.sectionMeditations) },
     { value: "soundscape" as const, label: t(m.sectionSoundscape) },
+    { value: "articles" as const, label: t(m.sectionArticles) },
     { value: "users" as const, label: t(m.sectionUsers) },
   ]);
 
@@ -54,6 +56,8 @@
 
   {#if section === "users"}
     <UsersSection />
+  {:else if section === "articles"}
+    <ArticlesSection />
   {:else if section === "meditations"}
     <MeditationsSection />
   {:else}

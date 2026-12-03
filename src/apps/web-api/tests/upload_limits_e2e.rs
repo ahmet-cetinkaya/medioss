@@ -386,3 +386,155 @@ async fn sound_exactly_at_the_cap_is_not_rejected_for_multipart_overhead() {
     assert_ne!(at_cap, 0);
     assert_eq!(over_cap, 413);
 }
+
+// --- Articles: per-kind caps and the media lifecycle ------------------------
+
+/// A valid 1x1 PNG, small enough to embed.
+const TINY_PNG: &[u8] = &[
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+    0x00, 0x03, 0x01, 0x01, 0x00, 0xc9, 0xfe, 0x92, 0xef, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+    0x44, 0xae, 0x42, 0x60, 0x82,
+];
+const IMAGE_CAP_BYTES: usize = 10 * MIB;
+
+impl E2eServer {
+    async fn articles_call(
+        &self,
+        cookie: &str,
+        method: &str,
+        path: &str,
+        json: Option<&str>,
+    ) -> (u16, String) {
+        let mut headers = vec![("origin", "http://localhost"), ("cookie", cookie)];
+        if json.is_some() {
+            headers.push(("content-type", "application/json"));
+        }
+        self.request(
+            method,
+            path,
+            &headers,
+            json.unwrap_or_default().as_bytes().to_vec(),
+        )
+        .await
+    }
+
+    async fn upload_article_media(&self, cookie: &str, kind: &str, file: Vec<u8>) -> (u16, String) {
+        // `kind` must precede `file` so the cap is known before streaming.
+        let (content_type, body) = multipart(&[
+            ("kind", "", kind.as_bytes().to_vec()),
+            ("file", "m.bin", file),
+        ]);
+        self.request(
+            "POST",
+            "/api/articles/media",
+            &[
+                ("origin", "http://localhost"),
+                ("cookie", cookie),
+                ("content-type", &content_type),
+            ],
+            body,
+        )
+        .await
+    }
+}
+
+fn json_id(text: &str) -> i64 {
+    serde_json::from_str::<serde_json::Value>(text).unwrap()["id"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("no id in {text}"))
+}
+
+#[tokio::test]
+async fn article_image_over_its_ten_mib_cap_gets_413_even_under_a_larger_ceiling() {
+    let server = E2eServer::spawn(&[]).await;
+    let cookie = server.admin_cookie().await;
+
+    let (status, _) = server
+        .upload_article_media(&cookie, "image", vec![0; IMAGE_CAP_BYTES + 1])
+        .await;
+
+    assert_eq!(status, 413);
+}
+
+#[tokio::test]
+async fn article_ceiling_env_lowers_the_cap_and_rejects_a_declared_oversize_body() {
+    let server = E2eServer::spawn(&[("MEDIOSS_MAX_ARTICLE_UPLOAD_BYTES", &MIB.to_string())]).await;
+    let cookie = server.admin_cookie().await;
+
+    let (audio, _) = server
+        .upload_article_media(&cookie, "audio", mp3_of_size(2 * MIB))
+        .await;
+    let declared = server
+        .declared_status_without_body("POST", "/api/articles/media")
+        .await;
+
+    assert_eq!(audio, 413);
+    assert_eq!(declared, 413);
+}
+
+#[tokio::test]
+async fn article_media_lifecycle_upload_embed_read_and_cascade_delete() {
+    let server = E2eServer::spawn(&[]).await;
+    let cookie = server.admin_cookie().await;
+
+    let (status, text) = server
+        .articles_call(
+            &cookie,
+            "POST",
+            "/api/articles/categories",
+            Some(r#"{"name":"Sleep"}"#),
+        )
+        .await;
+    assert_eq!(status, 201, "category: {text}");
+    let category_id = json_id(&text);
+
+    let (status, text) = server
+        .upload_article_media(&cookie, "image", TINY_PNG.to_vec())
+        .await;
+    assert_eq!(status, 201, "media: {text}");
+    let media_id = json_id(&text);
+
+    let article = format!(
+        r#"{{"title":"Wind down","category_id":{category_id},"cover_media_id":{media_id},"body":"![](media://{media_id})"}}"#
+    );
+    let (status, text) = server
+        .articles_call(&cookie, "POST", "/api/articles/articles", Some(&article))
+        .await;
+    assert_eq!(status, 201, "article: {text}");
+    let article_id = json_id(&text);
+
+    let (status, text) = server
+        .articles_call(
+            &cookie,
+            "GET",
+            &format!("/api/articles/articles/{article_id}"),
+            None,
+        )
+        .await;
+    assert_eq!(status, 200);
+    let detail: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(detail["media"].as_array().unwrap().len(), 1);
+    assert!(detail["broken_media_ids"].as_array().unwrap().is_empty());
+
+    let media_path = format!("/api/articles/media/{media_id}");
+    let (status, _) = server
+        .articles_call(&cookie, "GET", &media_path, None)
+        .await;
+    assert_eq!(status, 200, "claimed media is readable");
+
+    let (status, _) = server
+        .articles_call(
+            &cookie,
+            "DELETE",
+            &format!("/api/articles/articles/{article_id}"),
+            None,
+        )
+        .await;
+    assert_eq!(status, 204);
+    let (status, _) = server
+        .articles_call(&cookie, "GET", &media_path, None)
+        .await;
+    assert_eq!(status, 404, "deleting the article removes its media");
+}
