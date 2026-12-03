@@ -2,6 +2,8 @@
 title: Performance pass
 id: 0013-performance-pass
 status: approved
+approved_by: project lead (standing rule: reviewer PASS makes a spec plannable; targets accepted provisionally)
+approved_at: 2026-12-03
 capability: performance
 created: 2026-12-03
 plan:
