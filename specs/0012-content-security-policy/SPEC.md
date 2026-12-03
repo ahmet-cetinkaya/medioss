@@ -62,7 +62,7 @@ Priority reason: operators run MediOSS behind different proxies; a fixed policy 
 
 - **FR-001** THE SYSTEM SHALL send a `Content-Security-Policy` header on every page response that allows scripts only from the app's own origin and from inline scripts the app itself ships, and allows no `eval`-style code and no script from another origin.
 - **FR-002** THE SYSTEM SHALL NOT allow arbitrary inline scripts or inline event handlers: an inline script runs only if the app shipped it.
-- **FR-003** THE SYSTEM SHALL allow the styles, fonts, images, audio, video and network connections the app needs from its own origin, and `data:` and `blob:` sources only where a flow needs them, so that every flow works with no violation (US2).
+- **FR-003** THE SYSTEM SHALL allow the styles, fonts, audio, video and network connections the app needs from its own origin, and `data:` and `blob:` sources only where a flow needs them, so that every flow works with no violation (US2). Images are the one exception: they may also load from any `https:` source, so that articles with linked remote images keep working. Scripts, styles, connections and frames stay limited to the app's own origin.
 - **FR-004** THE SYSTEM SHALL keep the article reading view working: embedded images, audio and video that the app serves from its own authenticated routes load and play.
 - **FR-005** THE SYSTEM SHALL forbid the app from being shown inside another site's frame, forbid plugins and `<base>` rewriting, and limit form posts to its own origin.
 - **FR-006** WHEN a response is not a page (a JSON API reply, a media file, an immutable asset) THE SYSTEM SHALL still send `X-Content-Type-Options: nosniff` as today, and MAY send the policy header on it.
@@ -101,7 +101,7 @@ none — no user interface. A blocked request shows only in the browser console.
 ## Edge Cases
 
 - The app's own inline bootstrap scripts (language boot, island loader) are static text per build; their allowance must survive a rebuild without a manual edit.
-- Article bodies are sanitized Markdown. The reading view may contain `<img>`, `<audio>` and `<video>` that point at the app's own media routes; remote images that an author links are blocked by the policy (images load only from the app's own origin, and `data:` where a flow needs it). This is a deliberate limit, recorded in the documentation.
+- Article bodies are sanitized Markdown. The reading view may contain `<img>`, `<audio>` and `<video>` that point at the app's own media routes; images that an author links from an `https:` address still load, because the policy allows them (FR-003). Remote audio and video are not allowed; they must be uploaded. The documentation says so.
 - A reverse proxy that serves the app on another host or port keeps working, because "own origin" is relative to the page, not a fixed host.
 - The setup page and the login page are page responses and carry the policy like any other.
 - A browser that ignores CSP shows the app as it does today; the policy adds protection and never removes it.
@@ -118,9 +118,9 @@ none — no user interface. A blocked request shows only in the browser console.
 - A report endpoint (`report-uri`, `report-to`) and violation storage.
 - `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy` and other headers beyond what FR-005 needs.
 - Nonce-per-request policies for third-party scripts the app does not have.
-- Allowing remote images in articles.
+- Blocking remote images in articles (they stay allowed; see FR-003).
 - Changing the article sanitizer.
 
 ## Clarifications
 
-_None yet._
+- 2026-12-03 (owner delegate, god): enforced is the default and report-only is the escape setting; remote `https:` images in articles stay allowed so existing articles keep working, and everything else stays strict; the policy header on non-page responses is optional (FR-006).
