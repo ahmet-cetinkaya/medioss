@@ -3,6 +3,13 @@ export const embedMarkdown = (mediaId: number): string =>
   `![](media://${mediaId})`;
 
 /**
+ * Whether `body` embeds the medium, so discarding the file would break it.
+ * Matches the link target, so an embed with alt text counts too.
+ */
+export const isEmbedded = (body: string, mediaId: number): boolean =>
+  body.includes(`](media://${mediaId})`);
+
+/**
  * Inserts `embed` into `body` at `caret` (end of body when the caret is
  * unknown), on its own paragraph so it renders as a block.
  */

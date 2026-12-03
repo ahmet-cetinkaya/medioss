@@ -117,3 +117,21 @@ async fn a_rejected_media_claim_writes_no_article() {
     assert!(matches!(outcome, ArticleSave::MediaRejected(_)));
     assert!(repo.list(None, None).await.unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn saving_over_a_deleted_article_reports_not_found() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+    let article = repo.create(record("Gone", category.id)).await.unwrap();
+    repo.delete(article.id).await.unwrap();
+
+    let outcome = repo
+        .save(Some(article.id), record("Gone", category.id), &[7])
+        .await
+        .unwrap();
+
+    assert_eq!(outcome, ArticleSave::NotFound);
+}
