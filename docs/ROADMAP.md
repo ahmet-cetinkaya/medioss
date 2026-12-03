@@ -140,7 +140,7 @@ Goal: long-tail quality and optional integrations. Scope here is intentionally l
 
 ### M10+ — Candidates (ordered by current expectation, not commitment)
 
-- Accessibility audit to WCAG 2.1 AA and fixes
+- ~~Accessibility audit to WCAG 2.1 AA and fixes~~ (done, see `docs/ACCESSIBILITY_AUDIT.md`)
 - Daily reminder notifications (in-app/PWA local only, per PRD Non-Goals)
 - Advanced insights (meditation ↔ mood correlation views)
 - Aggregate, non-content admin instance insight (active user counts, storage use; never another user's content) — moved from M5 (previously M6) by user decision 2026-09-30
