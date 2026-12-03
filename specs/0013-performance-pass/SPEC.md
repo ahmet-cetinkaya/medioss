@@ -1,7 +1,7 @@
 ---
 title: Performance pass
 id: 0013-performance-pass
-status: draft
+status: approved
 capability: performance
 created: 2026-12-03
 plan:
@@ -86,7 +86,7 @@ Priority reason: without it the gains decay.
 - **FR-004** THE SYSTEM SHALL meet the screen targets in SC-3 on the reference data set.
 - **FR-005** THE SYSTEM SHALL answer each API call listed in SC-4 within its server time target on the reference data set.
 - **FR-013** WHERE the operator sets `MEDIOSS_COMPRESSION=off` THE SYSTEM SHALL send static files uncompressed, and a response that already carries a `Content-Encoding` SHALL NOT be compressed again.
-- **FR-014** WHEN a user signs out THE SYSTEM SHALL NOT let the browser show that user's data from a cache to the next visitor: API responses stay uncacheable (`no-store` or `private`) and only files under `/_astro/` are cached.
+- **FR-014** WHEN a user signs out THE SYSTEM SHALL NOT let the browser show that user's data from a cache to the next visitor: API responses are sent with `Cache-Control: no-store` and only files under `/_astro/` are cached.
 - **FR-006** THE SYSTEM SHALL start playback within SC-5 of pressing Play.
 - **FR-007** THE SYSTEM SHALL apply a mixer volume change within SC-6.
 - **FR-008** THE SYSTEM SHALL meet the startup and memory targets in SC-7.
@@ -145,3 +145,5 @@ Targets are proposals. The first task records the baseline for each; the owner c
 ## Clarifications
 
 _None yet._
+
+Approved after the independent review passed at commit 47ecf4b (the numeric targets were accepted provisionally by the project lead; targets the baseline shows unrealistic come back with the measured number).
