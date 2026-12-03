@@ -6,12 +6,15 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Added
 
+- **Pages, scripts and JSON are sent compressed (gzip or brotli).** The Home page now transfers about 210 KB instead of about 660 KB on a first visit. Audio, video, fonts, images and ranged reads are not compressed. `MEDIOSS_COMPRESSION=off` turns it off when a reverse proxy already compresses.
+- **`make perf` measures speed on a reference data set** (load, first content, API server time, playback, mixer response, startup and idle memory), and CI fails when the Home page grows past its size limits. `MEDIOSS_PERF_TIMING=1` adds a `Server-Timing` header to API responses for the measure; it is off by default. See `docs/PERFORMANCE.md`.
 - **Pages are served with a Content-Security-Policy.** A page runs only scripts from its own origin and the inline scripts the UI build ships, and cannot be framed by another site; an injected script does nothing. Images may still load from `https:` addresses, so articles with linked images keep working, and inline styles are allowed. `MEDIOSS_CSP` is `enforced` (default), `report-only` or `off`. See `docs/DEPLOYMENT.md`.
 - **Articles.** Admins write articles in Markdown under Admin → Articles, with categories, an optional cover image, and image, audio and video embeds uploaded from the editor (`![](media://<id>)`, live preview). Signed-in users read them under Articles, with category chips and title search. Bodies are sanitized before display. Media uploads are capped per type (image 10 MiB, audio 100 MiB, video 500 MiB); `MEDIOSS_MAX_ARTICLE_UPLOAD_BYTES` (default 500 MiB) can only lower those caps. Uploads that no saved article claims are removed after 24 hours (checked hourly), and on cancel or cover replacement in the editor.
 - **Built-in sounds and their categories show Turkish titles when the interface is Turkish.** The titles live in the web UI (`builtin-titles.messages.ts`), keyed by the name the server stores, so the API and the database are unchanged. A sound you uploaded or renamed shows as stored.
 
 ### Changed
 
+- **Pages and API responses are never stored by the browser** (`Cache-Control: no-store`), so Back after sign-out cannot bring back a signed-in page. Files under `/_astro/` stay cached.
 - **An accessibility scan (axe-core, WCAG 2.1 AA, English and Turkish) now runs on every screen in CI and blocks a merge on a critical or serious violation.** The results are in `docs/ACCESSIBILITY_AUDIT.md`. The weekly dependency audit also uses the pinned Rust toolchain.
 - **The player no longer shows a round program cover while playing.** The cover is already the background.
 - **The background mix keeps playing when the meditation ends**, through the completion dialog, so the session ends softly. It stops when that dialog closes (Continue, X, Escape or a click outside), and when you leave the player.

@@ -112,7 +112,9 @@ async function coldLoad(
   const { transfers } = await watchTransfer(context, page, COLD_LINK);
   const started = Date.now();
   await page.goto(path, { waitUntil: "commit" });
-  await waitInteractive(page);
+  // Signed out, Home redirects to the login page, so there is no region to wait for.
+  if (storageState === SIGNED_OUT) await page.waitForLoadState("networkidle");
+  else await waitInteractive(page);
   const interactive = Date.now() - started;
   await page.waitForLoadState("networkidle");
   await context.close();
