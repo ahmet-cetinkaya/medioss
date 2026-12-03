@@ -82,11 +82,17 @@ impl BlobStore for MediaStoreBlobs {
     }
 
     async fn delete(&self, key: &str) -> Result<(), String> {
-        let key = media_store::StorageKey::parse_with_separator(key).map_err(|e| e.to_string())?;
-        match self.store.delete(&key).await {
+        let storage_key =
+            media_store::StorageKey::parse_with_separator(key).map_err(|e| e.to_string())?;
+        match self.store.delete(&storage_key).await {
             // A file already gone is the goal state; retries stay idempotent.
             Ok(()) | Err(media_store::MediaStoreError::NotFound { .. }) => Ok(()),
-            Err(error) => Err(error.to_string()),
+            Err(error) => {
+                // Callers may treat a failed delete as non-fatal; the log keeps
+                // the leaked file visible.
+                tracing::warn!(%key, %error, "article blob delete failed");
+                Err(error.to_string())
+            }
         }
     }
 }

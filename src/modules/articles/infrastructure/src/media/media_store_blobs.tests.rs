@@ -42,3 +42,41 @@ async fn put_bytes_size_open_range_and_delete_round_trip() {
     assert!(blobs.size(&key).await.is_err());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[derive(Clone, Default)]
+struct LogBuffer(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for LogBuffer {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn a_failed_delete_is_logged_and_returned() {
+    let root = temp_root();
+    let store = media_store::MediaStore::new(root.clone());
+    let blobs = MediaStoreBlobs::new(store, root.join("staging"));
+    // A directory where the blob should be: removing it as a file fails with
+    // something other than NotFound.
+    std::fs::create_dir_all(root.join("articles").join("stuck")).unwrap();
+
+    let log = LogBuffer::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer({
+            let log = log.clone();
+            move || log.clone()
+        })
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+    let result = blobs.delete("articles/stuck").await;
+
+    assert!(result.is_err());
+    let logged = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+    assert!(logged.contains("article blob delete failed"), "{logged}");
+    let _ = std::fs::remove_dir_all(&root);
+}

@@ -15,7 +15,11 @@
     type ArticleDetail,
     type ArticleMedia,
   } from "$lib/api/articles";
-  import { embedMarkdown, insertEmbed } from "$lib/articles/insert-embed";
+  import {
+    embedMarkdown,
+    insertEmbed,
+    isEmbedded,
+  } from "$lib/articles/insert-embed";
   import { renderArticleHtml } from "$lib/articles/render-article-html";
   import { announce } from "$lib/components/feedback/announcer.svelte";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
@@ -114,7 +118,12 @@
     const uploaded = await upload("image", file);
     if (!uploaded) return;
     coverId = uploaded.id;
-    if (replacedId !== null && sessionUploadIds.includes(replacedId)) {
+    // An embedded cover stays: discarding it would break the body's embed.
+    if (
+      replacedId !== null &&
+      sessionUploadIds.includes(replacedId) &&
+      !isEmbedded(body, replacedId)
+    ) {
       await discardUnsavedUpload(replacedId);
     }
   }

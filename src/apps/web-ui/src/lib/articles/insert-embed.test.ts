@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { embedMarkdown, insertEmbed } from "./insert-embed";
+import { embedMarkdown, insertEmbed, isEmbedded } from "./insert-embed";
 
 const EMBED = embedMarkdown(7);
 
@@ -22,4 +22,10 @@ test("splits text at the caret into separate paragraphs", () => {
 test("clamps an out-of-range caret", () => {
   expect(insertEmbed("AB", 99, EMBED)).toBe(`AB\n\n${EMBED}`);
   expect(insertEmbed("AB", -3, EMBED)).toBe(`${EMBED}\n\nAB`);
+});
+
+test("detects whether a medium is embedded in the body", () => {
+  expect(isEmbedded(`Intro\n\n${EMBED}`, 7)).toBe(true);
+  expect(isEmbedded(`Intro\n\n${EMBED}`, 8)).toBe(false);
+  expect(isEmbedded("![](media://77)", 7)).toBe(false);
 });
