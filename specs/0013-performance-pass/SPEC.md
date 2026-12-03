@@ -1,7 +1,7 @@
 ---
 title: Performance pass
 id: 0013-performance-pass
-status: in_progress
+status: shipped
 approved_by: project lead (standing rule: reviewer PASS makes a spec plannable; targets accepted provisionally)
 approved_at: 2026-12-03
 capability: performance
