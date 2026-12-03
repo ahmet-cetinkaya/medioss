@@ -1,0 +1,75 @@
+use super::*;
+use crate::migrations::migrate;
+use crate::persistence::test_database::TestDatabase;
+use crate::persistence::SeaOrmCategoryRepository;
+use articles_application::ports::{ArticleRepository, CategoryRepository};
+
+fn record(title: &str, category_id: i64) -> ArticleRecord {
+    ArticleRecord {
+        title: title.into(),
+        category_id,
+        cover_media_id: None,
+        body: String::new(),
+        now: chrono::Utc::now(),
+    }
+}
+
+#[tokio::test]
+async fn create_update_delete_and_list_newest_first() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let c1 = categories.create("Bir").await.unwrap();
+    let c2 = categories.create("İki").await.unwrap();
+
+    let older = repo.create(record("Sleep basics", c1.id)).await.unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    repo.create(record("Breathing primer", c2.id))
+        .await
+        .unwrap();
+
+    let all = repo.list(None, None).await.unwrap();
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0].title, "Breathing primer");
+
+    let in_c1 = repo.list(Some(c1.id), None).await.unwrap();
+    assert_eq!(in_c1.len(), 1);
+    assert_eq!(in_c1[0].title, "Sleep basics");
+
+    let hits = repo.list(None, Some("SLEEP")).await.unwrap();
+    assert_eq!(hits.len(), 1);
+
+    let mut updated_record = record("Güncellenmiş", c2.id);
+    updated_record.body = "![](media://1)".into();
+    let updated = repo
+        .update(older.id, updated_record)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(updated.title, "Güncellenmiş");
+    assert_eq!(updated.body, "![](media://1)");
+
+    assert!(repo.delete(older.id).await.unwrap());
+    assert!(!repo.delete(older.id).await.unwrap());
+    assert_eq!(repo.list(None, None).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn search_treats_like_wildcards_literally() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Bir").await.unwrap();
+    repo.create(record("Plain title", category.id))
+        .await
+        .unwrap();
+    repo.create(record("100% calm_down", category.id))
+        .await
+        .unwrap();
+
+    assert_eq!(repo.list(None, Some("_")).await.unwrap().len(), 1);
+    assert_eq!(repo.list(None, Some("%")).await.unwrap().len(), 1);
+    assert_eq!(repo.list(None, Some("100% calm_")).await.unwrap().len(), 1);
+}

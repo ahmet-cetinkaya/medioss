@@ -85,6 +85,18 @@ describe("serverReason (refusal table)", () => {
     ).toBe("reorderMismatch");
   });
 
+  test("articles category: DELETE 409 → articleCategoryInUse, POST/PUT 409 → duplicateName", () => {
+    expect(reason("articles.category.delete", 409).reason).toBe(
+      "articleCategoryInUse",
+    );
+    expect(reason("articles.category.create", 409).reason).toBe(
+      "duplicateName",
+    );
+    expect(reason("articles.category.rename", 409).reason).toBe(
+      "duplicateName",
+    );
+  });
+
   test("soundscape category: DELETE 409 → categoryInUse, POST/PUT 409 → duplicateName", () => {
     expect(reason("soundscape.category.delete", 409).reason).toBe(
       "categoryInUse",

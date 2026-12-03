@@ -1,0 +1,101 @@
+// Copy for the Articles reading screens and the admin Articles section.
+
+import { defineMessages } from "../../i18n/message";
+
+export const articlesMessages = defineMessages({
+  allCategories: { en: "All", tr: "Tümü" },
+  categoryLegend: { en: "Article category", tr: "Yazı kategorisi" },
+  searchLabel: { en: "Search by title", tr: "Başlığa göre ara" },
+  noArticlesTitle: { en: "No articles yet", tr: "Henüz yazı yok" },
+  noArticlesText: {
+    en: "Articles an admin publishes appear here.",
+    tr: "Yöneticinin yayımladığı yazılar burada görünür.",
+  },
+  loadFailed: {
+    en: "Could not load articles. Try again.",
+    tr: "Yazılar yüklenemedi. Yeniden deneyin.",
+  },
+  articleLoadFailed: {
+    en: "Could not load this article. Try again.",
+    tr: "Bu yazı yüklenemedi. Yeniden deneyin.",
+  },
+  clearFilters: { en: "Show all articles", tr: "Tüm yazıları göster" },
+  noMatchesTitle: { en: "No matching articles", tr: "Eşleşen yazı yok" },
+  noMatchesText: {
+    en: "Try another title or category.",
+    tr: "Başka bir başlık veya kategori deneyin.",
+  },
+  categoryPrefix: { en: "Category: {name}", tr: "Kategori: {name}" },
+  backToArticles: { en: "Back to Articles", tr: "Yazılara dön" },
+  missingMedia: {
+    en: "This media is no longer available.",
+    tr: "Bu medya artık mevcut değil.",
+  },
+  coverAlt: { en: "Cover image", tr: "Kapak görseli" },
+  brokenMediaNotice: {
+    en: "Some media in this article is no longer available.",
+    tr: "Bu yazıdaki bazı medyalar artık mevcut değil.",
+  },
+});
+
+export const articlesAdminMessages = defineMessages({
+  categoriesHeading: { en: "Article categories", tr: "Yazı kategorileri" },
+  articlesHeading: { en: "Articles", tr: "Yazılar" },
+  addCategory: { en: "Add category", tr: "Kategori ekle" },
+  addCategoryTitle: { en: "New article category", tr: "Yeni yazı kategorisi" },
+  categoryName: { en: "Category name", tr: "Kategori adı" },
+  renameCategoryTitle: {
+    en: "Rename category",
+    tr: "Kategoriyi yeniden adlandır",
+  },
+  deleteCategoryTitle: { en: "Delete category?", tr: "Kategori silinsin mi?" },
+  deleteCategoryConsequence: {
+    en: "Only a category with no articles can be deleted.",
+    tr: "Yalnızca yazısı olmayan bir kategori silinebilir.",
+  },
+  deleteCategoryConfirm: { en: "Delete category", tr: "Kategoriyi sil" },
+  noCategories: {
+    en: "No categories yet. Add one before writing an article.",
+    tr: "Henüz kategori yok. Yazı yazmadan önce bir tane ekleyin.",
+  },
+  selectCategory: { en: "Open {name}", tr: "{name} kategorisini aç" },
+  categoryActions: {
+    en: "More actions for {name}",
+    tr: "{name} için diğer eylemler",
+  },
+  newArticle: { en: "New article", tr: "Yeni yazı" },
+  editArticle: { en: "Edit {title}", tr: "{title} yazısını düzenle" },
+  deleteArticle: { en: "Delete article", tr: "Yazıyı sil" },
+  deleteArticleTitle: { en: "Delete article?", tr: "Yazı silinsin mi?" },
+  deleteArticleConsequence: {
+    en: "The article and its uploaded media are removed for everyone.",
+    tr: "Yazı ve yüklenen medyalar herkes için kaldırılır.",
+  },
+  noArticles: {
+    en: "No articles in this category.",
+    tr: "Bu kategoride yazı yok.",
+  },
+  titleLabel: { en: "Title", tr: "Başlık" },
+  categoryLabel: { en: "Category", tr: "Kategori" },
+  bodyLabel: { en: "Body (Markdown)", tr: "Metin (Markdown)" },
+  previewHeading: { en: "Preview", tr: "Önizleme" },
+  coverLabel: { en: "Cover image", tr: "Kapak görseli" },
+  removeCover: { en: "Remove cover", tr: "Kapağı kaldır" },
+  insertImage: { en: "Insert image", tr: "Görsel ekle" },
+  insertAudio: { en: "Insert audio", tr: "Ses ekle" },
+  insertVideo: { en: "Insert video", tr: "Video ekle" },
+  uploading: { en: "Uploading…", tr: "Yükleniyor…" },
+  uploadFailed: {
+    en: "Upload failed. Check the file type and size.",
+    tr: "Yükleme başarısız. Dosya türünü ve boyutunu kontrol edin.",
+  },
+  saveFailed: {
+    en: "Could not save the article. Check the title, category and media.",
+    tr: "Yazı kaydedilemedi. Başlığı, kategoriyi ve medyayı kontrol edin.",
+  },
+  saved: { en: "Article saved", tr: "Yazı kaydedildi" },
+  deleted: { en: "Article deleted", tr: "Yazı silindi" },
+  categoryAdded: { en: "Added {name}", tr: "{name} eklendi" },
+  categoryDeleted: { en: "Deleted {name}", tr: "{name} silindi" },
+  back: { en: "Back to list", tr: "Listeye dön" },
+});

@@ -14,6 +14,9 @@ pub async fn migrate_all(database: &Database) {
     if let Err(err) = mood_tracker_infrastructure::migrations::migrate(&database.connection).await {
         fail(format!("mood tracker migration failed: {err}"));
     }
+    if let Err(err) = articles_infrastructure::migrations::migrate(&database.connection).await {
+        fail(format!("articles migration failed: {err}"));
+    }
 }
 
 #[cfg(test)]

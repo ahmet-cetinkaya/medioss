@@ -40,6 +40,10 @@ soundscape-application = { path = "../../modules/soundscape/application" }
 soundscape-domain = { path = "../../modules/soundscape/domain" }
 soundscape-infrastructure = { path = "../../modules/soundscape/infrastructure" }
 soundscape-presentation = { path = "../../modules/soundscape/presentation" }
+articles-application = { path = "../../modules/articles/application" }
+articles-domain = { path = "../../modules/articles/domain" }
+articles-infrastructure = { path = "../../modules/articles/infrastructure" }
+articles-presentation = { path = "../../modules/articles/presentation" }
 # M0: wired so the release binary proves the whole workspace compiles
 kernel = { path = "../../kernel" }
 media-store = { path = "../../shared/media-store" }

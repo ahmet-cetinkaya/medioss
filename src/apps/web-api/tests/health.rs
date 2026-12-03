@@ -75,6 +75,12 @@ async fn test_state() -> (AppState, TempDir) {
         connection.clone(),
         Arc::new("http://localhost".to_owned()),
     );
+    let articles = web_api::articles::articles_dependencies(
+        connection.clone(),
+        static_dir.path(),
+        Arc::new("http://localhost".to_owned()),
+        UploadLimits::default().article_upload_bytes,
+    );
     let deletion: Arc<dyn identity_presentation::UserDeletionListener> =
         Arc::new(web_api::user_deletion::CrossModuleUserDeletion::new(
             meditation_module.notes.clone(),
@@ -92,6 +98,7 @@ async fn test_state() -> (AppState, TempDir) {
         mood_tracker,
         soundscape,
         portability,
+        articles,
         Arc::new(identity_infrastructure::SeaOrmUserRepository::new(
             connection,
         )),

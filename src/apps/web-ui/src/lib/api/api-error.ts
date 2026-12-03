@@ -7,6 +7,18 @@ export type ApiAction =
   | "generic"
   // meta (About)
   | "loadMeta"
+  // articles
+  | "articles.categories.load"
+  | "articles.category.create"
+  | "articles.category.rename"
+  | "articles.category.delete"
+  | "articles.load"
+  | "article.load"
+  | "article.create"
+  | "article.update"
+  | "article.delete"
+  | "article.media.upload"
+  | "article.media.delete"
   // identity
   | "login"
   | "logout"

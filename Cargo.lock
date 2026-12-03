@@ -107,6 +107,65 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
 
 [[package]]
+name = "articles-application"
+version = "0.0.0"
+dependencies = [
+ "articles-domain",
+ "async-trait",
+ "chrono",
+ "futures-io",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "articles-domain"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "articles-infrastructure"
+version = "0.0.0"
+dependencies = [
+ "articles-application",
+ "articles-domain",
+ "async-trait",
+ "chrono",
+ "libc",
+ "media-store",
+ "sea-orm",
+ "sea-orm-migration",
+ "sqlx",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "articles-presentation"
+version = "0.0.0"
+dependencies = [
+ "articles-application",
+ "articles-domain",
+ "async-trait",
+ "axum",
+ "chrono",
+ "futures-io",
+ "http-range",
+ "kernel",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tower",
+ "tower-http",
+]
+
+[[package]]
 name = "async-stream"
 version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3515,6 +3574,10 @@ dependencies = [
 name = "web-api"
 version = "1.1.5"
 dependencies = [
+ "articles-application",
+ "articles-domain",
+ "articles-infrastructure",
+ "articles-presentation",
  "async-trait",
  "axum",
  "chrono",
