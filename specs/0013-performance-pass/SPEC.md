@@ -1,7 +1,7 @@
 ---
 title: Performance pass
 id: 0013-performance-pass
-status: approved
+status: in_progress
 approved_by: project lead (standing rule: reviewer PASS makes a spec plannable; targets accepted provisionally)
 approved_at: 2026-12-03
 capability: performance
@@ -149,3 +149,8 @@ Targets are proposals. The first task records the baseline for each; the owner c
 _None yet._
 
 Approved after the independent review passed at commit 47ecf4b (the numeric targets were accepted provisionally by the project lead; targets the baseline shows unrealistic come back with the measured number).
+
+## Deviations
+
+- **US5 (a 200 KB module).** The scenario names "a 200 KB module" as the regression the check must catch. The built UI's gzip Home transfer is about 161 KB against the 350 KB limit, and 200 KB of script compresses to well under 190 KB, so such a module may still pass. The check is exact about the limits (SC-1), and the recorded fail case uses a 300 KB incompressible module, which makes both limits fail (457 KB total, 296 KB largest script). The intent (a size regression fails CI) holds; the literal number was an estimate.
+- **SC-1 and fonts.** The CI check counts gzip size of the page, scripts and styles it loads, and leaves fonts out (a browser downloads only the subsets in use, and gzip does not shrink them). The perf run (`make perf`) measures the real transfer including fonts.
