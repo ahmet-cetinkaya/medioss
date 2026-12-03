@@ -228,7 +228,7 @@ async fn deleting_a_builtin_sound_records_a_tombstone() {
         .unwrap();
     database
         .connection
-        .execute(sea_orm::Statement::from_sql_and_values(
+        .execute_raw(sea_orm::Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
             "UPDATE soundscape_sounds SET builtin_id = ? WHERE id = ?",
             vec!["rain:rain".into(), builtin.id.into()],
@@ -253,7 +253,7 @@ async fn deleting_a_builtin_sound_records_a_tombstone() {
 
     let tombstones = database
         .connection
-        .query_all(sea_orm::Statement::from_string(
+        .query_all_raw(sea_orm::Statement::from_string(
             sea_orm::DatabaseBackend::Sqlite,
             "SELECT builtin_id FROM soundscape_builtin_tombstones".to_owned(),
         ))

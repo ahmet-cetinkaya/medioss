@@ -34,7 +34,7 @@ impl TestDatabase {
 
     async fn scalar(&self, sql: &str) -> i64 {
         self.connection
-            .query_one(Statement::from_string(
+            .query_one_raw(Statement::from_string(
                 sea_orm::DatabaseBackend::Sqlite,
                 sql.to_owned(),
             ))
@@ -125,7 +125,7 @@ async fn tombstoned_builtin_sounds_are_not_resurrected() {
     let dir = builtin_dir();
     let media = tempfile::tempdir().unwrap();
     db.connection
-        .execute(Statement::from_string(
+        .execute_raw(Statement::from_string(
             sea_orm::DatabaseBackend::Sqlite,
             "INSERT INTO soundscape_builtin_tombstones(builtin_id, deleted_at) VALUES('rain:heavy-rain','2026-01-01T00:00:00Z')".to_owned(),
         ))
