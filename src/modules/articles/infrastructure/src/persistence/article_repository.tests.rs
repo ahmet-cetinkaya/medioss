@@ -73,3 +73,47 @@ async fn search_treats_like_wildcards_literally() {
     assert_eq!(repo.list(None, Some("%")).await.unwrap().len(), 1);
     assert_eq!(repo.list(None, Some("100% calm_")).await.unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn an_article_cannot_point_at_a_missing_category() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    assert!(repo.create(record("Orphan", 999)).await.is_err());
+}
+
+#[tokio::test]
+async fn a_category_with_articles_cannot_be_deleted_by_the_database() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+    repo.create(record("Kept", category.id)).await.unwrap();
+    let removed = db
+        .connection
+        .execute(Statement::from_sql_and_values(
+            sea_orm::DatabaseBackend::Sqlite,
+            "DELETE FROM articles_categories WHERE id=?",
+            [category.id.into()],
+        ))
+        .await;
+    assert!(removed.is_err());
+}
+
+#[tokio::test]
+async fn a_rejected_media_claim_writes_no_article() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+
+    let outcome = repo
+        .save(None, record("Ghost", category.id), &[12345])
+        .await
+        .unwrap();
+
+    assert!(matches!(outcome, ArticleSave::MediaRejected(_)));
+    assert!(repo.list(None, None).await.unwrap().is_empty());
+}

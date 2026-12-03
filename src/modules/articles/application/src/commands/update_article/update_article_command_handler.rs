@@ -4,8 +4,9 @@ use super::update_article_command::UpdateArticleCommand;
 use super::update_article_command_validator::{
     referenced_media_ids, UpdateArticleCommandValidator,
 };
+use crate::commands::ensure_cover_image::ensure_cover_image;
 use crate::ports::{
-    ArticleRecord, ArticleRepository, BlobStore, CategoryRepository, ClaimObjection,
+    ArticleRecord, ArticleRepository, ArticleSave, BlobStore, CategoryRepository, ClaimObjection,
     CommandHandler, MediaRepository,
 };
 use crate::ApplicationError;
@@ -36,9 +37,11 @@ impl UpdateArticleCommandHandler {
     }
 }
 
-fn objections_to_error(objections: Vec<(i64, ClaimObjection)>) -> Result<(), ApplicationError> {
+fn objections_to_error(
+    objections: Vec<(i64, ClaimObjection)>,
+) -> Result<Article, ApplicationError> {
     match objections.first() {
-        None => Ok(()),
+        None => Err(ApplicationError::InvalidInput("media reference")),
         Some((_, ClaimObjection::ClaimedByOtherArticle)) => {
             Err(ApplicationError::MediaClaimedByOther)
         }
@@ -75,41 +78,34 @@ impl CommandHandler<UpdateArticleCommand> for UpdateArticleCommandHandler {
         {
             return Err(ApplicationError::NotFound);
         }
+        ensure_cover_image(self.media.as_ref(), command.cover_media_id).await?;
         let referenced = referenced_media_ids(&command);
-        // Claim/cleanup first: on objection nothing about the article changed.
-        let outcome = self
-            .media
-            .claim_and_cleanup(command.id, &referenced, &referenced)
-            .await
-            .map_err(ApplicationError::Repository)?;
-        let removed_keys = match outcome {
-            Ok(claim) => claim.deleted_keys,
-            Err(objections) => {
-                objections_to_error(objections)?;
-                Vec::new()
-            }
+        let record = ArticleRecord {
+            title: command.title,
+            category_id: command.category_id,
+            cover_media_id: command.cover_media_id,
+            body: command.body,
+            now: chrono::Utc::now(),
         };
-        let updated = self
+        let (article, removed_keys) = match self
             .articles
-            .update(
-                command.id,
-                ArticleRecord {
-                    title: command.title,
-                    category_id: command.category_id,
-                    cover_media_id: command.cover_media_id,
-                    body: command.body,
-                    now: chrono::Utc::now(),
-                },
-            )
+            .save(Some(command.id), record, &referenced)
             .await
             .map_err(ApplicationError::Repository)?
-            .ok_or(ApplicationError::NotFound)?;
+        {
+            ArticleSave::Saved {
+                article,
+                removed_keys,
+            } => (article, removed_keys),
+            ArticleSave::MediaRejected(objections) => return objections_to_error(objections),
+            ArticleSave::NotFound => return Err(ApplicationError::NotFound),
+        };
         // The rows are already gone; a file that cannot be removed now is
         // unreachable and harmless, so it must not fail the saved article.
         for key in removed_keys {
             let _ = self.blobs.delete(&key).await;
         }
-        Ok(updated)
+        Ok(article)
     }
 }
 

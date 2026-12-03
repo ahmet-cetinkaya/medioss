@@ -6,7 +6,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Added
 
-- **Articles.** Admins write articles in Markdown under Admin → Articles, with categories, an optional cover image, and image, audio and video embeds uploaded from the editor (`![](media://<id>)`, live preview). Signed-in users read them under Articles, with category chips and title search. Bodies are sanitized before display. Media uploads are capped per type (image 10 MiB, audio 100 MiB, video 500 MiB); `MEDIOSS_MAX_ARTICLE_UPLOAD_BYTES` (default 500 MiB) can only lower those caps. Abandoned uploads are swept after 24 hours.
+- **Articles.** Admins write articles in Markdown under Admin → Articles, with categories, an optional cover image, and image, audio and video embeds uploaded from the editor (`![](media://<id>)`, live preview). Signed-in users read them under Articles, with category chips and title search. Bodies are sanitized before display. Media uploads are capped per type (image 10 MiB, audio 100 MiB, video 500 MiB); `MEDIOSS_MAX_ARTICLE_UPLOAD_BYTES` (default 500 MiB) can only lower those caps. Uploads that no saved article claims are removed after 24 hours (checked hourly), and on cancel or cover replacement in the editor.
 - **Built-in sounds and their categories show Turkish titles when the interface is Turkish.** The titles live in the web UI (`builtin-titles.messages.ts`), keyed by the name the server stores, so the API and the database are unchanged. A sound you uploaded or renamed shows as stored.
 
 ### Changed

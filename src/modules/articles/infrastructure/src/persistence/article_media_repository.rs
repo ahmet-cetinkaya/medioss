@@ -50,6 +50,118 @@ fn placeholders_for(ids: &[i64]) -> String {
     ids.iter().map(|_| "?").collect::<Vec<_>>().join(",")
 }
 
+/// The claim and cleanup pass on any connection, so a caller can run it
+/// inside its own transaction (see `SeaOrmArticleRepository::save`).
+pub(super) async fn claim_and_cleanup_in<C: ConnectionTrait>(
+    conn: &C,
+    article_id: i64,
+    claim_ids: &[i64],
+    keep_ids: &[i64],
+) -> Result<Result<MediaClaim, Vec<(i64, ClaimObjection)>>, String> {
+    // Objection pass: every claimed id must exist and be unclaimed or
+    // already this article's.
+    let mut objections = Vec::new();
+    if !claim_ids.is_empty() {
+        let placeholders = placeholders_for(claim_ids);
+        let mut values: Vec<sea_orm::Value> = claim_ids.iter().map(|id| (*id).into()).collect();
+        values.push(article_id.into());
+        let rows = conn
+            .query_all(Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Sqlite,
+                format!(
+                    "SELECT id,article_id FROM articles_media WHERE id IN ({placeholders}) AND article_id IS NOT NULL AND article_id<>?"
+                ),
+                values,
+            ))
+            .await
+            .map_err(|e| e.to_string())?;
+        for r in rows {
+            let id: i64 = r.try_get("", "id").map_err(|e| e.to_string())?;
+            objections.push((id, ClaimObjection::ClaimedByOtherArticle));
+        }
+        // Unknown ids: fetch whichever rows exist and diff in Rust —
+        // claim lists are small (one article's embeds).
+        let existing_values: Vec<sea_orm::Value> =
+            claim_ids.iter().map(|id| (*id).into()).collect();
+        let rows = conn
+            .query_all(Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Sqlite,
+                format!("SELECT id FROM articles_media WHERE id IN ({placeholders})"),
+                existing_values,
+            ))
+            .await
+            .map_err(|e| e.to_string())?;
+        let existing: Vec<i64> = rows
+            .iter()
+            .map(|r| r.try_get::<i64>("", "id"))
+            .collect::<Result<_, _>>()
+            .map_err(|e| e.to_string())?;
+        for id in claim_ids {
+            if !existing.contains(id) {
+                objections.push((*id, ClaimObjection::UnknownMedia));
+            }
+        }
+    }
+    if !objections.is_empty() {
+        objections.sort();
+        objections.dedup();
+        return Ok(Err(objections));
+    }
+
+    // Claim pass: unclaimed referenced media becomes this article's.
+    let mut claim = MediaClaim::default();
+    if !claim_ids.is_empty() {
+        let placeholders = placeholders_for(claim_ids);
+        let mut values: Vec<sea_orm::Value> = vec![article_id.into()];
+        values.extend(claim_ids.iter().map(|id| (*id).into()));
+        claim.claimed_ids = conn
+            .query_all(Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Sqlite,
+                format!(
+                    "UPDATE articles_media SET article_id=? WHERE id IN ({placeholders}) AND article_id IS NULL RETURNING id"
+                ),
+                values,
+            ))
+            .await
+            .map_err(|e| e.to_string())?
+            .iter()
+            .filter_map(|r| r.try_get::<i64>("", "id").ok())
+            .collect();
+        claim.claimed_ids.sort();
+    }
+
+    // Cleanup pass: this article's media outside the keep set is deleted
+    // (removed embeds, replaced covers — spec FR-018).
+    let mut values: Vec<sea_orm::Value> = vec![article_id.into()];
+    values.extend(keep_ids.iter().map(|id| (*id).into()));
+    let keep_clause = if keep_ids.is_empty() {
+        String::new()
+    } else {
+        format!(" AND id NOT IN ({})", placeholders_for(keep_ids))
+    };
+    let removed = conn
+        .query_all(Statement::from_sql_and_values(
+            sea_orm::DatabaseBackend::Sqlite,
+            format!(
+                "DELETE FROM articles_media WHERE article_id=?{keep_clause} RETURNING id,storage_key"
+            ),
+            values,
+        ))
+        .await
+        .map_err(|e| e.to_string())?;
+    for removed_row in &removed {
+        claim
+            .deleted_ids
+            .push(removed_row.try_get("", "id").map_err(|e| e.to_string())?);
+        claim.deleted_keys.push(
+            removed_row
+                .try_get("", "storage_key")
+                .map_err(|e| e.to_string())?,
+        );
+    }
+    Ok(Ok(claim))
+}
+
 #[async_trait]
 impl MediaRepository for SeaOrmMediaRepository {
     async fn find(&self, id: i64) -> Result<Option<ArticleMedia>, String> {
@@ -108,110 +220,11 @@ impl MediaRepository for SeaOrmMediaRepository {
         keep_ids: &[i64],
     ) -> Result<Result<MediaClaim, Vec<(i64, ClaimObjection)>>, String> {
         let tx = self.db.begin().await.map_err(|e| e.to_string())?;
-
-        // Objection pass: every claimed id must exist and be unclaimed or
-        // already this article's.
-        let mut objections = Vec::new();
-        if !claim_ids.is_empty() {
-            let placeholders = placeholders_for(claim_ids);
-            let mut values: Vec<sea_orm::Value> = claim_ids.iter().map(|id| (*id).into()).collect();
-            values.push(article_id.into());
-            let rows = tx
-                .query_all(Statement::from_sql_and_values(
-                    sea_orm::DatabaseBackend::Sqlite,
-                    format!(
-                        "SELECT id,article_id FROM articles_media WHERE id IN ({placeholders}) AND article_id IS NOT NULL AND article_id<>?"
-                    ),
-                    values,
-                ))
-                .await
-                .map_err(|e| e.to_string())?;
-            for r in rows {
-                let id: i64 = r.try_get("", "id").map_err(|e| e.to_string())?;
-                objections.push((id, ClaimObjection::ClaimedByOtherArticle));
-            }
-            // Unknown ids: fetch whichever rows exist and diff in Rust —
-            // claim lists are small (one article's embeds).
-            let existing_values: Vec<sea_orm::Value> =
-                claim_ids.iter().map(|id| (*id).into()).collect();
-            let rows = tx
-                .query_all(Statement::from_sql_and_values(
-                    sea_orm::DatabaseBackend::Sqlite,
-                    format!("SELECT id FROM articles_media WHERE id IN ({placeholders})"),
-                    existing_values,
-                ))
-                .await
-                .map_err(|e| e.to_string())?;
-            let existing: Vec<i64> = rows
-                .iter()
-                .map(|r| r.try_get::<i64>("", "id"))
-                .collect::<Result<_, _>>()
-                .map_err(|e| e.to_string())?;
-            for id in claim_ids {
-                if !existing.contains(id) {
-                    objections.push((*id, ClaimObjection::UnknownMedia));
-                }
-            }
+        let outcome = claim_and_cleanup_in(&tx, article_id, claim_ids, keep_ids).await?;
+        if outcome.is_ok() {
+            tx.commit().await.map_err(|e| e.to_string())?;
         }
-        if !objections.is_empty() {
-            objections.sort();
-            objections.dedup();
-            return Ok(Err(objections));
-        }
-
-        // Claim pass: unclaimed referenced media becomes this article's.
-        let mut claim = MediaClaim::default();
-        if !claim_ids.is_empty() {
-            let placeholders = placeholders_for(claim_ids);
-            let mut values: Vec<sea_orm::Value> = vec![article_id.into()];
-            values.extend(claim_ids.iter().map(|id| (*id).into()));
-            claim.claimed_ids = tx
-                .query_all(Statement::from_sql_and_values(
-                    sea_orm::DatabaseBackend::Sqlite,
-                    format!(
-                        "UPDATE articles_media SET article_id=? WHERE id IN ({placeholders}) AND article_id IS NULL RETURNING id"
-                    ),
-                    values,
-                ))
-                .await
-                .map_err(|e| e.to_string())?
-                .iter()
-                .filter_map(|r| r.try_get::<i64>("", "id").ok())
-                .collect();
-            claim.claimed_ids.sort();
-        }
-
-        // Cleanup pass: this article's media outside the keep set is deleted
-        // (removed embeds, replaced covers — spec FR-018).
-        let mut values: Vec<sea_orm::Value> = vec![article_id.into()];
-        values.extend(keep_ids.iter().map(|id| (*id).into()));
-        let keep_clause = if keep_ids.is_empty() {
-            String::new()
-        } else {
-            format!(" AND id NOT IN ({})", placeholders_for(keep_ids))
-        };
-        let removed = tx
-            .query_all(Statement::from_sql_and_values(
-                sea_orm::DatabaseBackend::Sqlite,
-                format!(
-                    "DELETE FROM articles_media WHERE article_id=?{keep_clause} RETURNING id,storage_key"
-                ),
-                values,
-            ))
-            .await
-            .map_err(|e| e.to_string())?;
-        for removed_row in &removed {
-            claim
-                .deleted_ids
-                .push(removed_row.try_get("", "id").map_err(|e| e.to_string())?);
-            claim.deleted_keys.push(
-                removed_row
-                    .try_get("", "storage_key")
-                    .map_err(|e| e.to_string())?,
-            );
-        }
-        tx.commit().await.map_err(|e| e.to_string())?;
-        Ok(Ok(claim))
+        Ok(outcome)
     }
 
     async fn unclaimed_before(&self, before: DateTime<Utc>) -> Result<Vec<ArticleMedia>, String> {
@@ -234,6 +247,19 @@ impl MediaRepository for SeaOrmMediaRepository {
             .execute(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 "DELETE FROM articles_media WHERE id=?",
+                [id.into()],
+            ))
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    async fn delete_unclaimed(&self, id: i64) -> Result<bool, String> {
+        let result = self
+            .db
+            .execute(Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Sqlite,
+                "DELETE FROM articles_media WHERE id=? AND article_id IS NULL",
                 [id.into()],
             ))
             .await

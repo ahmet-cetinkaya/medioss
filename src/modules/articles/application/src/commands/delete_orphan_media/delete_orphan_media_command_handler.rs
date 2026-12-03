@@ -41,10 +41,14 @@ impl CommandHandler<DeleteOrphanMediaCommand> for DeleteOrphanMediaCommandHandle
         if medium.article_id.is_some() {
             return Err(ApplicationError::InvalidInput("media is claimed"));
         }
-        self.media
-            .delete(command.id)
+        let deleted = self
+            .media
+            .delete_unclaimed(command.id)
             .await
             .map_err(ApplicationError::Repository)?;
+        if !deleted {
+            return Err(ApplicationError::InvalidInput("media is claimed"));
+        }
         self.blobs
             .delete(&medium.storage_key)
             .await

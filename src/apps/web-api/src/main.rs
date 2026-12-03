@@ -86,7 +86,7 @@ async fn run(cli: Cli, server_config: Option<Config>) {
     seed_builtin_soundscapes(&database, &config).await;
 
     let state = build_state(config, database).await;
-    web_api::articles::sweep_abandoned_media(&state.articles).await;
+    web_api::articles::spawn_media_sweeper(state.articles.clone());
     if let Err(err) = axum::serve(listener, router(state)).await {
         fail(format!("server error: {err}"));
     }

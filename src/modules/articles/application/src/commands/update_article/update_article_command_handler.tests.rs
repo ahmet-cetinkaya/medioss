@@ -131,3 +131,23 @@ async fn removing_every_reference_deletes_the_media_row_and_its_file() {
         vec!["articles/blob-1.webp".to_string()]
     );
 }
+
+#[tokio::test]
+async fn a_cover_that_is_not_an_image_is_refused() {
+    let (repo, handler, _) = setup();
+    repo.state.lock().unwrap().media[1].kind = MediaKind::Audio;
+    let result = handler
+        .handle(UpdateArticleCommand {
+            id: 5,
+            title: "Yeni".into(),
+            category_id: 1,
+            cover_media_id: Some(2),
+            body: String::new(),
+        })
+        .await;
+    assert!(matches!(
+        result,
+        Err(ApplicationError::InvalidInput("cover"))
+    ));
+    assert_eq!(repo.state.lock().unwrap().articles[0].title, "Eski");
+}

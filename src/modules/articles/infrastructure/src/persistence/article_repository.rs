@@ -1,8 +1,9 @@
-use articles_application::ports::{ArticleRecord, ArticleRepository};
+use super::article_media_repository::claim_and_cleanup_in;
+use articles_application::ports::{ArticleRecord, ArticleRepository, ArticleSave};
 use articles_domain::Article;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use sea_orm::{ConnectionTrait, DatabaseConnection, Statement};
+use sea_orm::{ConnectionTrait, DatabaseConnection, Statement, TransactionTrait};
 
 pub struct SeaOrmArticleRepository {
     db: DatabaseConnection,
@@ -38,6 +39,66 @@ fn row(row: &sea_orm::QueryResult) -> Result<Article, String> {
 
 const SELECT: &str =
     "SELECT id,title,category_id,cover_media_id,body,created_at,updated_at FROM articles";
+
+async fn find_article<C: ConnectionTrait>(conn: &C, id: i64) -> Result<Option<Article>, String> {
+    let result = conn
+        .query_one(Statement::from_sql_and_values(
+            sea_orm::DatabaseBackend::Sqlite,
+            format!("{SELECT} WHERE id=?"),
+            [id.into()],
+        ))
+        .await
+        .map_err(|e| e.to_string())?;
+    result.as_ref().map(row).transpose()
+}
+
+async fn insert_article<C: ConnectionTrait>(
+    conn: &C,
+    record: &ArticleRecord,
+) -> Result<i64, String> {
+    let created = conn
+        .query_one(Statement::from_sql_and_values(
+            sea_orm::DatabaseBackend::Sqlite,
+            "INSERT INTO articles(title,category_id,cover_media_id,body,created_at,updated_at) \
+             VALUES(?,?,?,?,?,?) RETURNING id",
+            [
+                record.title.clone().into(),
+                record.category_id.into(),
+                record.cover_media_id.into(),
+                record.body.clone().into(),
+                record.now.to_rfc3339().into(),
+                record.now.to_rfc3339().into(),
+            ],
+        ))
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "article insert missing".to_string())?;
+    created.try_get("", "id").map_err(|e| e.to_string())
+}
+
+/// False when no article has this id.
+async fn update_article<C: ConnectionTrait>(
+    conn: &C,
+    id: i64,
+    record: &ArticleRecord,
+) -> Result<bool, String> {
+    let result = conn
+        .execute(Statement::from_sql_and_values(
+            sea_orm::DatabaseBackend::Sqlite,
+            "UPDATE articles SET title=?,category_id=?,cover_media_id=?,body=?,updated_at=? WHERE id=?",
+            [
+                record.title.clone().into(),
+                record.category_id.into(),
+                record.cover_media_id.into(),
+                record.body.clone().into(),
+                record.now.to_rfc3339().into(),
+                id.into(),
+            ],
+        ))
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(result.rows_affected() > 0)
+}
 
 #[async_trait]
 impl ArticleRepository for SeaOrmArticleRepository {
@@ -99,6 +160,36 @@ impl ArticleRepository for SeaOrmArticleRepository {
             return Ok(None);
         }
         self.find(id).await
+    }
+
+    async fn save(
+        &self,
+        id: Option<i64>,
+        record: ArticleRecord,
+        referenced_media: &[i64],
+    ) -> Result<ArticleSave, String> {
+        let tx = self.db.begin().await.map_err(|e| e.to_string())?;
+        let article_id = match id {
+            Some(id) => id,
+            None => insert_article(&tx, &record).await?,
+        };
+        let claim = match claim_and_cleanup_in(&tx, article_id, referenced_media, referenced_media)
+            .await?
+        {
+            Ok(claim) => claim,
+            Err(objections) => return Ok(ArticleSave::MediaRejected(objections)),
+        };
+        if id.is_some() && !update_article(&tx, article_id, &record).await? {
+            return Ok(ArticleSave::NotFound);
+        }
+        let article = find_article(&tx, article_id)
+            .await?
+            .ok_or_else(|| "saved article missing".to_string())?;
+        tx.commit().await.map_err(|e| e.to_string())?;
+        Ok(ArticleSave::Saved {
+            article,
+            removed_keys: claim.deleted_keys,
+        })
     }
 
     async fn delete(&self, id: i64) -> Result<bool, String> {

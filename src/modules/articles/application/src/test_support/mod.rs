@@ -13,8 +13,8 @@ use chrono::{DateTime, Utc};
 use std::sync::{Arc, Mutex};
 
 use crate::ports::{
-    ArticleMediaRecord, ArticleRecord, ArticleRepository, CategoryDelete, CategoryRepository,
-    ClaimObjection, MediaClaim, MediaRepository,
+    ArticleMediaRecord, ArticleRecord, ArticleRepository, ArticleSave, CategoryDelete,
+    CategoryRepository, ClaimObjection, MediaClaim, MediaRepository,
 };
 use articles_domain::{Article, ArticleCategory, ArticleMedia};
 
@@ -193,6 +193,47 @@ impl ArticleRepository for FakeRepositories {
         Ok(Some(article.clone()))
     }
 
+    async fn save(
+        &self,
+        id: Option<i64>,
+        record: ArticleRecord,
+        referenced_media: &[i64],
+    ) -> Result<ArticleSave, String> {
+        // The fake has no transaction: it checks the claim first and only
+        // then writes, which gives the same all-or-nothing result.
+        let article_id = match id {
+            Some(id) => id,
+            None => ArticleRepository::create(self, record.clone()).await?.id,
+        };
+        let outcome = MediaRepository::claim_and_cleanup(
+            self,
+            article_id,
+            referenced_media,
+            referenced_media,
+        )
+        .await?;
+        let claim = match outcome {
+            Ok(claim) => claim,
+            Err(objections) => {
+                if id.is_none() {
+                    ArticleRepository::delete(self, article_id).await?;
+                }
+                return Ok(ArticleSave::MediaRejected(objections));
+            }
+        };
+        let saved = match id {
+            Some(id) => ArticleRepository::update(self, id, record).await?,
+            None => ArticleRepository::find(self, article_id).await?,
+        };
+        Ok(match saved {
+            Some(article) => ArticleSave::Saved {
+                article,
+                removed_keys: claim.deleted_keys,
+            },
+            None => ArticleSave::NotFound,
+        })
+    }
+
     async fn delete(&self, id: i64) -> Result<bool, String> {
         let mut state = self.state.lock().unwrap();
         let before = state.articles.len();
@@ -329,6 +370,15 @@ impl MediaRepository for FakeRepositories {
         let mut state = self.state.lock().unwrap();
         let before = state.media.len();
         state.media.retain(|m| m.id != id);
+        Ok(state.media.len() != before)
+    }
+
+    async fn delete_unclaimed(&self, id: i64) -> Result<bool, String> {
+        let mut state = self.state.lock().unwrap();
+        let before = state.media.len();
+        state
+            .media
+            .retain(|m| !(m.id == id && m.article_id.is_none()));
         Ok(state.media.len() != before)
     }
 }

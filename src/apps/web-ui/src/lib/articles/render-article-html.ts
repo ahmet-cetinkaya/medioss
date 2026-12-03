@@ -25,6 +25,9 @@ export interface RenderArticleOptions {
 const MISSING_MEDIA_CLASS = "article-media-missing";
 const MEDIA_EMBED = /^media:\/\/(\d+)$/;
 
+/** The only `src` value an embed may carry: this app's authenticated media route. */
+const OWN_MEDIA_SOURCE = /^\/api\/articles\/media\/\d+$/;
+
 /** A fresh instance per render, so renderer options never accumulate. */
 function createMarked(options: RenderArticleOptions): Marked {
   const instance = new Marked({ gfm: true, breaks: false });
@@ -63,13 +66,15 @@ export function renderArticleHtml(
   const purify = DOMPurify(options.window);
   purify.addHook("uponSanitizeAttribute", (_node, attribute) => {
     // Authors may not style with the app's utility classes (overlay phishing),
-    // and DOMPurify always allows data: on media sources.
+    // and media sources may only point at the app's own media route (an
+    // off-site source would let an author track readers).
     const isForeignClass =
       attribute.attrName === "class" &&
       attribute.attrValue !== MISSING_MEDIA_CLASS;
-    const isDataSource =
-      attribute.attrName === "src" && /^\s*data:/i.test(attribute.attrValue);
-    if (isForeignClass || isDataSource) attribute.keepAttr = false;
+    const isForeignSource =
+      attribute.attrName === "src" &&
+      !OWN_MEDIA_SOURCE.test(attribute.attrValue);
+    if (isForeignClass || isForeignSource) attribute.keepAttr = false;
   });
   return purify.sanitize(raw, {
     // Media embeds carry controls and source attributes; data and style
@@ -121,7 +126,8 @@ export function renderArticleHtml(
       "colspan",
       "rowspan",
     ],
-    // Absolute http(s) or a same-origin path; `//host` and `/\host` are off-site.
+    // Links may be absolute http(s) or a same-origin path; media `src` is
+    // restricted to the app's own media route in the hook above.
     ADD_URI_SAFE_ATTR: ["start", "loading", "preload", "colspan", "rowspan"],
     ALLOWED_URI_REGEXP: /^(?:https?:\/\/|\/(?![/\\]))/i,
   });

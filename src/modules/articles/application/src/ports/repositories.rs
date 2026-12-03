@@ -45,6 +45,21 @@ pub enum ClaimObjection {
     ClaimedByOtherArticle,
 }
 
+/// Outcome of `ArticleRepository::save`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ArticleSave {
+    Saved {
+        article: Article,
+        /// Storage keys of media rows the save removed, for file cleanup.
+        removed_keys: Vec<String>,
+    },
+    /// A referenced medium is unknown or belongs to another article; nothing
+    /// was written.
+    MediaRejected(Vec<(i64, ClaimObjection)>),
+    /// `id` named an article that does not exist.
+    NotFound,
+}
+
 #[async_trait::async_trait]
 pub trait CategoryRepository: Send + Sync {
     /// Case-insensitive duplicate detection happens inside this call, in the
@@ -63,6 +78,14 @@ pub trait ArticleRepository: Send + Sync {
     async fn find(&self, id: i64) -> Result<Option<Article>, String>;
     async fn create(&self, record: ArticleRecord) -> Result<Article, String>;
     async fn update(&self, id: i64, record: ArticleRecord) -> Result<Option<Article>, String>;
+    /// Writes the article (a create when `id` is `None`) and claims or cleans
+    /// its media in one transaction, so a failure leaves both untouched.
+    async fn save(
+        &self,
+        id: Option<i64>,
+        record: ArticleRecord,
+        referenced_media: &[i64],
+    ) -> Result<ArticleSave, String>;
     /// Deletes the article row; media rows are the caller's responsibility.
     async fn delete(&self, id: i64) -> Result<bool, String>;
     /// Newest first (spec FR-010); `category_id`/`search` filter when given.
@@ -93,4 +116,7 @@ pub trait MediaRepository: Send + Sync {
     /// Every unclaimed medium older than `before`; the TTL sweep's input.
     async fn unclaimed_before(&self, before: DateTime<Utc>) -> Result<Vec<ArticleMedia>, String>;
     async fn delete(&self, id: i64) -> Result<bool, String>;
+    /// Deletes the medium only while no article has claimed it; false when it
+    /// was claimed (or removed) in the meantime.
+    async fn delete_unclaimed(&self, id: i64) -> Result<bool, String>;
 }

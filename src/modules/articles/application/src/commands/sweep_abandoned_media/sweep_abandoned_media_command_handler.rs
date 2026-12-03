@@ -37,10 +37,14 @@ impl CommandHandler<SweepAbandonedMediaCommand> for SweepAbandonedMediaCommandHa
             .map_err(ApplicationError::Repository)?;
         let mut swept = 0;
         for medium in abandoned {
-            self.media
-                .delete(medium.id)
+            let still_unclaimed = self
+                .media
+                .delete_unclaimed(medium.id)
                 .await
                 .map_err(ApplicationError::Repository)?;
+            if !still_unclaimed {
+                continue;
+            }
             self.blobs
                 .delete(&medium.storage_key)
                 .await

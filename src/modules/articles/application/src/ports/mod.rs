@@ -9,6 +9,6 @@ pub use command_handler::CommandHandler;
 pub use media::{BlobStore, ImageNormalizer, MediaSniffer, SniffedMedia};
 pub use query_handler::QueryHandler;
 pub use repositories::{
-    ArticleMediaRecord, ArticleRecord, ArticleRepository, CategoryDelete, CategoryRepository,
-    ClaimObjection, MediaClaim, MediaRepository,
+    ArticleMediaRecord, ArticleRecord, ArticleRepository, ArticleSave, CategoryDelete,
+    CategoryRepository, ClaimObjection, MediaClaim, MediaRepository,
 };

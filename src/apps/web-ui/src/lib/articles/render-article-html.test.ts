@@ -65,6 +65,11 @@ describe("renderArticleHtml", () => {
     expect(html).not.toContain("//evil.example");
   });
 
+  test("drops off-site media sources so authors cannot track readers", () => {
+    const html = render("![x](https://tracker.example/p.png)");
+    expect(html).not.toContain("tracker.example");
+  });
+
   test("keeps list start and media attributes", () => {
     const html = render("3. three\n4. four");
     expect(html).toContain('start="3"');

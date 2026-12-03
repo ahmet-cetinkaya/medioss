@@ -138,6 +138,21 @@ pub fn articles_dependencies(
     })
 }
 
+/// How often abandoned uploads are looked for while the server runs.
+const MEDIA_SWEEP_INTERVAL: std::time::Duration = std::time::Duration::from_secs(60 * 60);
+
+/// Runs the sweep now and then every [`MEDIA_SWEEP_INTERVAL`], so abandoned
+/// uploads do not wait for a restart.
+pub fn spawn_media_sweeper(deps: SharedDependencies) {
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(MEDIA_SWEEP_INTERVAL);
+        loop {
+            ticker.tick().await;
+            sweep_abandoned_media(&deps).await;
+        }
+    });
+}
+
 /// Deletes unclaimed uploads older than the TTL (abandoned editors).
 pub async fn sweep_abandoned_media(deps: &SharedDependencies) {
     use articles_application::commands::sweep_abandoned_media::SweepAbandonedMediaCommand;

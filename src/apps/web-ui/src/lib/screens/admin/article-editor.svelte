@@ -10,6 +10,7 @@
     createArticle,
     updateArticle,
     uploadArticleMedia,
+    deleteOrphanArticleMedia,
     type ArticleCategory,
     type ArticleDetail,
     type ArticleMedia,
@@ -56,6 +57,9 @@
   let coverId = $state<number | null>(article?.cover_media_id ?? null);
   let media = $state<ArticleMedia[]>(article?.media ?? []);
   let bodyField = $state<HTMLTextAreaElement | null>(null);
+  // Uploads of this editing session; the server refuses to delete any that a
+  // saved article has claimed, so discarding them is always safe to attempt.
+  let sessionUploadIds: number[] = [];
   let busy = $state(false);
   let error = $state<"upload" | "save" | null>(null);
 
@@ -77,6 +81,7 @@
     try {
       const uploaded = await uploadArticleMedia(kind, file);
       media = [...media, uploaded];
+      sessionUploadIds.push(uploaded.id);
       return uploaded;
     } catch {
       error = "upload";
@@ -105,8 +110,28 @@
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
+    const replacedId = coverId;
     const uploaded = await upload("image", file);
-    if (uploaded) coverId = uploaded.id;
+    if (!uploaded) return;
+    coverId = uploaded.id;
+    if (replacedId !== null && sessionUploadIds.includes(replacedId)) {
+      await discardUnsavedUpload(replacedId);
+    }
+  }
+
+  async function discardUnsavedUpload(id: number) {
+    sessionUploadIds = sessionUploadIds.filter((uploadId) => uploadId !== id);
+    media = media.filter((item) => item.id !== id);
+    try {
+      await deleteOrphanArticleMedia(id);
+    } catch {
+      // The hourly server sweep removes what this cleanup could not.
+    }
+  }
+
+  async function cancel() {
+    await Promise.all(sessionUploadIds.map(discardUnsavedUpload));
+    await onDone();
   }
 
   async function save(event: SubmitEvent) {
@@ -218,7 +243,7 @@
   {/if}
   <div class="flex gap-3">
     <Button type="submit" disabled={!canSave}>{t(actionMessages.save)}</Button>
-    <Button type="button" variant="secondary" onclick={() => void onDone()}
+    <Button type="button" variant="secondary" onclick={() => void cancel()}
       >{t(actionMessages.cancel)}</Button
     >
   </div>
