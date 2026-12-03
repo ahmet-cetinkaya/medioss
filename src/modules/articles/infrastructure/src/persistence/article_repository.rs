@@ -39,6 +39,10 @@ fn row(row: &sea_orm::QueryResult) -> Result<Article, String> {
 
 const SELECT: &str =
     "SELECT id,title,category_id,cover_media_id,body,created_at,updated_at FROM articles";
+/// The list view shows titles only, so bodies (up to 500k characters each)
+/// are not read; the article keeps an empty body.
+const SELECT_SUMMARY: &str =
+    "SELECT id,title,category_id,cover_media_id,'' AS body,created_at,updated_at FROM articles";
 
 async fn find_article<C: ConnectionTrait>(conn: &C, id: i64) -> Result<Option<Article>, String> {
     let result = conn
@@ -216,19 +220,19 @@ impl ArticleRepository for SeaOrmArticleRepository {
         // spec's search story accepts.
         let (sql, values) = match (category_id, search) {
             (Some(category), Some(fragment)) => (
-                format!("{SELECT} WHERE category_id=? AND title LIKE ? ESCAPE '\\' ORDER BY created_at DESC,id DESC"),
+                format!("{SELECT_SUMMARY} WHERE category_id=? AND title LIKE ? ESCAPE '\\' ORDER BY created_at DESC,id DESC"),
                 vec![category.into(), like_pattern(fragment).into()],
             ),
             (Some(category), None) => (
-                format!("{SELECT} WHERE category_id=? ORDER BY created_at DESC,id DESC"),
+                format!("{SELECT_SUMMARY} WHERE category_id=? ORDER BY created_at DESC,id DESC"),
                 vec![category.into()],
             ),
             (None, Some(fragment)) => (
-                format!("{SELECT} WHERE title LIKE ? ESCAPE '\\' ORDER BY created_at DESC,id DESC"),
+                format!("{SELECT_SUMMARY} WHERE title LIKE ? ESCAPE '\\' ORDER BY created_at DESC,id DESC"),
                 vec![like_pattern(fragment).into()],
             ),
             (None, None) => (
-                format!("{SELECT} ORDER BY created_at DESC,id DESC"),
+                format!("{SELECT_SUMMARY} ORDER BY created_at DESC,id DESC"),
                 vec![],
             ),
         };
