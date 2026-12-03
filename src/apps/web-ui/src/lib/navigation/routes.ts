@@ -15,6 +15,7 @@ export type ScreenKey =
   | "program"
   | "player"
   | "soundscape"
+  | "articles"
   | "mood"
   | "history"
   | "stats"
@@ -99,6 +100,13 @@ export const ROUTES: Readonly<Record<ScreenKey, Screen>> = {
     "waveform",
     primary,
   ),
+  articles: screen(
+    "articles",
+    "/articles/",
+    screenTitleMessages.articles,
+    "practice",
+    "article",
+  ),
   mood: screen(
     "mood",
     "/mood/",
@@ -150,7 +158,8 @@ export const SCREEN_ALLOWLIST: readonly string[] = Object.values(ROUTES).map(
   (route) => route.path,
 );
 
-const DEEP_SCREEN_PATH = /^\/(player\/\d+|admin\/[\w-]+(?:\/\d+)?)\/?$/;
+const DEEP_SCREEN_PATH =
+  /^\/(player\/\d+|articles\/\d+|admin\/[\w-]+(?:\/\d+)?)\/?$/;
 
 /**
  * Whether a directory-form pathname is a screen address the app can return a
@@ -198,6 +207,7 @@ const navLabels: Record<ScreenKey, StringMessage> = {
   program: screenTitleMessages.program,
   player: screenTitleMessages.player,
   soundscape: navMessages.soundscape,
+  articles: navMessages.articles,
   mood: navMessages.mood,
   history: navMessages.history,
   stats: navMessages.statistics,
@@ -237,7 +247,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "practice",
     label: navGroupMessages.practice,
-    items: (["home", "library", "soundscape", "mood"] as const).map(screenItem),
+    items: (["home", "library", "soundscape", "articles", "mood"] as const).map(
+      screenItem,
+    ),
   },
   {
     key: "progress",

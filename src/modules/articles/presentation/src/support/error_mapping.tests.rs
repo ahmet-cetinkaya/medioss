@@ -1,0 +1,49 @@
+use super::*;
+
+#[test]
+fn maps_every_application_error_to_a_status() {
+    assert_eq!(
+        status_for(ApplicationError::NotFound),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        status_for(ApplicationError::DuplicateCategory),
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        status_for(ApplicationError::CategoryInUse),
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        status_for(ApplicationError::MediaClaimedByOther),
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        status_for(ApplicationError::InvalidInput("x")),
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        status_for(ApplicationError::UnsupportedMedia),
+        StatusCode::UNSUPPORTED_MEDIA_TYPE
+    );
+    assert_eq!(
+        status_for(ApplicationError::PayloadTooLarge),
+        StatusCode::PAYLOAD_TOO_LARGE
+    );
+    assert_eq!(
+        status_for(ApplicationError::InsufficientStorage),
+        StatusCode::INSUFFICIENT_STORAGE
+    );
+    assert_eq!(
+        status_for(ApplicationError::Busy),
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    assert_eq!(
+        status_for(ApplicationError::Storage("x".into())),
+        StatusCode::INTERNAL_SERVER_ERROR
+    );
+    assert_eq!(
+        status_for(ApplicationError::Repository("x".into())),
+        StatusCode::INTERNAL_SERVER_ERROR
+    );
+}

@@ -54,6 +54,12 @@ pub(crate) async fn test_state_with_cookie_secure(
         crate::mood_tracker::mood_tracker_dependencies(connection.clone(), Arc::clone(&origin));
     let portability =
         crate::portability::portability_dependencies(connection.clone(), Arc::clone(&origin));
+    let articles = crate::articles::articles_dependencies(
+        connection.clone(),
+        directory.path(),
+        Arc::clone(&origin),
+        config.upload_limits.article_upload_bytes,
+    );
     let deletion: std::sync::Arc<dyn identity_presentation::UserDeletionListener> =
         std::sync::Arc::new(crate::user_deletion::CrossModuleUserDeletion::new(
             meditation_module.notes.clone(),
@@ -71,6 +77,7 @@ pub(crate) async fn test_state_with_cookie_secure(
         mood_tracker,
         soundscape,
         portability,
+        articles,
         Arc::new(identity_infrastructure::SeaOrmUserRepository::new(
             connection,
         )),

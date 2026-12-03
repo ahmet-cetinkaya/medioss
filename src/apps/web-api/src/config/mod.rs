@@ -24,7 +24,8 @@ pub use session_secret::SessionSecret;
 pub use upload_limits::UploadLimits;
 
 use upload_limits::{
-    DEFAULT_MAX_COVER_BYTES, DEFAULT_MAX_SOUND_UPLOAD_BYTES, DEFAULT_MAX_UPLOAD_BYTES,
+    DEFAULT_MAX_ARTICLE_UPLOAD_BYTES, DEFAULT_MAX_COVER_BYTES, DEFAULT_MAX_SOUND_UPLOAD_BYTES,
+    DEFAULT_MAX_UPLOAD_BYTES,
 };
 
 const DATA_DIR_VAR: &str = "MEDIOSS_DATA_DIR";
@@ -39,6 +40,7 @@ const SESSION_COOKIE_SECURE_VAR: &str = "SESSION_COOKIE_SECURE";
 const MAX_UPLOAD_BYTES_VAR: &str = "MEDIOSS_MAX_UPLOAD_BYTES";
 const MAX_SOUND_UPLOAD_BYTES_VAR: &str = "MEDIOSS_MAX_SOUND_UPLOAD_BYTES";
 const MAX_COVER_BYTES_VAR: &str = "MEDIOSS_MAX_COVER_BYTES";
+const MAX_ARTICLE_UPLOAD_BYTES_VAR: &str = "MEDIOSS_MAX_ARTICLE_UPLOAD_BYTES";
 
 const DEFAULT_PORT: u16 = 3000;
 // All interfaces, so the container's published port reaches the process.
@@ -83,10 +85,11 @@ pub fn warn_about_weakened_defaults(config: &Config) {
 pub fn log_upload_limits(config: &Config) {
     let limits = &config.upload_limits;
     tracing::info!(
-        "{MAX_UPLOAD_BYTES_VAR}={} {MAX_SOUND_UPLOAD_BYTES_VAR}={} {MAX_COVER_BYTES_VAR}={}",
+        "{MAX_UPLOAD_BYTES_VAR}={} {MAX_SOUND_UPLOAD_BYTES_VAR}={} {MAX_COVER_BYTES_VAR}={} {MAX_ARTICLE_UPLOAD_BYTES_VAR}={}",
         limits.meditation_audio_bytes,
         limits.sound_audio_bytes,
-        limits.program_cover_bytes
+        limits.program_cover_bytes,
+        limits.article_upload_bytes
     );
 }
 
@@ -156,6 +159,11 @@ pub fn from_vars(vars: &dyn Fn(&str) -> Option<String>) -> Result<Config, Config
             vars,
             MAX_COVER_BYTES_VAR,
             DEFAULT_MAX_COVER_BYTES,
+        )?,
+        article_upload_bytes: parse_upload_limit(
+            vars,
+            MAX_ARTICLE_UPLOAD_BYTES_VAR,
+            DEFAULT_MAX_ARTICLE_UPLOAD_BYTES,
         )?,
     };
 

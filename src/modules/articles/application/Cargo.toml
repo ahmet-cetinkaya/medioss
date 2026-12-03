@@ -1,0 +1,17 @@
+[package]
+name = "articles-application"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+articles-domain = { path = "../domain" }
+thiserror.workspace = true
+futures-io.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[features]
+test-support = []

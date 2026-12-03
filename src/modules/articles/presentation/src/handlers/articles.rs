@@ -1,0 +1,191 @@
+use articles_application::commands::create_article::CreateArticleCommand;
+use articles_application::commands::delete_article::DeleteArticleCommand;
+use articles_application::commands::update_article::UpdateArticleCommand;
+use articles_application::queries::get_article::GetArticleQuery;
+use articles_application::queries::list_articles::ListArticlesQuery;
+use articles_domain::Article;
+use axum::{
+    extract::{Path, Query, State},
+    http::{HeaderMap, StatusCode},
+    routing::get,
+    Json, Router,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::extractors::{AdminActor, CurrentActor};
+use crate::router::SharedDependencies;
+use crate::support::error_mapping::status_for;
+use crate::support::origin_guard::origin;
+
+#[derive(Serialize)]
+pub(crate) struct ArticleDto {
+    id: i64,
+    title: String,
+    category_id: i64,
+    cover_media_id: Option<i64>,
+    created_at: String,
+    updated_at: String,
+}
+impl From<Article> for ArticleDto {
+    fn from(value: Article) -> Self {
+        Self {
+            id: value.id,
+            title: value.title,
+            category_id: value.category_id,
+            cover_media_id: value.cover_media_id,
+            created_at: value.created_at.to_rfc3339(),
+            updated_at: value.updated_at.to_rfc3339(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub(crate) struct MediaDto {
+    id: i64,
+    kind: String,
+    content_type: String,
+    byte_size: i64,
+}
+
+#[derive(Serialize)]
+pub(crate) struct ArticleDetailDto {
+    #[serde(flatten)]
+    article: ArticleDto,
+    body: String,
+    media: Vec<MediaDto>,
+    broken_media_ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ArticleInput {
+    title: String,
+    category_id: i64,
+    cover_media_id: Option<i64>,
+    body: String,
+}
+
+#[derive(Deserialize, Default)]
+pub(crate) struct ListFilter {
+    category_id: Option<i64>,
+    search: Option<String>,
+}
+
+pub(crate) fn register(router: Router<SharedDependencies>) -> Router<SharedDependencies> {
+    router
+        .route(
+            "/articles/articles",
+            get(list_articles).post(create_article),
+        )
+        .route(
+            "/articles/articles/{id}",
+            get(get_article).put(update_article).delete(delete_article),
+        )
+}
+
+async fn list_articles(
+    CurrentActor(_actor): CurrentActor,
+    State(deps): State<SharedDependencies>,
+    Query(filter): Query<ListFilter>,
+) -> Result<Json<Vec<ArticleDto>>, StatusCode> {
+    deps.list_articles
+        .handle(ListArticlesQuery {
+            category_id: filter.category_id,
+            search: filter.search,
+        })
+        .await
+        .map(|items| Json(items.into_iter().map(Into::into).collect()))
+        .map_err(status_for)
+}
+
+async fn get_article(
+    CurrentActor(_actor): CurrentActor,
+    State(deps): State<SharedDependencies>,
+    Path(id): Path<i64>,
+) -> Result<Json<ArticleDetailDto>, StatusCode> {
+    let detail = deps
+        .get_article
+        .handle(GetArticleQuery { id })
+        .await
+        .map_err(status_for)?;
+    let article = detail.article;
+    Ok(Json(ArticleDetailDto {
+        article: article.clone().into(),
+        body: article.body,
+        media: detail
+            .media
+            .into_iter()
+            .map(|m| MediaDto {
+                id: m.id,
+                kind: m.kind.as_str().to_owned(),
+                content_type: m.content_type,
+                byte_size: m.byte_size,
+            })
+            .collect(),
+        broken_media_ids: detail.broken_media_ids,
+    }))
+}
+
+async fn create_article(
+    State(deps): State<SharedDependencies>,
+    headers: HeaderMap,
+    AdminActor(actor): AdminActor,
+    Json(input): Json<ArticleInput>,
+) -> Result<(StatusCode, Json<ArticleDto>), StatusCode> {
+    crate::extractors::admin(&actor)?;
+    origin(headers, &deps.medioss_origin)?;
+    deps.create_article
+        .handle(CreateArticleCommand {
+            title: input.title,
+            category_id: input.category_id,
+            cover_media_id: input.cover_media_id,
+            body: input.body,
+        })
+        .await
+        .map(|value| (StatusCode::CREATED, Json(value.into())))
+        .map_err(status_for)
+}
+
+async fn update_article(
+    State(deps): State<SharedDependencies>,
+    headers: HeaderMap,
+    AdminActor(actor): AdminActor,
+    Path(id): Path<i64>,
+    Json(input): Json<ArticleInput>,
+) -> Result<Json<ArticleDto>, StatusCode> {
+    crate::extractors::admin(&actor)?;
+    origin(headers, &deps.medioss_origin)?;
+    deps.update_article
+        .handle(UpdateArticleCommand {
+            id,
+            title: input.title,
+            category_id: input.category_id,
+            cover_media_id: input.cover_media_id,
+            body: input.body,
+        })
+        .await
+        .map(Into::into)
+        .map(Json)
+        .map_err(status_for)
+}
+
+async fn delete_article(
+    State(deps): State<SharedDependencies>,
+    headers: HeaderMap,
+    AdminActor(actor): AdminActor,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, StatusCode> {
+    crate::extractors::admin(&actor)?;
+    origin(headers, &deps.medioss_origin)?;
+    match deps
+        .delete_article
+        .handle(DeleteArticleCommand { id })
+        .await
+    {
+        Ok(()) => Ok(StatusCode::NO_CONTENT),
+        Err(error) => Err(status_for(error)),
+    }
+}
+
+#[cfg(test)]
+#[path = "articles.tests.rs"]
+mod tests;

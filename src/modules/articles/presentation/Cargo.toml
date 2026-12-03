@@ -1,0 +1,24 @@
+[package]
+name = "articles-presentation"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+axum = { workspace = true, features = ["multipart"] }
+async-trait.workspace = true
+http-range = { path = "../../../shared/http-range" }
+kernel = { path = "../../../kernel" }
+serde.workspace = true
+serde_json.workspace = true
+articles-application = { path = "../application" }
+articles-domain = { path = "../domain" }
+tokio.workspace = true
+tokio-util.workspace = true
+tower.workspace = true
+tower-http = { workspace = true, features = ["limit"] }
+
+[dev-dependencies]
+articles-application = { path = "../application", features = ["test-support"] }
+futures-io.workspace = true
+chrono.workspace = true
+tower = { workspace = true, features = ["util"] }

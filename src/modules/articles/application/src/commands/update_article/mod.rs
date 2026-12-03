@@ -1,0 +1,7 @@
+mod update_article_command;
+mod update_article_command_handler;
+mod update_article_command_validator;
+
+pub use update_article_command::UpdateArticleCommand;
+pub use update_article_command_handler::UpdateArticleCommandHandler;
+pub use update_article_command_validator::{referenced_media_ids, UpdateArticleCommandValidator};

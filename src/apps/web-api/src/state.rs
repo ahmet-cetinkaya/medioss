@@ -17,6 +17,7 @@ pub struct AppState {
     pub mood_tracker: mood_tracker_presentation::SharedDependencies,
     pub soundscape: soundscape_presentation::SharedDependencies,
     pub portability: portability_presentation::SharedDependencies,
+    pub articles: articles_presentation::SharedDependencies,
     pub identity: SharedDependencies,
 }
 
@@ -29,6 +30,7 @@ impl Clone for AppState {
             mood_tracker: Arc::clone(&self.mood_tracker),
             soundscape: Arc::clone(&self.soundscape),
             portability: self.portability.clone(),
+            articles: self.articles.clone(),
             identity: self.identity.clone(),
         }
     }
@@ -43,6 +45,7 @@ impl AppState {
         mood_tracker: mood_tracker_presentation::SharedDependencies,
         soundscape: soundscape_presentation::SharedDependencies,
         portability: portability_presentation::SharedDependencies,
+        articles: articles_presentation::SharedDependencies,
         repository: Arc<identity_infrastructure::SeaOrmUserRepository>,
         hasher: identity_infrastructure::BoundedArgon2PasswordHasher,
         deletion: Arc<dyn identity_presentation::UserDeletionListener>,
@@ -55,6 +58,7 @@ impl AppState {
             mood_tracker,
             soundscape,
             portability,
+            articles,
             session_store,
             identity,
         }

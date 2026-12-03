@@ -30,6 +30,12 @@ pub async fn build_state(config: Config, database: Database) -> AppState {
         origin(),
         config.upload_limits.sound_audio_bytes,
     );
+    let articles = crate::articles::articles_dependencies(
+        database.connection.clone(),
+        &config.data_dir,
+        origin(),
+        config.upload_limits.article_upload_bytes,
+    );
     let deletion: Arc<dyn identity_presentation::UserDeletionListener> =
         Arc::new(crate::user_deletion::CrossModuleUserDeletion::new(
             Arc::clone(&meditation_module.notes),
@@ -50,6 +56,7 @@ pub async fn build_state(config: Config, database: Database) -> AppState {
         mood_tracker,
         soundscape,
         portability,
+        articles,
         Arc::new(identity_infrastructure::SeaOrmUserRepository::new(
             database.connection,
         )),

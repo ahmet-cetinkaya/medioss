@@ -35,6 +35,7 @@ export const ICON_NAMES = [
   "house",
   "books",
   "waveform",
+  "article",
   "smiley",
   "smiley-sad",
   "smiley-nervous",

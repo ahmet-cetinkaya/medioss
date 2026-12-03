@@ -49,6 +49,10 @@ export const serverReasonMessages = defineMessages({
     en: "This category still contains sounds. Move or delete them first.",
     tr: "Bu kategoride hâlâ sesler var. Önce onları taşıyın veya silin.",
   },
+  articleCategoryInUse: {
+    en: "This category still contains articles. Move or delete them first.",
+    tr: "Bu kategoride hâlâ yazılar var. Önce onları taşıyın veya silin.",
+  },
   reorderMismatch: {
     en: "This program's meditations changed. Reload and try again.",
     tr: "Bu programın meditasyonları değişti. Sayfayı yenileyip tekrar deneyin.",

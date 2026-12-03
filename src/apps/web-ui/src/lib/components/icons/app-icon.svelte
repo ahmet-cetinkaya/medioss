@@ -5,6 +5,7 @@
   import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
   import ArrowUpIcon from "phosphor-svelte/lib/ArrowUpIcon";
   import ArrowUpRightIcon from "phosphor-svelte/lib/ArrowUpRightIcon";
+  import ArticleIcon from "phosphor-svelte/lib/ArticleIcon";
   import BooksIcon from "phosphor-svelte/lib/BooksIcon";
   import CalendarBlankIcon from "phosphor-svelte/lib/CalendarBlankIcon";
   import CaretDownIcon from "phosphor-svelte/lib/CaretDownIcon";
@@ -71,6 +72,7 @@
     house: HouseIcon,
     books: BooksIcon,
     waveform: WaveformIcon,
+    article: ArticleIcon,
     smiley: SmileyIcon,
     "smiley-sad": SmileySadIcon,
     "smiley-nervous": SmileyNervousIcon,

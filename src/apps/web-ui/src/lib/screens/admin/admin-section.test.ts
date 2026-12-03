@@ -9,6 +9,7 @@ describe("parseAdminSection", () => {
     expect(parseAdminSection("/admin/users/")).toBe("users");
     expect(parseAdminSection("/admin/soundscape/")).toBe("soundscape");
     expect(parseAdminSection("/admin/soundscape")).toBe("soundscape");
+    expect(parseAdminSection("/admin/articles/")).toBe("articles");
   });
 
   test("deeper addresses belong to their section", () => {
@@ -27,5 +28,6 @@ describe("adminSectionPath", () => {
     expect(adminSectionPath("meditations")).toBe("/admin/");
     expect(adminSectionPath("users")).toBe("/admin/users/");
     expect(adminSectionPath("soundscape")).toBe("/admin/soundscape/");
+    expect(adminSectionPath("articles")).toBe("/admin/articles/");
   });
 });

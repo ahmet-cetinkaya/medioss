@@ -1,3 +1,4 @@
+pub mod articles;
 pub mod avatar_store;
 pub mod bootstrap;
 pub mod config;
