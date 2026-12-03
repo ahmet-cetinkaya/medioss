@@ -328,6 +328,28 @@ fn csp_mode_rejects_an_unknown_value_and_names_the_variable() {
     assert!(error.to_string().contains("MEDIOSS_CSP"));
 }
 
+#[test]
+fn perf_timing_is_off_by_default_and_on_when_set() {
+    let config = from_vars(&required_vars(&[])).unwrap();
+    assert_eq!(config.perf_timing, PerfTiming::Off);
+
+    let config = from_vars(&required_vars(&[("MEDIOSS_PERF_TIMING", "1")])).unwrap();
+    assert_eq!(config.perf_timing, PerfTiming::On);
+}
+
+#[test]
+fn perf_timing_rejects_an_unknown_value_and_names_the_variable() {
+    let error = from_vars(&required_vars(&[("MEDIOSS_PERF_TIMING", "yes")])).unwrap_err();
+
+    assert_eq!(
+        error,
+        ConfigError::InvalidPerfTiming {
+            value: "yes".to_owned()
+        }
+    );
+    assert!(error.to_string().contains("MEDIOSS_PERF_TIMING"));
+}
+
 const UPLOAD_LIMIT_VARS: [&str; 4] = [
     "MEDIOSS_MAX_UPLOAD_BYTES",
     "MEDIOSS_MAX_SOUND_UPLOAD_BYTES",

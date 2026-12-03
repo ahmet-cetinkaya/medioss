@@ -105,6 +105,7 @@ pub(crate) fn test_config(
         dev_origin: None,
         session_cookie_secure,
         csp_mode: crate::config::CspMode::default(),
+        perf_timing: crate::config::PerfTiming::default(),
         upload_limits: crate::config::UploadLimits::default(),
     }
 }

@@ -6,7 +6,7 @@ use axum::{
 use tower::ServiceExt;
 
 use crate::{
-    config::CspMode,
+    config::{CspMode, PerfTiming},
     router::router,
     test_support::{test_state, test_state_with_cookie_secure},
 };
@@ -290,4 +290,28 @@ async fn off_mode_sends_no_policy() {
 
     assert!(response.headers().get(POLICY_HEADER).is_none());
     assert!(response.headers().get(REPORT_ONLY_HEADER).is_none());
+}
+
+async fn router_with_perf_timing(timing: PerfTiming) -> (Router, tempfile::TempDir) {
+    let (mut state, directory) = test_state().await;
+    let mut config = (*state.config).clone();
+    config.perf_timing = timing;
+    state.config = std::sync::Arc::new(config);
+    (router(state), directory)
+}
+
+#[tokio::test]
+async fn server_timing_is_absent_by_default() {
+    let (state, _directory) = test_state().await;
+    let response = get(&router(state), "/api/health").await;
+
+    assert!(response.headers().get("server-timing").is_none());
+}
+
+#[tokio::test]
+async fn server_timing_is_sent_on_api_responses_when_switched_on() {
+    let (app, _directory) = router_with_perf_timing(PerfTiming::On).await;
+    let response = get(&app, "/api/health").await;
+
+    assert!(header_value(&response, "server-timing").starts_with("app;dur="));
 }

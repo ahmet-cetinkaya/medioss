@@ -12,7 +12,9 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_sessions::{Expiry, SessionManagerLayer};
 
 use crate::{
+    config::PerfTiming,
     content_security_policy::{apply_content_security_policy, ContentSecurityPolicyHeader},
+    server_timing::add_server_timing,
     session::resolve_actor,
     state::AppState,
 };
@@ -93,7 +95,7 @@ pub fn router(state: AppState) -> Router {
         ))
         .with_state(state.clone());
 
-    match ContentSecurityPolicyHeader::for_static_dir(
+    let app = match ContentSecurityPolicyHeader::for_static_dir(
         &state.config.static_dir,
         state.config.csp_mode,
     ) {
@@ -102,6 +104,11 @@ pub fn router(state: AppState) -> Router {
             apply_content_security_policy,
         )),
         None => app,
+    };
+
+    match state.config.perf_timing {
+        PerfTiming::On => app.layer(axum::middleware::from_fn(add_server_timing)),
+        PerfTiming::Off => app,
     }
 }
 
