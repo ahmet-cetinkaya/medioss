@@ -41,12 +41,15 @@ impl RepositoryState {
 #[derive(Clone, Default)]
 pub struct FakeRepositories {
     pub state: Arc<Mutex<RepositoryState>>,
+    /// Makes `MediaRepository::create` fail, to test cleanup after a stored blob.
+    pub fail_media_create: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl FakeRepositories {
     pub fn with_state(state: RepositoryState) -> Self {
         Self {
             state: Arc::new(Mutex::new(state)),
+            fail_media_create: Default::default(),
         }
     }
 }
@@ -295,6 +298,12 @@ impl MediaRepository for FakeRepositories {
     }
 
     async fn create(&self, record: ArticleMediaRecord) -> Result<ArticleMedia, String> {
+        if self
+            .fail_media_create
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return Err("media insert failed".into());
+        }
         let mut state = self.state.lock().unwrap();
         let id = RepositoryState::next_id(&mut state.next_media_id);
         let media = ArticleMedia::new(

@@ -79,15 +79,31 @@ impl CommandHandler<UploadArticleMediaCommand> for UploadArticleMediaCommandHand
             .discard(&command.staged.clone())
             .await
             .map_err(|e| ApplicationError::Storage(e.to_string()))?;
+        let recorded = self.record_stored(&stored, sniffed).await;
+        if recorded.is_err() {
+            // The blob exists but has no row, so nothing would ever reference
+            // or sweep it; remove it. A failure here only leaks the file.
+            let _ = self.blobs.delete(&stored).await;
+        }
+        recorded
+    }
+}
+
+impl UploadArticleMediaCommandHandler {
+    async fn record_stored(
+        &self,
+        stored: &str,
+        sniffed: SniffedMedia,
+    ) -> Result<ArticleMedia, ApplicationError> {
         let byte_size = self
             .blobs
-            .size(&stored)
+            .size(stored)
             .await
             .map_err(ApplicationError::Storage)? as i64;
         self.media
             .create(ArticleMediaRecord {
                 kind: sniffed.kind(),
-                storage_key: stored,
+                storage_key: stored.to_owned(),
                 content_type: sniffed.content_type().to_owned(),
                 byte_size,
                 now: chrono::Utc::now(),

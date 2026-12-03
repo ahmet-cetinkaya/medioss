@@ -89,6 +89,7 @@ pub trait ArticleRepository: Send + Sync {
     /// Deletes the article row; media rows are the caller's responsibility.
     async fn delete(&self, id: i64) -> Result<bool, String>;
     /// Newest first (spec FR-010); `category_id`/`search` filter when given.
+    /// Listed articles carry an empty body; use `find` for the full text.
     /// `search` is an ASCII case-insensitive title substring (spec US6).
     async fn list(
         &self,
