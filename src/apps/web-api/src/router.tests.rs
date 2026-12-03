@@ -6,6 +6,7 @@ use axum::{
 use tower::ServiceExt;
 
 use crate::{
+    config::CspMode,
     router::router,
     test_support::{test_state, test_state_with_cookie_secure},
 };
@@ -228,4 +229,65 @@ async fn static_response_without_session_sets_no_cookie() {
     let response = get(&router(state), "/api/health").await;
 
     assert!(response.headers().get(header::SET_COOKIE).is_none());
+}
+
+const POLICY_HEADER: &str = "content-security-policy";
+const REPORT_ONLY_HEADER: &str = "content-security-policy-report-only";
+// sha256 of "alert(1)", base64.
+const INLINE_SCRIPT_HASH: &str = "'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='";
+const PAGE: &str = "<html><script>alert(1)</script></html>";
+
+async fn router_with_csp_mode(mode: CspMode) -> (Router, tempfile::TempDir) {
+    let (mut state, directory) = test_state().await;
+    write_static(&directory, "index.html", PAGE);
+    write_static(&directory, "plain.txt", "x");
+    let mut config = (*state.config).clone();
+    config.csp_mode = mode;
+    state.config = std::sync::Arc::new(config);
+    (router(state), directory)
+}
+
+#[tokio::test]
+async fn pages_carry_the_policy_with_the_hash_of_their_inline_script() {
+    let (app, _directory) = router_with_csp_mode(CspMode::Enforced).await;
+
+    let response = get(&app, "/").await;
+
+    let policy = header_value(&response, POLICY_HEADER);
+    assert!(
+        policy.contains(&format!("script-src 'self' {INLINE_SCRIPT_HASH}")),
+        "{policy}"
+    );
+    assert!(policy.contains("frame-ancestors 'none'"), "{policy}");
+    assert!(response.headers().get(REPORT_ONLY_HEADER).is_none());
+}
+
+#[tokio::test]
+async fn responses_that_are_not_pages_carry_no_policy() {
+    let (app, _directory) = router_with_csp_mode(CspMode::Enforced).await;
+
+    for uri in ["/api/health", "/plain.txt"] {
+        let response = get(&app, uri).await;
+        assert!(response.headers().get(POLICY_HEADER).is_none(), "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn report_only_mode_sends_the_report_only_header_instead() {
+    let (app, _directory) = router_with_csp_mode(CspMode::ReportOnly).await;
+
+    let response = get(&app, "/").await;
+
+    assert!(response.headers().get(POLICY_HEADER).is_none());
+    assert!(header_value(&response, REPORT_ONLY_HEADER).contains("script-src"));
+}
+
+#[tokio::test]
+async fn off_mode_sends_no_policy() {
+    let (app, _directory) = router_with_csp_mode(CspMode::Off).await;
+
+    let response = get(&app, "/").await;
+
+    assert!(response.headers().get(POLICY_HEADER).is_none());
+    assert!(response.headers().get(REPORT_ONLY_HEADER).is_none());
 }

@@ -5,7 +5,7 @@
 
 use std::{net::IpAddr, path::PathBuf, time::Duration};
 
-use super::{SessionSecret, UploadLimits};
+use super::{CspMode, SessionSecret, UploadLimits};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
@@ -18,5 +18,6 @@ pub struct Config {
     pub medioss_origin: String,
     pub dev_origin: Option<String>,
     pub session_cookie_secure: bool,
+    pub csp_mode: CspMode,
     pub upload_limits: UploadLimits,
 }

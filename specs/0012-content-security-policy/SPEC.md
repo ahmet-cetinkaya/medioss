@@ -127,3 +127,7 @@ none — no user interface. A blocked request shows only in the browser console.
 - 2026-12-03 (owner decision): enforced is the default and report-only is the escape setting; remote `https:` images in articles stay allowed so existing articles keep working, and everything else stays strict; the policy header on non-page responses is optional (FR-006).
 
 Approved after the independent review passed at commit 99518cd.
+
+## Deviations
+
+- **SC-5** asks CI to fail when a build adds an inline script that the policy does not cover. The policy lists the hashes of the inline scripts in the built pages (read at start, so a rebuild needs no edit; see Edge Cases), so a script added at build time is covered by design and does not fail. What does fail CI is a script that is not in a built page: the end-to-end run injects an inline script, an inline handler and a foreign script at run time and requires the browser to block and report them, and every end-to-end test fails on any violation in the console (FR-009). The criterion is met in its intent (an unshipped script cannot run), not in its wording.

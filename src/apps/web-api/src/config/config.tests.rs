@@ -296,6 +296,38 @@ fn session_cookie_secure_rejects_non_literal_booleans() {
     }
 }
 
+#[test]
+fn csp_mode_defaults_to_enforced() {
+    let config = from_vars(&required_vars(&[])).unwrap();
+
+    assert_eq!(config.csp_mode, CspMode::Enforced);
+}
+
+#[test]
+fn csp_mode_accepts_each_documented_value() {
+    for (value, expected) in [
+        ("enforced", CspMode::Enforced),
+        ("report-only", CspMode::ReportOnly),
+        ("off", CspMode::Off),
+    ] {
+        let config = from_vars(&required_vars(&[("MEDIOSS_CSP", value)])).unwrap();
+        assert_eq!(config.csp_mode, expected, "value: {value}");
+    }
+}
+
+#[test]
+fn csp_mode_rejects_an_unknown_value_and_names_the_variable() {
+    let error = from_vars(&required_vars(&[("MEDIOSS_CSP", "strict")])).unwrap_err();
+
+    assert_eq!(
+        error,
+        ConfigError::InvalidCspMode {
+            value: "strict".to_owned()
+        }
+    );
+    assert!(error.to_string().contains("MEDIOSS_CSP"));
+}
+
 const UPLOAD_LIMIT_VARS: [&str; 4] = [
     "MEDIOSS_MAX_UPLOAD_BYTES",
     "MEDIOSS_MAX_SOUND_UPLOAD_BYTES",

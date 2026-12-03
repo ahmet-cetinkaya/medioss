@@ -29,6 +29,9 @@ pub enum ConfigError {
     #[error("SESSION_COOKIE_SECURE must be exactly `true` or `false`, got `{value}`")]
     InvalidSessionCookieSecure { value: String },
 
+    #[error("MEDIOSS_CSP must be `enforced`, `report-only` or `off`, got `{value}`")]
+    InvalidCspMode { value: String },
+
     #[error("PORT must be a number between 0 and 65535, got `{value}`")]
     InvalidPort { value: String },
 

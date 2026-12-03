@@ -14,11 +14,13 @@ use url::{Position, Url};
 // The file name mirrors the domain topic; splitting it out keeps one type per file.
 #[allow(clippy::module_inception)]
 pub mod config;
+pub mod csp_mode;
 pub mod error;
 pub mod session_secret;
 pub mod upload_limits;
 
 pub use config::Config;
+pub use csp_mode::CspMode;
 pub use error::ConfigError;
 pub use session_secret::SessionSecret;
 pub use upload_limits::UploadLimits;
@@ -37,6 +39,7 @@ const SESSION_TIMEOUT_VAR: &str = "SESSION_TIMEOUT";
 const MEDIOSS_ORIGIN_VAR: &str = "MEDIOSS_ORIGIN";
 const DEV_ORIGIN_VAR: &str = "MEDIOSS_DEV_ORIGIN";
 const SESSION_COOKIE_SECURE_VAR: &str = "SESSION_COOKIE_SECURE";
+const CSP_VAR: &str = "MEDIOSS_CSP";
 const MAX_UPLOAD_BYTES_VAR: &str = "MEDIOSS_MAX_UPLOAD_BYTES";
 const MAX_SOUND_UPLOAD_BYTES_VAR: &str = "MEDIOSS_MAX_SOUND_UPLOAD_BYTES";
 const MAX_COVER_BYTES_VAR: &str = "MEDIOSS_MAX_COVER_BYTES";
@@ -144,6 +147,11 @@ pub fn from_vars(vars: &dyn Fn(&str) -> Option<String>) -> Result<Config, Config
         Some(value) => return Err(ConfigError::InvalidSessionCookieSecure { value }),
     };
 
+    let csp_mode = match vars(CSP_VAR) {
+        None => CspMode::default(),
+        Some(value) => CspMode::parse(value.trim()).ok_or(ConfigError::InvalidCspMode { value })?,
+    };
+
     let upload_limits = UploadLimits {
         meditation_audio_bytes: parse_upload_limit(
             vars,
@@ -177,6 +185,7 @@ pub fn from_vars(vars: &dyn Fn(&str) -> Option<String>) -> Result<Config, Config
         medioss_origin,
         dev_origin,
         session_cookie_secure,
+        csp_mode,
         upload_limits,
     })
 }

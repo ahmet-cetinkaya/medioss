@@ -104,6 +104,7 @@ pub(crate) fn test_config(
         medioss_origin: "https://medioss.example".to_owned(),
         dev_origin: None,
         session_cookie_secure,
+        csp_mode: crate::config::CspMode::default(),
         upload_limits: crate::config::UploadLimits::default(),
     }
 }
