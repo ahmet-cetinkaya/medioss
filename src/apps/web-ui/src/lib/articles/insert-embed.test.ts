@@ -28,4 +28,5 @@ test("detects whether a medium is embedded in the body", () => {
   expect(isEmbedded(`Intro\n\n${EMBED}`, 7)).toBe(true);
   expect(isEmbedded(`Intro\n\n${EMBED}`, 8)).toBe(false);
   expect(isEmbedded("![](media://77)", 7)).toBe(false);
+  expect(isEmbedded("![a cat](media://7)", 7)).toBe(true);
 });
