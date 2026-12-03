@@ -12,7 +12,7 @@ supersedes:
 
 ## Intent
 
-MediOSS commits to WCAG 2.1 AA (`docs/DESIGN_SYSTEM.md` section 8, spec 0009 US6). Spec 0009 delivered that for the screens that existed then, and its automated scan (`e2e/extended/a11y.e2e.ts`) was retired from the default test run, so nothing now stops a regression. Articles (spec 0010) added a Markdown editor, a reading view, media players and new dialogs after that audit, and no scan or keyboard check covers them. This change audits every screen against WCAG 2.1 AA with an automated scan and a scripted keyboard walkthrough, fixes what it finds, and keeps the scan in the default test run so the result holds.
+MediOSS commits to WCAG 2.1 AA (`docs/DESIGN_SYSTEM.md` section 8, spec 0009 US6). Spec 0009 delivered that for the screens that existed then, and its automated scan (`e2e/extended/a11y.e2e.ts`) was retired from the default test run, so nothing now stops a regression. Articles (spec 0010) added a Markdown editor, a reading view, media players and new dialogs after that audit, and no scan or keyboard check covers them. This change audits every screen against WCAG 2.1 AA with an automated scan and a scripted keyboard walkthrough, fixes what it finds, and keeps the scan in a merge-gating check so the result holds.
 
 ## Terminology
 
@@ -49,14 +49,14 @@ Priority reason: the old scan was retired from the default run, so drift since s
 
 ### US3 — The audit result stays true (Priority: P2)
 
-As a maintainer, I want the scan to run with the normal tests, so that a change that breaks accessibility fails before it merges.
+As a maintainer, I want the scan to run on every change, so that a change that breaks accessibility fails before it merges.
 
 Priority reason: without it the fixes decay, which is what happened after spec 0009.
 
-**Independent test:** introduce a known violation (an unlabeled icon button) in a scanned flow and confirm the default test run fails; remove it and confirm the run passes.
+**Independent test:** introduce a known violation (an unlabeled icon button) in a scanned flow and confirm the FR-012 run or step fails; remove it and confirm the run passes.
 
-- **Given** the default end-to-end run, **when** it finishes, **then** every flow in scope has been scanned in both languages.
-- **Given** a change that adds a critical or serious violation to a scanned flow, **when** the default run executes, **then** it fails and names the rule and the element.
+- **Given** the FR-012 run or step, **when** it finishes, **then** every flow in scope has been scanned in both languages.
+- **Given** a change that adds a critical or serious violation to a scanned flow, **when** the FR-012 run or step executes, **then** it fails and names the rule and the element.
 
 ## Functional Requirements
 
@@ -67,8 +67,8 @@ The flows in scope are: setup, login, forced password change, home, library (inc
 ### Audit
 
 - **FR-001** THE SYSTEM SHALL have every flow in scope scanned for WCAG 2.0 A, 2.0 AA and 2.1 AA rule violations, in English and in Turkish, in the populated state and, where the flow has one, the empty and error states.
-- **FR-002** THE SYSTEM SHALL have every flow in scope walked by keyboard alone, and record for each flow that all controls were reachable, operable and left no focus trap.
-- **FR-003** THE SYSTEM SHALL record the audit result per flow (rule, element, impact, status), so a reviewer can see what was found and what changed.
+- **FR-002** _(audit deliverable)_ Every flow in scope is walked by keyboard alone, and the audit record states for each flow that all controls were reachable, operable and left no focus trap.
+- **FR-003** _(audit deliverable)_ The audit record lists the result per flow (rule, element, impact, status), so a reviewer can see what was found and what changed.
 
 ### Remediation
 
@@ -76,15 +76,15 @@ The flows in scope are: setup, login, forced password change, home, library (inc
 - **FR-005** WHEN a dialog, menu or popover opens THE SYSTEM SHALL move focus into it, keep focus inside a modal one, close it on Escape, and return focus to the control that opened it.
 - **FR-006** THE SYSTEM SHALL give every control an accessible name in the active interface language, every image a text alternative or a decorative marking, and every form field a programmatic label.
 - **FR-007** WHEN content changes without a page load (a saved article, an upload result, a form error, a new search result count) THE SYSTEM SHALL announce the change to assistive technology without moving focus.
-- **FR-008** WHERE a moderate or minor violation is not fixed THE SYSTEM SHALL record it with its rule, element and a reason, in the audit record (FR-003).
+- **FR-008** _(audit deliverable)_ A moderate or minor violation that is not fixed appears in the audit record (FR-003) with its rule, element and a reason.
 - **FR-009** THE SYSTEM SHALL keep text contrast at or above 4.5:1 (3:1 for large text) and the boundaries of controls and focus indicators at or above 3:1, measured against the real composited background, including text over article covers.
 - **FR-010** WHEN the page is zoomed to 200 percent or the viewport is 320 CSS px wide THE SYSTEM SHALL keep all content and functions available without two-dimensional scrolling, except the article body where wide content (tables, code) may scroll inside its own region.
-- **FR-011** THE SYSTEM SHALL honour the user's reduced-motion and reduced-transparency settings in every flow in scope, including the article reading view.
+- **FR-011** THE SYSTEM SHALL honour the user's reduced-motion and reduced-transparency settings in every flow in scope, including the article reading view. Reduced motion is emulated headless with Playwright's `emulateMedia`; reduced transparency, which `emulateMedia` lacks, is emulated through the Chromium DevTools Protocol call `Emulation.setEmulatedMedia` with the `prefers-reduced-transparency` feature (the repository's `e2e/support/reduced-transparency.ts` already does this).
 
 ### Regression guard
 
-- **FR-012** THE SYSTEM SHALL run the scan over every flow in scope as part of the default end-to-end run, and fail that run on a critical or serious violation.
-- **FR-013** THE SYSTEM SHALL scan each flow in both interface languages in that run, or in a documented separate step that the same continuous integration workflow executes.
+- **FR-012** THE SYSTEM SHALL run the scan over every flow in scope, either in the default end-to-end run or in a step of the same continuous integration workflow that gates the merge, and fail that run or step on a critical or serious violation.
+- **FR-013** THE SYSTEM SHALL scan each flow in both interface languages in the run or step that FR-012 names.
 
 ### Preserved behavior
 
@@ -105,8 +105,8 @@ Remediation keeps the Soft Glass look. Visible changes are limited to focus ring
 - **SC-2** The walkthrough completes on every flow in scope with no unreachable control and no focus trap.
 - **SC-3** Every remaining moderate or minor violation is in the audit record with a reason.
 - **SC-4** Contrast measured on each text style and each indicator style over its worst-case background meets FR-009.
-- **SC-5** The default end-to-end run fails when an unlabeled icon button is added to a scanned flow (checked once by hand and recorded).
-- **SC-6** The default end-to-end run's added time is recorded; if it exceeds five minutes the scan runs as its own workflow step instead (FR-013).
+- **SC-5** The FR-012 run or step fails when an unlabeled icon button is added to a scanned flow (checked once by hand and recorded).
+- **SC-6** The scan's added run time is recorded, and the plan picks the default run or the separate gating step (FR-012) with that time as the reason.
 
 ## Edge Cases
 
