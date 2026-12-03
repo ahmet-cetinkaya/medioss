@@ -169,7 +169,12 @@ impl ArticleRepository for SeaOrmArticleRepository {
         referenced_media: &[i64],
     ) -> Result<ArticleSave, String> {
         let tx = self.db.begin().await.map_err(|e| e.to_string())?;
+        // The write comes first so an article deleted mid-save is reported as
+        // missing rather than failing its media claim on the foreign key.
         let article_id = match id {
+            Some(id) if !update_article(&tx, id, &record).await? => {
+                return Ok(ArticleSave::NotFound)
+            }
             Some(id) => id,
             None => insert_article(&tx, &record).await?,
         };
@@ -179,9 +184,6 @@ impl ArticleRepository for SeaOrmArticleRepository {
             Ok(claim) => claim,
             Err(objections) => return Ok(ArticleSave::MediaRejected(objections)),
         };
-        if id.is_some() && !update_article(&tx, article_id, &record).await? {
-            return Ok(ArticleSave::NotFound);
-        }
         let article = find_article(&tx, article_id)
             .await?
             .ok_or_else(|| "saved article missing".to_string())?;
