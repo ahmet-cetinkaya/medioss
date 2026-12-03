@@ -1557,7 +1557,7 @@ dependencies = [
  "identity-application",
  "identity-domain",
  "kernel",
- "rand 0.9.5",
+ "rand 0.10.4",
  "sea-orm",
  "sea-orm-migration",
  "sqlx",
@@ -2320,14 +2320,6 @@ dependencies = [
  "serde",
  "thiserror",
  "tokio",
-]
-
-[[package]]
-name = "portability-infrastructure"
-version = "0.0.0"
-dependencies = [
- "kernel",
- "portability-application",
 ]
 
 [[package]]
@@ -3868,7 +3860,7 @@ dependencies = [
  "mood-tracker-presentation",
  "portability-application",
  "portability-presentation",
- "rand 0.9.5",
+ "rand 0.10.4",
  "sea-orm",
  "serde",
  "serde_json",
