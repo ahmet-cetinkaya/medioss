@@ -12,8 +12,8 @@ use std::{
 use url::{Position, Url};
 
 // The file name mirrors the domain topic; splitting it out keeps one type per file.
-#[allow(clippy::module_inception)]
 pub mod compression_mode;
+#[allow(clippy::module_inception)]
 pub mod config;
 pub mod csp_mode;
 pub mod error;
