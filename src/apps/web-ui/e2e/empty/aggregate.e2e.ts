@@ -7,7 +7,10 @@ import {
   saveStorageState,
   storageStatePath,
 } from "../support/auth";
+import { expectNoSeriousViolations } from "../support/a11y";
 import { saveJson } from "../support/evidence";
+import { localeOptions, type AppLocale } from "../support/locale";
+import { expectEveryControlReachedByTab } from "../support/tab-walk";
 import { expect, test } from "../support/test-fixture";
 
 test.beforeAll(async () => {
@@ -38,6 +41,7 @@ async function record(
   const title = scope.getByRole("heading", { name: heading });
   await expect(title).toBeVisible();
   await expect(action).toBeVisible();
+  await expectNoSeriousViolations(scope.page(), `en-empty-${screen}`);
   results.push({
     screen,
     emptyTextSeen: (await title.textContent())?.trim() ?? null,
@@ -151,3 +155,44 @@ test("each screen shows its empty state with an action (SC-007)", async ({
   ]);
   saveJson("T25", "empty-instance", results);
 });
+
+const EMPTY_SCREENS = [
+  ["home", "/"],
+  ["library", "/library/"],
+  ["soundscape", "/soundscape/"],
+  ["mood", "/mood/"],
+  ["history", "/history/"],
+  ["stats", "/stats/"],
+] as const;
+
+// FR-013: the empty states are scanned and walked by Tab in both languages.
+// The region state attribute keeps this independent of the translated text.
+for (const locale of ["en", "tr"] as const satisfies AppLocale[]) {
+  test.describe(`empty states (${locale})`, () => {
+    test.use(localeOptions(locale));
+
+    test("every empty state has no serious violations and every control is reached by Tab", async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      await page.route(
+        (url) => url.pathname === "/api/mood",
+        (route) =>
+          route.request().method() === "GET"
+            ? route.fulfill({ json: { items: [], next_cursor: null } })
+            : route.continue(),
+      );
+      for (const [name, url] of EMPTY_SCREENS) {
+        await page.goto(url);
+        await expect(page.locator('[data-region-state="loading"]')).toHaveCount(
+          0,
+        );
+        await expect(
+          page.locator('[data-region-state="empty"]').first(),
+        ).toBeVisible();
+        await expectNoSeriousViolations(page, `${locale}-empty-${name}`);
+        await expectEveryControlReachedByTab(page, `${locale} empty ${name}`);
+      }
+    });
+  });
+}

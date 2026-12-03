@@ -139,3 +139,12 @@ Remediation keeps the Soft Glass look. Visible changes are limited to focus ring
 _None yet._
 
 Approved after the independent review passed at commit 978f8cb.
+
+## Amendment — gap closure
+
+The first delivery left gaps against FR-001 to FR-013. This change closes all of them.
+
+- **Scans.** The setup page and its status-error state are scanned in both languages. Every empty state and every data screen with failing requests is scanned in both languages.
+- **Keyboard.** The Tab walk covers the four admin screens, and the empty and error states in both languages. The five stale keyboard stories (US2, US3, US5, US6, US7) are repaired and moved from `e2e/extended/` into the `a11y` project, so CI runs them.
+- **Zoom.** Reflow is checked at 320 CSS px and at 640 CSS px, in both languages, for member and admin screens. 640 CSS px is what a 1280 px window renders at 200 percent browser zoom, so this is the test method for the zoom check (FR-010), not an exception.
+- **Finding.** The repaired US3 story found that Play by keyboard dropped focus to the page, because the player moves its controls to the page body while it plays. Focus now stays on the pressed control.

@@ -15,6 +15,7 @@ import { loginApi, storageStatePath, USERS } from "../support/auth";
 import { evidenceDir } from "../support/evidence";
 import { localeOptions, type AppLocale } from "../support/locale";
 import { readSeed, SEED } from "../support/seed-content";
+import { expectEveryControlReachedByTab } from "../support/tab-walk";
 import { expect, test } from "../support/test-fixture";
 import { viewport } from "../support/viewport";
 import {
@@ -228,6 +229,38 @@ for (const locale of ["en", "tr"] as const) {
           page.locator("main form input[type=password]").first(),
         ).toBeVisible();
         await scan(page, `${locale}-screen-change-password`);
+      });
+    });
+
+    test.describe("error states", () => {
+      test.use({ storageState: storageStatePath("member") });
+
+      test("data screens whose requests fail have no serious or critical violations", async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        const keepWorking = new Set(["/api/identity/me", "/api/meta"]);
+        await page.route(
+          (url) =>
+            url.pathname.startsWith("/api/") && !keepWorking.has(url.pathname),
+          (route) =>
+            route.request().method() === "GET"
+              ? route.fulfill({ status: 500, json: { error: "simulated" } })
+              : route.continue(),
+        );
+        for (const [name, url] of [
+          ["home", "/"],
+          ["library", "/library/"],
+          ["soundscape", "/soundscape/"],
+          ["mood", "/mood/"],
+          ["history", "/history/"],
+          ["stats", "/stats/"],
+          ["articles", "/articles/"],
+        ] as const) {
+          await page.goto(url);
+          await scan(page, `${locale}-error-${name}`);
+          await expectEveryControlReachedByTab(page, `${locale} error ${name}`);
+        }
       });
     });
 

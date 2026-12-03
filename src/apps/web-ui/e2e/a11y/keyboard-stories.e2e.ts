@@ -145,18 +145,21 @@ test.describe("member", () => {
     page,
   }) => {
     await page.goto("/");
-    const pill = page.getByRole("region", { name: "Continue", exact: true });
-    await tabTo(page, pill.getByRole("link", { name: /^Continue with / }));
+    const pill = page.getByRole("link", { name: /^Continue with / });
+    await tabTo(page, pill);
     await page.keyboard.press("Enter");
-    await page.waitForURL((url) => url.pathname === "/player/");
-    expect(new URL(page.url()).searchParams.get("id")).toMatch(/^\d+$/);
+    await page.waitForURL((url) => /^\/player\/\d+\/$/.test(url.pathname), {
+      waitUntil: "commit",
+    });
 
-    // The Library preview's "See all" opens the Library screen.
+    // Recent programs' "See all" opens History.
     await page.goto("/");
-    const library = page.getByRole("region", { name: "Library", exact: true });
-    await tabTo(page, library.getByRole("link", { name: "See all" }));
+    const recent = page.getByRole("region", { name: "Recent programs" });
+    await tabTo(page, recent.getByRole("link", { name: "See all" }));
     await page.keyboard.press("Enter");
-    await page.waitForURL((url) => url.pathname === "/library/");
+    await page.waitForURL((url) => url.pathname === "/history/", {
+      waitUntil: "commit",
+    });
   });
 
   test("US3: library search to result, then play/pause, seek, speed and completion by keyboard", async ({
@@ -176,7 +179,9 @@ test.describe("member", () => {
     await expect(result).toBeVisible();
     await tabTo(page, result);
     await page.keyboard.press("Enter");
-    await page.waitForURL((url) => url.pathname === "/player/");
+    await page.waitForURL((url) => /^\/player\/\d+\/$/.test(url.pathname), {
+      waitUntil: "commit",
+    });
 
     const audio = () =>
       page.evaluate(() => {
@@ -293,7 +298,7 @@ test.describe("member", () => {
 
     await tabTo(page, trigger);
     await page.keyboard.press("Enter");
-    const panel = page.getByRole("dialog");
+    const panel = page.getByRole("group", { name: "Quick ranges" });
     await expect(panel).toBeVisible();
     await tabTo(page, panel.getByRole("radio", { checked: true }));
 
@@ -317,24 +322,24 @@ test.describe("admin", () => {
   test("US5: section chips and the create-user form work by keyboard", async ({
     page,
   }) => {
-    await page.goto("/admin/?section=users");
-    await expect(page.getByRole("radio", { name: "Users" })).toBeChecked();
+    await page.goto("/admin/");
+    await expect(
+      page.getByRole("radio", { name: "Meditations" }),
+    ).toBeChecked();
     await tabTo(page, page.getByRole("radio", { checked: true }));
     await page.keyboard.press("ArrowRight");
-    await expect(page).toHaveURL(/section=meditations$/);
-    await expect(
-      page.getByRole("region", { name: "Upload meditation audio" }),
-    ).toBeVisible();
-    await page.keyboard.press("ArrowRight");
-    await expect(page).toHaveURL(/section=soundscape$/);
+    await expect(page).toHaveURL(/\/admin\/soundscape\/$/);
     await expect(
       page.getByRole("region", { name: "Sound categories" }),
     ).toBeVisible();
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await expect(page).toHaveURL(/section=users$/);
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(/\/admin\/articles\/$/);
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(/\/admin\/users\/$/);
 
-    const form = page.getByRole("region", { name: "Create user" });
+    await tabTo(page, page.getByRole("button", { name: "Create user" }));
+    await page.keyboard.press("Enter");
+    const form = page.getByRole("dialog", { name: "Create user" });
     await expect(form).toBeVisible();
     const email = `t25-kbd-${Date.now()}@example.test`;
     await typeInto(page, form.getByLabel("Email"), email);
@@ -354,7 +359,7 @@ test.describe("admin", () => {
     expect(response.status()).toBeLessThan(300);
     const { id } = (await response.json()) as { id: number };
     try {
-      await expect(form.getByTestId("created-user")).toBeVisible();
+      await expect(page.getByTestId("created-user")).toBeVisible();
       await expect(
         page
           .getByRole("region", { name: "Users", exact: true })
@@ -378,10 +383,9 @@ test.describe("settings (fresh user)", () => {
     try {
       await signInFresh(context, user.email, user.password);
       await page.goto("/settings/");
-      const password = page.getByRole("region", {
-        name: "Password",
-        exact: true,
-      });
+      await tabTo(page, page.getByRole("button", { name: "Change password" }));
+      await page.keyboard.press("Enter");
+      const password = page.getByRole("dialog");
       await expect(password).toBeVisible();
       const next = "t25-kbd-next-1";
       await typeInto(
