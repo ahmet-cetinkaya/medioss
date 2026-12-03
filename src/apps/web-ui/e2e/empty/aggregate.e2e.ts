@@ -7,6 +7,7 @@ import {
   saveStorageState,
   storageStatePath,
 } from "../support/auth";
+import { expectNoSeriousViolations } from "../support/a11y";
 import { saveJson } from "../support/evidence";
 import { expect, test } from "../support/test-fixture";
 
@@ -38,6 +39,7 @@ async function record(
   const title = scope.getByRole("heading", { name: heading });
   await expect(title).toBeVisible();
   await expect(action).toBeVisible();
+  await expectNoSeriousViolations(scope.page(), `en-empty-${screen}`);
   results.push({
     screen,
     emptyTextSeen: (await title.textContent())?.trim() ?? null,

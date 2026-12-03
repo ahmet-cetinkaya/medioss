@@ -231,6 +231,37 @@ for (const locale of ["en", "tr"] as const) {
       });
     });
 
+    test.describe("error states", () => {
+      test.use({ storageState: storageStatePath("member") });
+
+      test("data screens whose requests fail have no serious or critical violations", async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        const keepWorking = new Set(["/api/identity/me", "/api/meta"]);
+        await page.route(
+          (url) =>
+            url.pathname.startsWith("/api/") && !keepWorking.has(url.pathname),
+          (route) =>
+            route.request().method() === "GET"
+              ? route.fulfill({ status: 500, json: { error: "simulated" } })
+              : route.continue(),
+        );
+        for (const [name, url] of [
+          ["home", "/"],
+          ["library", "/library/"],
+          ["soundscape", "/soundscape/"],
+          ["mood", "/mood/"],
+          ["history", "/history/"],
+          ["stats", "/stats/"],
+          ["articles", "/articles/"],
+        ] as const) {
+          await page.goto(url);
+          await scan(page, `${locale}-error-${name}`);
+        }
+      });
+    });
+
     test.describe("login", () => {
       test.use({ storageState: { cookies: [], origins: [] } });
 

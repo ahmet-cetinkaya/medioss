@@ -61,3 +61,33 @@ fn a_symlink_cycle_does_not_recurse_forever() {
 
     assert_eq!(inline_script_hashes(directory.path()).len(), 1);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_symlinked_html_file_is_read_but_a_symlinked_directory_is_not_entered() {
+    let directory = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    fs::write(
+        outside.path().join("page.html"),
+        "<script>alert(1)</script>",
+    )
+    .unwrap();
+    fs::create_dir(outside.path().join("other")).unwrap();
+    fs::write(
+        outside.path().join("other/inner.html"),
+        "<script>alert(2)</script>",
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(
+        outside.path().join("page.html"),
+        directory.path().join("linked.html"),
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(outside.path().join("other"), directory.path().join("other"))
+        .unwrap();
+
+    assert_eq!(
+        inline_script_hashes(directory.path()),
+        BTreeSet::from([ALERT_HASH.to_owned()])
+    );
+}

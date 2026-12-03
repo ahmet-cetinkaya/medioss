@@ -3,11 +3,15 @@
 import type { Page } from "@playwright/test";
 import { emulateReducedTransparency } from "../support/reduced-transparency";
 import { storageStatePath } from "../support/auth";
+import { localeOptions, type AppLocale } from "../support/locale";
 import { seedArticle } from "../support/seed-article";
 import { expect, test } from "../support/test-fixture";
 
 const TAB_PRESSES = 12;
-const REFLOW_WIDTH = 320;
+// 320 px is the narrowest viewport WCAG 1.4.10 names; 640 px is a 1280 px
+// window at 200 percent zoom.
+const REFLOW_WIDTHS = [320, 640] as const;
+const REFLOW_HEIGHT = 800;
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
 const dialog = (page: Page) =>
   page.locator('[role="dialog"], [role="alertdialog"]');
@@ -103,37 +107,7 @@ test.describe("reduced motion and reduced transparency (FR-011)", () => {
   });
 });
 
-test.describe("reflow at 320 CSS px (FR-010)", () => {
-  test.use({ storageState: storageStatePath("member") });
-
-  test("member screens do not scroll sideways", async ({ page }) => {
-    await page.setViewportSize({ width: REFLOW_WIDTH, height: 800 });
-    const screens = [
-      "/",
-      "/library/",
-      "/soundscape/",
-      "/mood/",
-      "/history/",
-      "/stats/",
-      "/settings/",
-      "/about/",
-      "/articles/",
-    ];
-    for (const screen of screens) {
-      await page.goto(screen);
-      await page.waitForLoadState("networkidle");
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      );
-      expect(overflow, screen).toBeLessThanOrEqual(0);
-    }
-  });
-});
-
-const MAX_TAB_STOPS = 400;
-const KEYBOARD_SCREENS = [
+const MEMBER_SCREENS = [
   "/",
   "/library/",
   "/soundscape/",
@@ -144,57 +118,114 @@ const KEYBOARD_SCREENS = [
   "/about/",
   "/articles/",
 ];
+const ADMIN_SCREENS = [
+  "/admin/",
+  "/admin/soundscape/",
+  "/admin/articles/",
+  "/admin/users/",
+];
+
+for (const locale of ["en", "tr"] as const satisfies AppLocale[]) {
+  for (const [role, screens] of [
+    ["member", MEMBER_SCREENS],
+    ["admin", ADMIN_SCREENS],
+  ] as const) {
+    test.describe(`reflow (FR-010), ${role}, ${locale}`, () => {
+      test.use({
+        ...localeOptions(locale),
+        storageState: storageStatePath(role),
+      });
+
+      test("screens do not scroll sideways at 320 px and at 200 percent zoom", async ({
+        page,
+      }) => {
+        for (const width of REFLOW_WIDTHS) {
+          await page.setViewportSize({ width, height: REFLOW_HEIGHT });
+          for (const screen of screens) {
+            await page.goto(screen);
+            await page.waitForLoadState("networkidle");
+            const overflow = await page.evaluate(
+              () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            );
+            expect(overflow, `${screen} at ${width}px`).toBeLessThanOrEqual(0);
+          }
+        }
+      });
+    });
+  }
+}
+
+const MAX_TAB_STOPS = 400;
 
 /** Selector of controls a keyboard user must be able to reach. Radios are left
  *  out: a radio group is one Tab stop and its members move with the arrow keys. */
 const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]):not([type="radio"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-test.describe("keyboard reachability (FR-002)", () => {
-  test.use({ storageState: storageStatePath("member") });
-
-  test("every visible control is reached by Tab and focus is never trapped", async ({
-    page,
-  }) => {
-    for (const screen of KEYBOARD_SCREENS) {
-      await page.goto(screen);
-      await page.waitForLoadState("networkidle");
-      const expected = await page.evaluate((selector) => {
-        const nameOf = (element: Element) =>
-          `${element.tagName}:${element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 30) ?? ""}`;
-        return [...document.querySelectorAll(selector)]
-          .filter((element) => {
-            const box = element.getBoundingClientRect();
-            const style = getComputedStyle(element);
-            return (
-              box.width > 0 && box.height > 0 && style.visibility !== "hidden"
-            );
-          })
-          .map(nameOf);
-      }, TABBABLE);
-      const reached = new Set<string>();
-      let leftPage = false;
-      for (let stop = 0; stop < MAX_TAB_STOPS; stop++) {
-        await page.keyboard.press("Tab");
-        const name = await page.evaluate(() => {
-          const active = document.activeElement;
-          if (!active || active === document.body) return null;
-          return `${active.tagName}:${active.getAttribute("aria-label") ?? active.textContent?.trim().slice(0, 30) ?? ""}`;
-        });
-        if (name === null) {
-          leftPage = true;
-          break;
-        }
-        reached.add(name);
+async function expectEveryControlReachedByTab(
+  page: Page,
+  screens: string[],
+): Promise<void> {
+  for (const screen of screens) {
+    await page.goto(screen);
+    await page.waitForLoadState("networkidle");
+    const expected = await page.evaluate((selector) => {
+      const nameOf = (element: Element) =>
+        `${element.tagName}:${element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 30) ?? ""}`;
+      return [...document.querySelectorAll(selector)]
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return (
+            box.width > 0 && box.height > 0 && style.visibility !== "hidden"
+          );
+        })
+        .map(nameOf);
+    }, TABBABLE);
+    const reached = new Set<string>();
+    let leftPage = false;
+    for (let stop = 0; stop < MAX_TAB_STOPS; stop++) {
+      await page.keyboard.press("Tab");
+      const name = await page.evaluate(() => {
+        const active = document.activeElement;
+        if (!active || active === document.body) return null;
+        return `${active.tagName}:${active.getAttribute("aria-label") ?? active.textContent?.trim().slice(0, 30) ?? ""}`;
+      });
+      if (name === null) {
+        leftPage = true;
+        break;
       }
-      const unreachable = expected.filter((name) => !reached.has(name));
-      expect(unreachable, `${screen} controls never focused by Tab`).toEqual(
-        [],
-      );
-      expect(
-        leftPage || reached.size >= expected.length,
-        `${screen} focus order`,
-      ).toBe(true);
+      reached.add(name);
     }
+    const unreachable = expected.filter((name) => !reached.has(name));
+    expect(unreachable, `${screen} controls never focused by Tab`).toEqual([]);
+    expect(
+      leftPage || reached.size >= expected.length,
+      `${screen} focus order`,
+    ).toBe(true);
+  }
+}
+
+test.describe("keyboard reachability (FR-002)", () => {
+  test.describe("member", () => {
+    test.use({ storageState: storageStatePath("member") });
+
+    test("every visible control is reached by Tab and focus is never trapped", async ({
+      page,
+    }) => {
+      await expectEveryControlReachedByTab(page, MEMBER_SCREENS);
+    });
+  });
+
+  test.describe("admin", () => {
+    test.use({ storageState: storageStatePath("admin") });
+
+    test("every visible control is reached by Tab and focus is never trapped", async ({
+      page,
+    }) => {
+      await expectEveryControlReachedByTab(page, ADMIN_SCREENS);
+    });
   });
 });

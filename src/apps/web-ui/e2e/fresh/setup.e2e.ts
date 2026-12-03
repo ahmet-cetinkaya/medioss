@@ -4,6 +4,7 @@
 // The setup secret comes from sessionSecret(); it is never logged, never
 // asserted with a value-printing matcher, and only typed into a password field.
 import type { Page } from "@playwright/test";
+import { expectNoSeriousViolations } from "../support/a11y";
 import { USERS } from "../support/auth";
 import { saveJson, saveScreenshot } from "../support/evidence";
 import { localeOptions } from "../support/locale";
@@ -100,6 +101,7 @@ test("a status failure shows the error with Retry and no form (FR-084)", async (
   await expect(page.locator("main")).not.toContainText("simulated");
   await expect(page.locator("main input")).toHaveCount(0);
   await expect(submit(page)).toHaveCount(0);
+  await expectNoSeriousViolations(page, "en-screen-setup-status-error");
 
   await page.unroute(STATUS);
   await retry.click();
@@ -116,6 +118,7 @@ for (const locale of ["en", "tr"] as const) {
       await expect(page.locator("h1")).toHaveText(
         locale === "en" ? "Setup" : "Kurulum",
       );
+      await expectNoSeriousViolations(page, `${locale}-screen-setup`);
       for (const width of [1440, 375] as const) {
         await page.setViewportSize(viewport(width));
         await saveScreenshot(page, "T15", `setup-${locale}-${width}`);

@@ -5,15 +5,24 @@
 export function enterFocusOverlay(element: HTMLElement): () => void {
   const parent = element.parentElement;
   const next = element.nextSibling;
-  document.body.append(element);
+  moveKeepingFocus(element, () => document.body.append(element));
   const previousOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
   document.body.classList.add("player-focus-on");
   return () => {
     document.body.style.overflow = previousOverflow;
     document.body.classList.remove("player-focus-on");
-    parent?.insertBefore(element, next);
+    moveKeepingFocus(element, () => parent?.insertBefore(element, next));
   };
+}
+
+/** Moving a node in the DOM blurs it; a keyboard user must not lose their place. */
+function moveKeepingFocus(element: HTMLElement, move: () => void): void {
+  const focused = element.contains(document.activeElement)
+    ? (document.activeElement as HTMLElement)
+    : null;
+  move();
+  focused?.focus({ preventScroll: true });
 }
 
 const WAKE_EVENTS = ["pointermove", "pointerdown", "keydown"] as const;
