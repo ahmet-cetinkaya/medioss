@@ -135,3 +135,49 @@ async fn saving_over_a_deleted_article_reports_not_found() {
 
     assert_eq!(outcome, ArticleSave::NotFound);
 }
+
+#[tokio::test]
+async fn list_leaves_bodies_out_and_find_returns_them() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+    let mut with_body = record("Long read", category.id);
+    with_body.body = "x".repeat(10_000);
+    let created = repo.create(with_body).await.unwrap();
+
+    let listed = repo.list(None, None).await.unwrap();
+    assert_eq!(listed[0].title, "Long read");
+    assert!(listed[0].body.is_empty());
+    assert_eq!(
+        repo.find(created.id).await.unwrap().unwrap().body.len(),
+        10_000
+    );
+}
+
+#[tokio::test]
+async fn concurrent_saves_leave_one_complete_version() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+    let article = repo.create(record("Start", category.id)).await.unwrap();
+    let mut first = record("First", category.id);
+    first.body = "body one".into();
+    let mut second = record("Second", category.id);
+    second.body = "body two".into();
+
+    let (a, b) = tokio::join!(
+        repo.save(Some(article.id), first, &[]),
+        repo.save(Some(article.id), second, &[]),
+    );
+    a.unwrap();
+    b.unwrap();
+
+    // Last save wins as a whole: title and body come from the same save.
+    let stored = repo.find(article.id).await.unwrap().unwrap();
+    let pair = (stored.title.as_str(), stored.body.as_str());
+    assert!(pair == ("First", "body one") || pair == ("Second", "body two"));
+}

@@ -154,3 +154,19 @@ async fn image_upload_normalizes_and_stores_webp() {
     assert_eq!(media.state.lock().unwrap().media.len(), 1);
     assert_eq!(blobs.blobs.lock().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn a_failed_row_insert_removes_the_stored_blob() {
+    let (handler, media, blobs, _staging) = handler(SniffedMedia::Mp3);
+    media
+        .fail_media_create
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+
+    let result = handler
+        .handle(command(MediaKind::Audio, SniffedMedia::Mp3, None))
+        .await;
+
+    assert!(matches!(result, Err(ApplicationError::Repository(_))));
+    assert!(blobs.blobs.lock().unwrap().is_empty());
+    assert_eq!(blobs.deleted.lock().unwrap().len(), 1);
+}
