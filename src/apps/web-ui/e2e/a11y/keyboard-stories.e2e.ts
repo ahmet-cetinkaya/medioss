@@ -5,6 +5,11 @@
 // fails the test.
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { newApi, postJson } from "../support/api-client";
+import {
+  createFreshUser,
+  deleteUser,
+  signInFresh,
+} from "../support/fresh-user";
 import { loginApi, storageStatePath, USERS } from "../support/auth";
 import { localeOptions } from "../support/locale";
 import { expect, test } from "../support/test-fixture";
@@ -40,40 +45,6 @@ async function typeInto(
 const path = (page: Page) => new URL(page.url()).pathname;
 
 /** A new session for this context only, so shared storage states stay valid. */
-async function signInFresh(
-  context: BrowserContext,
-  email: string,
-  password: string,
-): Promise<void> {
-  const api = await loginApi(email, password);
-  await context.addCookies((await api.storageState()).cookies);
-  await api.dispose();
-}
-
-async function createFreshUser(
-  tag: string,
-): Promise<{ email: string; password: string; id: number }> {
-  const email = `t25-${tag}-${Date.now()}@example.test`;
-  const temporary = "t25-e2e-temp-1";
-  const password = "t25-e2e-pass-1";
-  const admin = await newApi(storageStatePath("admin"));
-  const { id } = await postJson<{ id: number }>(admin, "/api/identity/users", {
-    email,
-    password: temporary,
-  });
-  await admin.dispose();
-  const first = await loginApi(email, temporary);
-  await postJson(first, "/api/identity/me/password", { password });
-  await first.dispose();
-  return { email, password, id };
-}
-
-async function deleteUser(id: number): Promise<void> {
-  const admin = await newApi(storageStatePath("admin"));
-  await admin.delete(`/api/identity/users/${id}`);
-  await admin.dispose();
-}
-
 const nav = (page: Page, name: string) =>
   page.getByRole("navigation", { name, exact: true });
 

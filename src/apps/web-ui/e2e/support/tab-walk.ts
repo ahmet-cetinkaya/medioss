@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { tabWalkProblem, type TabStop } from "./tab-cycle";
 import { expect } from "./test-fixture";
 
 const MAX_TAB_STOPS = 400;
@@ -25,8 +26,7 @@ export async function expectEveryControlReachedByTab(
       })
       .map(nameOf);
   }, TABBABLE);
-  const reached = new Set<string>();
-  let leftPage = false;
+  const stops: TabStop[] = [];
   for (let stop = 0; stop < MAX_TAB_STOPS; stop++) {
     await page.keyboard.press("Tab");
     const name = await page.evaluate(() => {
@@ -34,16 +34,8 @@ export async function expectEveryControlReachedByTab(
       if (!active || active === document.body) return null;
       return `${active.tagName}:${active.getAttribute("aria-label") ?? active.textContent?.trim().slice(0, 30) ?? ""}`;
     });
-    if (name === null) {
-      leftPage = true;
-      break;
-    }
-    reached.add(name);
+    stops.push(name);
+    if (name === null || (stops.length > 1 && name === stops[0])) break;
   }
-  const unreachable = expected.filter((name) => !reached.has(name));
-  expect(unreachable, `${label} controls never focused by Tab`).toEqual([]);
-  expect(
-    leftPage || reached.size >= expected.length,
-    `${label} focus order`,
-  ).toBe(true);
+  expect(tabWalkProblem(stops, expected), `${label} Tab walk`).toBeNull();
 }

@@ -6,7 +6,7 @@ use axum::{
 use tower::ServiceExt;
 
 use crate::{
-    config::CspMode,
+    config::{CompressionMode, CspMode, PerfTiming},
     router::router,
     test_support::{test_state, test_state_with_cookie_secure},
 };
@@ -111,7 +111,7 @@ async fn missing_static_file_is_not_found() {
 }
 
 #[tokio::test]
-async fn astro_assets_are_immutable_and_everything_else_revalidates() {
+async fn astro_assets_are_immutable_and_everything_else_is_never_stored() {
     let (state, directory) = test_state().await;
     write_static(&directory, "_astro/app.js", "console.log(1)");
     write_static(&directory, "plain.txt", "x");
@@ -125,8 +125,30 @@ async fn astro_assets_are_immutable_and_everything_else_revalidates() {
         header_value(&hashed, "cache-control"),
         "public, max-age=31536000, immutable"
     );
-    assert_eq!(header_value(&plain, "cache-control"), "no-cache");
-    assert_eq!(header_value(&api, "cache-control"), "no-cache");
+    assert_eq!(header_value(&plain, "cache-control"), "no-store");
+    assert_eq!(header_value(&api, "cache-control"), "no-store");
+}
+
+#[tokio::test]
+async fn pages_and_the_sign_out_response_are_never_stored() {
+    let (state, directory) = test_state().await;
+    write_static(&directory, "index.html", PAGE);
+    let app = router(state);
+
+    let page = get(&app, "/").await;
+    let sign_out = app
+        .clone()
+        .oneshot(
+            Request::post("/api/identity/logout")
+                .header("origin", ORIGIN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(header_value(&page, "cache-control"), "no-store");
+    assert_eq!(header_value(&sign_out, "cache-control"), "no-store");
 }
 
 #[tokio::test]
@@ -179,7 +201,7 @@ async fn spa_fallbacks_serve_the_matching_index_page() {
         );
         assert_eq!(
             header_value(&response, "cache-control"),
-            "no-cache",
+            "no-store",
             "{uri}"
         );
         assert_eq!(body_text(response).await, expected, "{uri}");
@@ -290,4 +312,129 @@ async fn off_mode_sends_no_policy() {
 
     assert!(response.headers().get(POLICY_HEADER).is_none());
     assert!(response.headers().get(REPORT_ONLY_HEADER).is_none());
+}
+
+async fn router_with_perf_timing(timing: PerfTiming) -> (Router, tempfile::TempDir) {
+    let (mut state, directory) = test_state().await;
+    let mut config = (*state.config).clone();
+    config.perf_timing = timing;
+    state.config = std::sync::Arc::new(config);
+    (router(state), directory)
+}
+
+#[tokio::test]
+async fn server_timing_is_absent_by_default() {
+    let (state, _directory) = test_state().await;
+    let response = get(&router(state), "/api/health").await;
+
+    assert!(response.headers().get("server-timing").is_none());
+}
+
+#[tokio::test]
+async fn server_timing_is_sent_on_api_responses_when_switched_on() {
+    let (app, _directory) = router_with_perf_timing(PerfTiming::On).await;
+    let response = get(&app, "/api/health").await;
+
+    assert!(header_value(&response, "server-timing").starts_with("app;dur="));
+}
+
+const TEXT: &str = "<html><body>a body long enough to be worth compressing, repeated repeated repeated repeated repeated repeated</body></html>";
+
+async fn router_with_compression(mode: CompressionMode) -> (Router, tempfile::TempDir) {
+    let (mut state, directory) = test_state().await;
+    write_static(&directory, "index.html", TEXT);
+    write_static(&directory, "_astro/app.js", &"console.log(1);".repeat(50));
+    write_static(&directory, "tone.mp3", &"audio bytes ".repeat(50));
+    let mut config = (*state.config).clone();
+    config.compression = mode;
+    state.config = std::sync::Arc::new(config);
+    (router(state), directory)
+}
+
+async fn get_encoded(app: &Router, uri: &str, encoding: &str) -> Response<Body> {
+    app.clone()
+        .oneshot(
+            Request::get(uri)
+                .header(header::ACCEPT_ENCODING, encoding)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn pages_and_scripts_are_compressed_with_gzip_or_brotli() {
+    let (app, _directory) = router_with_compression(CompressionMode::On).await;
+
+    for uri in ["/", "/_astro/app.js"] {
+        let gzip = get_encoded(&app, uri, "gzip").await;
+        assert_eq!(header_value(&gzip, "content-encoding"), "gzip", "{uri}");
+        let brotli = get_encoded(&app, uri, "br").await;
+        assert_eq!(header_value(&brotli, "content-encoding"), "br", "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn a_client_that_accepts_no_encoding_gets_the_plain_body() {
+    let (app, _directory) = router_with_compression(CompressionMode::On).await;
+    let response = get(&app, "/").await;
+
+    assert!(response.headers().get("content-encoding").is_none());
+    assert_eq!(body_text(response).await, TEXT);
+}
+
+#[tokio::test]
+async fn audio_is_never_compressed() {
+    let (app, _directory) = router_with_compression(CompressionMode::On).await;
+    let response = get_encoded(&app, "/tone.mp3", "gzip, br").await;
+
+    assert!(response.headers().get("content-encoding").is_none());
+}
+
+#[tokio::test]
+async fn a_ranged_media_read_still_returns_the_requested_bytes() {
+    let (app, _directory) = router_with_compression(CompressionMode::On).await;
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get("/tone.mp3")
+                .header(header::ACCEPT_ENCODING, "gzip, br")
+                .header(header::RANGE, "bytes=0-4")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+    assert!(response.headers().get("content-encoding").is_none());
+    assert_eq!(body_text(response).await, "audio");
+}
+
+#[tokio::test]
+async fn a_response_that_is_already_encoded_is_not_compressed_again() {
+    let app = Router::new()
+        .route(
+            "/encoded",
+            axum::routing::get(|| async {
+                (
+                    [(header::CONTENT_ENCODING, "br")],
+                    "already compressed already compressed already compressed",
+                )
+            }),
+        )
+        .layer(super::compression_layer());
+    let response = get_encoded(&app, "/encoded", "gzip, br").await;
+
+    assert_eq!(header_value(&response, "content-encoding"), "br");
+}
+
+#[tokio::test]
+async fn switching_compression_off_sends_identity() {
+    let (app, _directory) = router_with_compression(CompressionMode::Off).await;
+    let response = get_encoded(&app, "/", "gzip, br").await;
+
+    assert!(response.headers().get("content-encoding").is_none());
+    assert_eq!(body_text(response).await, TEXT);
 }

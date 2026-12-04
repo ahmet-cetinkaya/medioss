@@ -9,6 +9,7 @@ pub mod mood_tracker;
 pub mod normalization_adapters;
 pub mod portability;
 pub mod router;
+pub mod server_timing;
 pub mod session;
 pub mod soundscape;
 pub mod state;

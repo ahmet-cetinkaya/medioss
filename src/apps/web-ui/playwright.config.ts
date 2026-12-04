@@ -36,6 +36,12 @@ export default defineConfig({
     { name: "seeded", testDir: "./e2e/seeded", dependencies: ["seed"] },
     // Merge-gating accessibility scan (spec 0011); CI runs it as its own job.
     { name: "a11y", testDir: "./e2e/a11y", dependencies: ["seed"] },
+    // Performance measures (spec 0013). Registered only when `make perf` sets
+    // E2E_PERF=1, so a plain run never does the reference-data top-up. It
+    // also needs MEDIOSS_PERF_TIMING=1 for the server-time measure.
+    ...(process.env.E2E_PERF === "1"
+      ? [{ name: "perf", testDir: "./e2e/perf", dependencies: ["seed"] }]
+      : []),
   ],
   webServer: webServer(),
 });

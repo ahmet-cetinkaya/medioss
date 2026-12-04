@@ -32,6 +32,12 @@ pub enum ConfigError {
     #[error("MEDIOSS_CSP must be `enforced`, `report-only` or `off`, got `{value}`")]
     InvalidCspMode { value: String },
 
+    #[error("MEDIOSS_COMPRESSION must be `on` or `off`, got `{value}`")]
+    InvalidCompressionMode { value: String },
+
+    #[error("MEDIOSS_PERF_TIMING must be `0` or `1`, got `{value}`")]
+    InvalidPerfTiming { value: String },
+
     #[error("PORT must be a number between 0 and 65535, got `{value}`")]
     InvalidPort { value: String },
 
