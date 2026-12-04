@@ -35,6 +35,8 @@ The baseline was taken on `main` plus only the off-by-default `MEDIOSS_PERF_TIMI
 | `api-meditation/daily-suggestion-p95` | 0.56 ms | 0.65 ms | 100 ms | met |
 | `api-meditation/favorites-p95` | 0.75 ms | 0.72 ms | 100 ms | met |
 | `api-meditation/library-p95` | 4.89 ms | 5.26 ms | 100 ms | met |
+| `api-meditation/library-filtered-p95` (length band and tag, spec 0014) | n/a | 1.11 ms | 100 ms | met |
+| `api-meditation/library-tags-p95` (tags offered to members, spec 0014) | n/a | 0.43 ms | 100 ms | met |
 | `api-meditation/recent-programs-p95` | 1.14 ms | 1.15 ms | 100 ms | met |
 | `api-meditation/statistics-p95` | 0.75 ms | 0.72 ms | 200 ms | met |
 | `api-mood-p95` | 1.39 ms | 1.36 ms | 200 ms | met |

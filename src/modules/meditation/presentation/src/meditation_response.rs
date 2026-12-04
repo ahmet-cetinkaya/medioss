@@ -33,6 +33,16 @@ pub struct MeditationResponse {
     /// set on the favorites list and the library, absent elsewhere.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub programs: Option<Vec<ProgramLabel>>,
+    /// The meditation's tags, ordered by name; set on the library, absent elsewhere.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<TagLabel>>,
+}
+
+/// A tag's identity and name, enough to show it on a list card.
+#[derive(Serialize)]
+pub struct TagLabel {
+    pub id: i64,
+    pub name: String,
 }
 
 /// A program's identity and title, enough to name it on a list card.
@@ -67,6 +77,7 @@ pub(crate) fn meditation_response(
         favorite: false,
         program_id: None,
         programs: None,
+        tags: None,
         program_has_cover: false,
         program: None,
     }

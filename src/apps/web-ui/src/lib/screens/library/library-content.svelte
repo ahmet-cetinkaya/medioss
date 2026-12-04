@@ -1,10 +1,8 @@
 <!--
   @component
-  Library content (FR-031–FR-037, PB-16, PB-19). Programs are grouped by
-  category (library-groups.ts) behind filter chips. The header search keeps
-  its query in `?q=` (libraryQuery); while a query is active the groups are
-  hidden and matching meditations show as cards that open the Player, each
-  with a download link outside the card link.
+  Library content (FR-031–FR-037, PB-16, PB-19, spec 0014). Programs are grouped by
+  category behind filter chips. When filters (search, length, tags) are active,
+  matching meditations show as cards.
 -->
 <script lang="ts">
   import OverflowMenu from "$lib/components/ui/menu/overflow-menu.svelte";
@@ -16,11 +14,13 @@
     fetchFavorites,
     fetchLibrary,
     fetchPrograms,
+    fetchOfferedTags,
     meditationDownloadUrl,
     programCoverUrl,
     type Category,
     type Meditation,
     type Program,
+    type TagLabel,
   } from "$lib/api/meditation";
   import { type ServerReason } from "$lib/api/server-reason";
   import { failureMessage, reasonOf } from "$lib/api/failure";
@@ -31,11 +31,13 @@
   import AppIcon from "$lib/components/icons/app-icon.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { contentMessages } from "$lib/components/content/content.messages";
-  import { actionMessages } from "$lib/i18n/common.messages";
   import { formatDuration } from "$lib/i18n/formatting/duration-format";
   import { locale, t } from "$lib/i18n/locale.svelte";
   import { libraryFilter } from "./library-filter.svelte";
   import { libraryQuery } from "$lib/library/library-query.svelte";
+  import LibraryLengthControl from "./library-length-control.svelte";
+  import LibraryTagControl from "./library-tag-control.svelte";
+  import { getActiveFilterParts } from "./library-filter-description";
   import {
     meditationProgressLabel,
     programProgressLabel,
@@ -43,11 +45,7 @@
   import { ROUTES, playerHref } from "$lib/navigation/routes";
   import { session } from "$lib/session/session.svelte";
   import { favoriteProgramNames } from "./favorite-programs";
-  import {
-    filterGroups,
-    groupPrograms,
-    type LibraryFilter,
-  } from "./library-groups";
+  import { filterGroups, groupPrograms } from "./library-groups";
   import { libraryMessages as m } from "./library.messages";
 
   let programs = $state<Program[] | null>(null);
@@ -62,7 +60,20 @@
   let searchFailure = $state<ServerReason | null>(null);
   let searchRequest = 0;
 
+  let offeredTags = $state<TagLabel[]>([]);
+
   const query = $derived(libraryQuery.query);
+  const duration = $derived(libraryQuery.duration);
+  // A tag in the address that is not offered is ignored (spec 0014, FR-016),
+  // so only offered ids count as a filter.
+  const tagIds = $derived(
+    libraryQuery.tagIds.filter((id) =>
+      offeredTags.some((tag) => tag.id === id),
+    ),
+  );
+  const isFiltered = $derived(
+    query !== "" || duration !== null || tagIds.length > 0,
+  );
 
   const groups = $derived(programs ? groupPrograms(programs, categories) : []);
   const visibleGroups = $derived(
@@ -106,12 +117,14 @@
     programs = null;
     groupsFailure = null;
     try {
-      const [loadedPrograms, loadedCategories] = await Promise.all([
+      const [loadedPrograms, loadedCategories, loadedTags] = await Promise.all([
         fetchPrograms(),
         fetchCategories(),
+        fetchOfferedTags().catch(() => [] as TagLabel[]),
       ]);
       categories = loadedCategories;
       programs = loadedPrograms;
+      offeredTags = loadedTags;
     } catch (error) {
       groupsFailure = reasonOf(error);
     }
@@ -127,13 +140,21 @@
     }
   }
 
-  async function search(text: string) {
+  async function search(
+    q: string,
+    dur: typeof duration,
+    tags: readonly number[],
+  ) {
     const id = ++searchRequest;
     results = null;
     searchFailure = null;
-    if (!text) return;
+    if (!q && !dur && tags.length === 0) return;
     try {
-      const found = await fetchLibrary(text);
+      const found = await fetchLibrary({
+        query: q,
+        duration: dur,
+        tagIds: tags,
+      });
       if (id !== searchRequest) return;
       results = found;
       announce(t(m.resultCount, { count: found.length }));
@@ -156,7 +177,7 @@
   });
 
   $effect(() => {
-    void search(query);
+    void search(query, duration, tagIds);
   });
 
   // One horizontally scrolling row per category: cards keep their natural
@@ -188,6 +209,15 @@
 
   const programHref = (id: number) => `${ROUTES.program.path}?id=${id}`;
   const adminHref = `/admin/meditations/`;
+
+  const activeFilterDescription = $derived.by(() => {
+    const parts = getActiveFilterParts(query, duration, tagIds, offeredTags, {
+      under10: t(m.lengthUnder10),
+      to20: t(m.length10to20),
+      over20: t(m.lengthOver20),
+    });
+    return parts.join(", ");
+  });
 </script>
 
 {#snippet meditationCards(list: Meditation[])}
@@ -203,7 +233,8 @@
           title={meditation.name}
           meta={[
             formatDuration(meditation.duration_ms, locale.current, "short"),
-          ].filter((item): item is string => item !== null)}
+            meditation.tags?.map((tag) => tag.name).join(", "),
+          ].filter((item): item is string => Boolean(item))}
           progress={meditation.completed
             ? 1
             : meditation.progress_percent / 100}
@@ -255,14 +286,21 @@
   </ul>
 {/snippet}
 
-{#snippet clearSearch()}
-  <Button variant="secondary" onclick={libraryQuery.clear}>
+{#snippet clearFiltersButton()}
+  <Button variant="secondary" onclick={libraryQuery.clearAll}>
     <AppIcon name="x" size={18} />
-    {t(actionMessages.clearSearch)}
+    {t(m.clearFilters)}
   </Button>
 {/snippet}
 
-{#if query}
+<div class="mb-6 flex flex-col gap-4">
+  <div class="flex flex-wrap items-center gap-4">
+    <LibraryLengthControl />
+  </div>
+  <LibraryTagControl tags={offeredTags} />
+</div>
+
+{#if isFiltered}
   <section
     aria-labelledby="library-results-heading"
     class="flex flex-col gap-6"
@@ -272,22 +310,24 @@
         id="library-results-heading"
         class="text-heading break-words text-ink-strong"
       >
-        {t(m.resultsHeading, { query })}
+        {query ? t(m.resultsHeading, { query }) : t(m.filteredHeading)}
       </h2>
       {#if searchStatus !== "empty"}
-        {@render clearSearch()}
+        {@render clearFiltersButton()}
       {/if}
     </div>
     <RegionState
       status={searchStatus}
       minHeight="16rem"
       errorMessage={failureText(searchFailure, m.searchFailed)}
-      onRetry={() => void search(query)}
-      emptyTitle={t(m.noMatchesTitle, { query })}
-      emptyText={t(m.noMatchesText)}
+      onRetry={() => void search(query, duration, tagIds)}
+      emptyTitle={t(m.noFiltersMatchTitle)}
+      emptyText={activeFilterDescription
+        ? `${t(m.noFiltersMatchText)} (${activeFilterDescription})`
+        : t(m.noFiltersMatchText)}
     >
       {#snippet emptyAction()}
-        {@render clearSearch()}
+        {@render clearFiltersButton()}
       {/snippet}
       {@render meditationCards(results ?? [])}
     </RegionState>

@@ -6,8 +6,9 @@ use chrono::Utc;
 use super::{
     FakeBlobStore, FakeCategoryRepository, FakeConverter, FakeCoverValidator,
     FakeFavoriteRepository, FakeMeditationRepository, FakeMembershipRepository, FakeNoteRepository,
-    FakePlaybackRepository, FakeProgramRepository, FakeSessionRepository, FakeUploadStaging,
-    FakeValidator, FixedClock, RepoState, TEST_MAX_COVER_BYTES, TEST_MAX_UPLOAD_BYTES,
+    FakePlaybackRepository, FakeProgramRepository, FakeSessionRepository, FakeTagRepository,
+    FakeUploadStaging, FakeValidator, FixedClock, RepoState, TEST_MAX_COVER_BYTES,
+    TEST_MAX_UPLOAD_BYTES,
 };
 use crate::commands::create_program::{CreateProgramCommand, CreateProgramCommandHandler};
 use crate::commands::upload_meditation::{UploadMeditationCommand, UploadMeditationCommandHandler};
@@ -23,6 +24,7 @@ pub struct TestDeps {
     pub notes: Arc<FakeNoteRepository>,
     pub playback: Arc<FakePlaybackRepository>,
     pub favorites: Arc<FakeFavoriteRepository>,
+    pub tags: Arc<FakeTagRepository>,
     pub store: Arc<FakeBlobStore>,
     pub staging: Arc<FakeUploadStaging>,
     pub clock: Arc<FixedClock>,
@@ -40,6 +42,7 @@ impl TestDeps {
             notes: Arc::new(FakeNoteRepository(RepoState::new())),
             playback: Arc::new(FakePlaybackRepository(RepoState::new())),
             favorites: Arc::new(FakeFavoriteRepository(RepoState::new())),
+            tags: Arc::new(FakeTagRepository(RepoState::new())),
             store: store.clone(),
             staging: Arc::new(store.staging.clone()),
             clock: Arc::new(FixedClock(Utc::now())),

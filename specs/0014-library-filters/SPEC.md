@@ -1,10 +1,10 @@
 ---
 title: Library filters
 id: 0014-library-filters
-status: draft
+status: shipped
 capability: meditation
 created: 2026-12-04
-plan:
+plan: .agents/work/library-filters/plan.md
 supersedes:
 ---
 
@@ -128,3 +128,9 @@ The Library header gains a length control (_All lengths_ and the three bands) an
 ## Clarifications
 
 - Q: Are tags in the data export (spec 0008)? A: No, tags belong to the instance and not to the member (FR-017). Answered 2026-12-04.
+
+## Deviations
+
+- **Tag same-name fold.** The tag name rule also maps the Turkish dotless `ı` and dotted `İ` to `i` before it folds case and accents, so "ISIK" and "ışık" are one tag (SC-6). The Library search fold does not do this, so the two folds differ on purpose.
+- **Invisible characters and punctuation.** A tag name also refuses invisible format characters (soft hyphen, zero-width and direction marks), so two tags cannot look the same. The tag fold keeps punctuation, unlike the Library search fold.
+- **Address and API shape.** The `tag` query parameter takes comma-separated tag ids, and the page address repeats `tag`. Tags offered to members come from `GET /meditation/library/tags`, not from the library list.

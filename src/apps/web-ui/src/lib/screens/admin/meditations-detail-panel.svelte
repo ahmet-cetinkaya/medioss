@@ -44,6 +44,7 @@
     onRemove,
     onDeleteMeditation,
     onRename,
+    onManageTags,
   }: {
     id: string;
     selected: Program | null;
@@ -67,6 +68,7 @@
     onRemove: (meditation: Meditation) => void;
     onDeleteMeditation: (meditation: Meditation) => void;
     onRename: (meditation: Meditation) => void;
+    onManageTags: (meditation: Meditation) => void;
   } = $props();
 </script>
 
@@ -179,6 +181,17 @@
               <span class="text-sm break-words text-ink-body">
                 {meditation.description || t(m.noMeditationDescription)}
               </span>
+              {#if meditation.tags && meditation.tags.length > 0}
+                <div class="flex flex-wrap gap-1 mt-1">
+                  {#each meditation.tags as tag (tag.id)}
+                    <span
+                      class="rounded bg-surface-solid px-1.5 py-0.5 text-xs text-ink-muted"
+                    >
+                      {tag.name}
+                    </span>
+                  {/each}
+                </div>
+              {/if}
             </div>
             <div class="flex items-center">
               <Button
@@ -211,6 +224,11 @@
                   icon="play"
                   onclick={() =>
                     (window.location.href = playerHref(meditation.id))}
+                />
+                <OverflowItem
+                  label={t(m.manageTags)}
+                  icon="books"
+                  onclick={() => onManageTags(meditation)}
                 />
                 <OverflowItem
                   label={t(m.renameMeditationItem)}
