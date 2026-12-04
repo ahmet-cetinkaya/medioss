@@ -367,6 +367,7 @@ fn meditation_dependencies_with_ports(
             memberships.clone(),
             programs.clone(),
             categories,
+            tags.clone(),
         )),
         get_program_cover: Arc::new(GetProgramCoverQueryHandler::new(
             programs.clone(),

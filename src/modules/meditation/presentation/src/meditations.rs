@@ -11,11 +11,11 @@ use meditation_application::commands::rename_meditation::RenameMeditationCommand
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommand;
 use meditation_application::queries::get_daily_suggestion::GetDailySuggestionQuery;
 use meditation_application::queries::get_meditation_detail::GetMeditationDetailQuery;
-use meditation_application::queries::list_library::ListLibraryQuery;
+use meditation_application::queries::list_library::{DurationBand, ListLibraryQuery};
 
 use crate::meditation_response::{
     caller_favorite_ids, meditation_response, with_playback, MeditationResponse, ProgramLabel,
-    ProgramSummary,
+    ProgramSummary, TagLabel,
 };
 use crate::{ensure_browser_origin, AdminActor, ApiError, CurrentActor, SharedDependencies};
 
@@ -107,9 +107,32 @@ pub async fn rename_meditation(
 #[derive(serde::Deserialize)]
 pub struct LibraryQuery {
     pub q: Option<String>,
+    /// `under10`, `10to20` or `over20`; anything else means no band.
+    pub duration: Option<String>,
+    /// Comma-separated tag ids; entries that are not ids are dropped.
+    pub tag: Option<String>,
 }
 
 const MAX_QUERY_CHARS: usize = 200;
+const MAX_TAG_FILTERS: usize = 10;
+
+fn duration_band(value: Option<&str>) -> Option<DurationBand> {
+    match value? {
+        "under10" => Some(DurationBand::Under10),
+        "10to20" => Some(DurationBand::TenToTwenty),
+        "over20" => Some(DurationBand::Over20),
+        _ => None,
+    }
+}
+
+fn tag_ids(value: Option<&str>) -> Vec<i64> {
+    value
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|part| part.trim().parse().ok())
+        .take(MAX_TAG_FILTERS)
+        .collect()
+}
 
 pub async fn library(
     CurrentActor(actor): CurrentActor,
@@ -124,6 +147,8 @@ pub async fn library(
         .list_library
         .handle(ListLibraryQuery {
             query: q.map(str::to_owned),
+            duration: duration_band(query.duration.as_deref()),
+            tag_ids: tag_ids(query.tag.as_deref()),
         })
         .await
         .map_err(ApiError::Application)?;
@@ -146,6 +171,16 @@ pub async fn library(
                 .map(|program| ProgramLabel {
                     id: program.id,
                     title: program.title.clone(),
+                })
+                .collect(),
+        );
+        response.tags = Some(
+            entry
+                .tags
+                .iter()
+                .map(|tag| TagLabel {
+                    id: tag.id,
+                    name: tag.name.clone(),
                 })
                 .collect(),
         );

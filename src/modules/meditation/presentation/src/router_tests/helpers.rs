@@ -198,6 +198,7 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
             memberships.clone(),
             programs.clone(),
             categories,
+            tags.clone(),
         )),
         get_program_cover: Arc::new(GetProgramCoverQueryHandler::new(
             programs.clone(),

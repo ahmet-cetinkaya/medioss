@@ -10,6 +10,7 @@ pub mod list_favorite_ids;
 pub mod list_favorite_meditations;
 pub mod list_library;
 pub mod list_notes;
+pub mod list_offered_tags;
 pub mod list_program_members;
 pub mod list_programs;
 pub mod list_recent_programs;
