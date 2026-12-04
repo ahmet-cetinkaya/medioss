@@ -38,7 +38,7 @@ tower-sessions = "0.15"
 tower-sessions-sqlx-store = { version = "0.16", features = ["sqlite"] }
 argon2 = { version = "0.5", features = ["std"] }
 clap = { version = "4", features = ["derive"] }
-rand = "0.9"
+rand = "0.10"
 async-trait = "0.1"
 futures-io = "0.3"
 chrono = { version = "0.4", features = ["serde"] }
