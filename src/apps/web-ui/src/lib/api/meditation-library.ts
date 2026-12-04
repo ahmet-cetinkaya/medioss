@@ -1,4 +1,4 @@
-import type { Meditation } from "./meditation-types";
+import type { DurationBand, Meditation, TagLabel } from "./meditation-types";
 import { request } from "./request";
 
 export async function fetchMeditation(id: number): Promise<Meditation> {
@@ -7,13 +7,38 @@ export async function fetchMeditation(id: number): Promise<Meditation> {
   });
 }
 
-export async function fetchLibrary(query?: string): Promise<Meditation[]> {
-  const q = query?.trim();
-  return request<Meditation[]>(
-    `/api/meditation/library${q ? `?q=${encodeURIComponent(q)}` : ""}`,
-    undefined,
-    { action: "library.load" },
-  );
+export interface LibraryFilters {
+  query?: string;
+  duration?: DurationBand | null;
+  tagIds?: readonly number[];
+}
+
+/** The `/library` request address for a set of filters; empty filters add no
+ * parameter, so the plain list keeps its old address. */
+export function libraryUrl(filters: LibraryFilters = {}): string {
+  const params = new URLSearchParams();
+  const q = filters.query?.trim();
+  if (q) params.set("q", q);
+  if (filters.duration) params.set("duration", filters.duration);
+  if (filters.tagIds?.length) params.set("tag", filters.tagIds.join(","));
+  const search = params.toString();
+  return `/api/meditation/library${search ? `?${search}` : ""}`;
+}
+
+export async function fetchLibrary(
+  filters: LibraryFilters | string = {},
+): Promise<Meditation[]> {
+  const resolved = typeof filters === "string" ? { query: filters } : filters;
+  return request<Meditation[]>(libraryUrl(resolved), undefined, {
+    action: "library.load",
+  });
+}
+
+/** The tags the Library offers: only those in use on a listed meditation. */
+export async function fetchOfferedTags(): Promise<TagLabel[]> {
+  return request<TagLabel[]>("/api/meditation/library/tags", undefined, {
+    action: "library.tags",
+  });
 }
 
 export async function fetchDailySuggestion(): Promise<Meditation | null> {

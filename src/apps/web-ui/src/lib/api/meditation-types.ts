@@ -30,7 +30,23 @@ export interface Meditation {
   /** Every program the meditation belongs to; only the favorites list sends it. */
   programs?: ProgramLabel[];
   description: string | null;
+  /** The meditation's tags; only the library list sends it. */
+  tags?: TagLabel[];
 }
+
+/** A tag as a Library card or filter shows it. */
+export interface TagLabel {
+  id: number;
+  name: string;
+}
+
+/** A tag in the admin list, with the meditations that carry it. */
+export interface AdminTag extends TagLabel {
+  meditation_count: number;
+}
+
+/** The three fixed length bands of the Library filter (spec 0014). */
+export type DurationBand = "under10" | "10to20" | "over20";
 
 export interface Category {
   id: number;
