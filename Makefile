@@ -91,7 +91,7 @@ lint:
 # Needs SESSION_SECRET in the environment, like the end-to-end run.
 perf:
 	cargo build --release -p web-api
-	cd src/apps/web-ui && E2E_PORT=$${E2E_PORT:-3123} MEDIOSS_PERF_TIMING=1 bunx playwright test --project=fresh --project=empty --project=seed --project=perf --reporter=list
+	cd src/apps/web-ui && E2E_PERF=1 E2E_PORT=$${E2E_PORT:-3123} MEDIOSS_PERF_TIMING=1 bunx playwright test --project=fresh --project=empty --project=seed --project=perf --reporter=list
 
 test:
 	$(UI_SETUP) && bun test
