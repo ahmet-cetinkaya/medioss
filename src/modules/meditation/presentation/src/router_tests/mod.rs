@@ -11,6 +11,5 @@ mod library;
 mod listening;
 mod reorder;
 mod statistics;
-mod tags;
 
 pub(crate) use helpers::*;

@@ -12,3 +12,7 @@ pub(crate) fn parse_tag_name(raw: &str) -> Result<TagName, ApplicationError> {
         })
     })
 }
+
+#[cfg(test)]
+#[path = "tag_name_input.tests.rs"]
+mod tests;

@@ -152,3 +152,7 @@ pub async fn set_meditation_tags(
         .map_err(ApiError::Application)?;
     Ok(StatusCode::NO_CONTENT)
 }
+
+#[cfg(test)]
+#[path = "tags.tests.rs"]
+mod tests;

@@ -36,3 +36,7 @@ pub(crate) async fn offered_tags(
         .collect();
     Ok(OfferedTags { tags, links })
 }
+
+#[cfg(test)]
+#[path = "offered_tags.tests.rs"]
+mod tests;
