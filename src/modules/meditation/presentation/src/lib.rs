@@ -13,6 +13,7 @@ mod program_activity;
 mod program_cover;
 mod program_members;
 mod programs;
+mod tags;
 
 pub mod extractors;
 pub mod response;

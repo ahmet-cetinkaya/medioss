@@ -1,9 +1,15 @@
-import type { Category, Meditation, Program } from "$lib/api/meditation";
+import type {
+  AdminTag,
+  Category,
+  Meditation,
+  Program,
+} from "$lib/api/meditation";
 
 export type MeditationsData = {
   programs: Program[];
   categories: Category[];
   library: Meditation[];
+  tags: AdminTag[];
 };
 
 /** Category filter: every program, only uncategorized ones, or one category id. */
@@ -71,4 +77,22 @@ export function swapped<T>(list: readonly T[], from: number, to: number): T[] {
   const next = [...list];
   [next[from], next[to]] = [next[to], next[from]];
   return next;
+}
+
+/** Normalizes a tag name: trims leading/trailing whitespace and collapses inner whitespace runs. */
+export function normalizeTagName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
+/** Validates a tag name: 1 to 40 characters, no control characters. */
+export function validateTagName(name: string): boolean {
+  const normalized = normalizeTagName(name);
+  if (normalized.length < 1 || normalized.length > 40) return false;
+  if (/\p{Cc}/u.test(normalized)) return false;
+  return true;
+}
+
+/** Whether more tags can be selected (at most 10). */
+export function canSelectMoreTags(selectedCount: number): boolean {
+  return selectedCount < 10;
 }

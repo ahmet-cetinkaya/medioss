@@ -34,6 +34,7 @@ use crate::program_activity::{continue_program, recent_programs};
 use crate::program_cover::{cover, remove_cover, replace_cover};
 use crate::program_members::{add_member, program_members, remove_member, update_order};
 use crate::programs::{create_program, delete_program, program, programs, update_program};
+use crate::tags::{create_tag, delete_tag, offered_tags, rename_tag, set_meditation_tags, tags};
 
 /// Everything a handler needs, injected by web-api's composition root: one
 /// use-case handler per route (web-api builds the services from the
@@ -46,6 +47,12 @@ pub struct MeditationDependencies {
     pub create_category: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::create_category::CreateCategoryCommand, Output = meditation_application::ports::Category>>,
     pub rename_category: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::rename_category::RenameCategoryCommand, Output = ()>>,
     pub delete_category: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::delete_category::DeleteCategoryCommand, Output = ()>>,
+    pub create_tag: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::create_tag::CreateTagCommand, Output = meditation_application::ports::Tag>>,
+    pub rename_tag: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::rename_tag::RenameTagCommand, Output = ()>>,
+    pub delete_tag: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::delete_tag::DeleteTagCommand, Output = ()>>,
+    pub set_meditation_tags: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::set_meditation_tags::SetMeditationTagsCommand, Output = ()>>,
+    pub list_tags: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_tags::ListTagsQuery, Output = Vec<meditation_application::queries::list_tags::TagWithCount>>>,
+    pub list_offered_tags: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_offered_tags::ListOfferedTagsQuery, Output = Vec<meditation_application::ports::Tag>>>,
     pub set_program_category: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::set_program_category::SetProgramCategoryCommand, Output = ()>>,
     pub list_categories: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_categories::ListCategoriesQuery, Output = Vec<meditation_application::ports::Category>>>,
     pub create_program: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::create_program::CreateProgramCommand, Output = meditation_application::ports::Program>>,
@@ -125,6 +132,7 @@ pub fn meditation_router(
     Router::new()
         .merge(audio_routes(max_upload_bytes))
         .merge(category_routes())
+        .merge(tag_routes())
         .merge(program_routes(max_cover_bytes))
         .merge(program_member_routes())
         .merge(program_cover_routes(max_cover_bytes))
@@ -158,6 +166,17 @@ fn category_routes() -> Router<SharedDependencies> {
             put(rename_category).delete(delete_category),
         )
         .route("/meditation/programs/{id}/category", put(assign_category))
+}
+
+fn tag_routes() -> Router<SharedDependencies> {
+    Router::new()
+        .route("/meditation/tags", get(tags).post(create_tag))
+        .route("/meditation/tags/{id}", put(rename_tag).delete(delete_tag))
+        .route("/meditation/library/tags", get(offered_tags))
+        .route(
+            "/meditation/meditations/{id}/tags",
+            put(set_meditation_tags),
+        )
 }
 
 fn program_routes(max_cover_bytes: usize) -> Router<SharedDependencies> {

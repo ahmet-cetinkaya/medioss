@@ -11,6 +11,7 @@ fn service(deps: &TestDeps) -> DeleteMeditationCommandHandler {
         deps.memberships.clone(),
         deps.notes.clone(),
         deps.favorites.clone(),
+        deps.tags.clone(),
         deps.store.clone(),
     )
 }
@@ -49,6 +50,12 @@ async fn delete_removes_row_bytes_memberships_notes_and_favorites() {
         .add(user_a(), meditation.id(), deps.clock.0)
         .await
         .expect("favorite");
+    deps.tags
+        .0
+        .tag_links
+        .lock()
+        .unwrap()
+        .push((meditation.id(), 1));
 
     service(&deps)
         .handle(DeleteMeditationCommand {
@@ -62,6 +69,7 @@ async fn delete_removes_row_bytes_memberships_notes_and_favorites() {
     assert!(deps.memberships.0.memberships.lock().unwrap().is_empty());
     assert!(deps.notes.0.notes.lock().unwrap().is_empty());
     assert!(deps.favorites.0.favorites.lock().unwrap().is_empty());
+    assert!(deps.tags.0.tag_links.lock().unwrap().is_empty());
 }
 
 #[tokio::test]

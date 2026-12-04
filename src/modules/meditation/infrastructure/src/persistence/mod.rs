@@ -11,6 +11,7 @@ pub mod note_repository;
 pub mod playback_repository;
 pub mod program_repository;
 pub mod session_repository;
+pub mod tag_repository;
 
 pub use category_repository::SeaOrmCategoryRepository;
 pub use clock::SystemClock;
@@ -21,6 +22,7 @@ pub use note_repository::SeaOrmNoteRepository;
 pub use playback_repository::SeaOrmPlaybackRepository;
 pub use program_repository::SeaOrmProgramRepository;
 pub use session_repository::SeaOrmSessionRepository;
+pub use tag_repository::SeaOrmTagRepository;
 
 #[cfg(test)]
 #[path = "persistence.tests.rs"]

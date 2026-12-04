@@ -10,10 +10,12 @@ use meditation_application::commands::add_member::AddMemberCommandHandler;
 use meditation_application::commands::create_category::CreateCategoryCommandHandler;
 use meditation_application::commands::create_note::CreateNoteCommandHandler;
 use meditation_application::commands::create_program::CreateProgramCommandHandler;
+use meditation_application::commands::create_tag::CreateTagCommandHandler;
 use meditation_application::commands::delete_category::DeleteCategoryCommandHandler;
 use meditation_application::commands::delete_meditation::DeleteMeditationCommandHandler;
 use meditation_application::commands::delete_note::DeleteNoteCommandHandler;
 use meditation_application::commands::delete_program::DeleteProgramCommandHandler;
+use meditation_application::commands::delete_tag::DeleteTagCommandHandler;
 use meditation_application::commands::favorite_meditation::FavoriteMeditationCommandHandler;
 use meditation_application::commands::record_completion::RecordCompletionCommandHandler;
 use meditation_application::commands::record_position::RecordPositionCommandHandler;
@@ -21,8 +23,10 @@ use meditation_application::commands::remove_member::RemoveMemberCommandHandler;
 use meditation_application::commands::remove_program_cover::RemoveProgramCoverCommandHandler;
 use meditation_application::commands::rename_category::RenameCategoryCommandHandler;
 use meditation_application::commands::rename_meditation::RenameMeditationCommandHandler;
+use meditation_application::commands::rename_tag::RenameTagCommandHandler;
 use meditation_application::commands::replace_program_cover::ReplaceProgramCoverCommandHandler;
 use meditation_application::commands::set_completed::SetCompletedCommandHandler;
+use meditation_application::commands::set_meditation_tags::SetMeditationTagsCommandHandler;
 use meditation_application::commands::set_program_category::SetProgramCategoryCommandHandler;
 use meditation_application::commands::unfavorite_meditation::UnfavoriteMeditationCommandHandler;
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommandHandler;
@@ -31,7 +35,7 @@ use meditation_application::commands::update_program::UpdateProgramCommandHandle
 use meditation_application::commands::update_program_order::UpdateProgramOrderCommandHandler;
 use meditation_application::commands::upload_meditation::UploadMeditationCommandHandler;
 use meditation_application::ports::{
-    FavoriteRepository, NoteRepository, PlaybackStateRepository, SessionRepository,
+    FavoriteRepository, NoteRepository, PlaybackStateRepository, SessionRepository, TagRepository,
 };
 use meditation_application::queries::get_continue_program::GetContinueProgramQueryHandler;
 use meditation_application::queries::get_daily_suggestion::GetDailySuggestionQueryHandler;
@@ -45,16 +49,19 @@ use meditation_application::queries::list_favorite_ids::ListFavoriteIdsQueryHand
 use meditation_application::queries::list_favorite_meditations::ListFavoriteMeditationsQueryHandler;
 use meditation_application::queries::list_library::ListLibraryQueryHandler;
 use meditation_application::queries::list_notes::ListNotesQueryHandler;
+use meditation_application::queries::list_offered_tags::ListOfferedTagsQueryHandler;
 use meditation_application::queries::list_program_members::ListProgramMembersQueryHandler;
 use meditation_application::queries::list_programs::ListProgramsQueryHandler;
 use meditation_application::queries::list_recent_programs::ListRecentProgramsQueryHandler;
+use meditation_application::queries::list_tags::ListTagsQueryHandler;
 use meditation_infrastructure::media::{
     FfmpegAudioValidator, FfmpegOpusConverter, TempFileStaging,
 };
 use meditation_infrastructure::persistence::{
     SeaOrmCategoryRepository, SeaOrmFavoriteRepository, SeaOrmMeditationRepository,
     SeaOrmMembershipRepository, SeaOrmNoteRepository, SeaOrmPlaybackRepository,
-    SeaOrmProgramRepository, SeaOrmSessionRepository, SystemClock as MeditationClock,
+    SeaOrmProgramRepository, SeaOrmSessionRepository, SeaOrmTagRepository,
+    SystemClock as MeditationClock,
 };
 use meditation_presentation::{MeditationDependencies, SharedDependencies as MeditationShared};
 use sea_orm::DatabaseConnection;
@@ -220,9 +227,10 @@ pub fn meditation_dependencies(
         Arc::new(SeaOrmMeditationRepository::new(connection.clone())),
         Arc::new(SeaOrmProgramRepository::new(connection.clone())),
         Arc::new(SeaOrmCategoryRepository::new(connection.clone())),
-        Arc::new(SeaOrmMembershipRepository::new(connection)),
+        Arc::new(SeaOrmMembershipRepository::new(connection.clone())),
         Arc::clone(&notes),
         Arc::clone(&favorites),
+        Arc::new(SeaOrmTagRepository::new(connection.clone())),
         Arc::clone(&playback),
         Arc::clone(&sessions),
         Arc::new(FfmpegAudioValidator),
@@ -261,6 +269,7 @@ fn meditation_dependencies_with_ports(
     memberships: Arc<dyn meditation_application::ports::MembershipRepository>,
     notes: Arc<dyn NoteRepository>,
     favorites: Arc<dyn FavoriteRepository>,
+    tags: Arc<dyn TagRepository>,
     playback: Arc<dyn PlaybackStateRepository>,
     sessions: Arc<dyn SessionRepository>,
     validator: Arc<dyn meditation_application::ports::AudioValidator>,
@@ -335,11 +344,24 @@ fn meditation_dependencies_with_ports(
             clock.clone(),
             max_upload_bytes,
         )),
+        create_tag: Arc::new(CreateTagCommandHandler::new(tags.clone())),
+        rename_tag: Arc::new(RenameTagCommandHandler::new(tags.clone())),
+        delete_tag: Arc::new(DeleteTagCommandHandler::new(tags.clone())),
+        set_meditation_tags: Arc::new(SetMeditationTagsCommandHandler::new(
+            meditations.clone(),
+            tags.clone(),
+        )),
+        list_tags: Arc::new(ListTagsQueryHandler::new(tags.clone())),
+        list_offered_tags: Arc::new(ListOfferedTagsQueryHandler::new(
+            meditations.clone(),
+            tags.clone(),
+        )),
         delete_meditation: Arc::new(DeleteMeditationCommandHandler::new(
             meditations.clone(),
             memberships.clone(),
             notes.clone(),
             favorites.clone(),
+            tags.clone(),
             store.clone(),
         )),
         rename_meditation: Arc::new(RenameMeditationCommandHandler::new(meditations.clone())),
@@ -363,6 +385,7 @@ fn meditation_dependencies_with_ports(
             memberships.clone(),
             programs.clone(),
             categories,
+            tags.clone(),
         )),
         get_program_cover: Arc::new(GetProgramCoverQueryHandler::new(
             programs.clone(),

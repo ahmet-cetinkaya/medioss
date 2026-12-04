@@ -4,6 +4,8 @@ use crate::queries::list_library::ListLibraryQuery;
 fn query(text: Option<&str>) -> ListLibraryQuery {
     ListLibraryQuery {
         query: text.map(str::to_owned),
+        duration: None,
+        tag_ids: Vec::new(),
     }
 }
 

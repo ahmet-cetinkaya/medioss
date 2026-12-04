@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use chrono::{DateTime, Utc};
 use kernel::UserId;
 
-use crate::ports::{Category, MeditationSession, Membership, Note, PlaybackState, Program};
+use crate::ports::{Category, MeditationSession, Membership, Note, PlaybackState, Program, Tag};
 
 /// (user, meditation, touched-at) rows tracking playback touch order.
 type PlaybackTouches = Vec<(i64, i64, DateTime<Utc>)>;
@@ -23,6 +23,9 @@ pub struct RepoState {
     pub notes: Arc<Mutex<Vec<Note>>>,
     pub playback: Arc<Mutex<std::collections::HashMap<(i64, i64), PlaybackState>>>,
     pub favorites: Arc<Mutex<Vec<FavoriteRow>>>,
+    pub tags: Arc<Mutex<Vec<Tag>>>,
+    /// (meditation, tag) links.
+    pub tag_links: Arc<Mutex<Vec<(i64, i64)>>>,
     /// Touch order for playback rows, oldest first; mirrors the real
     /// repository's `updated_at` ordering for `list_touched`.
     pub playback_touches: Arc<Mutex<PlaybackTouches>>,

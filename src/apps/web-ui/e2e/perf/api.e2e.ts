@@ -13,8 +13,19 @@ const LIST_TARGET_MS = 100;
 const STATISTICS_TARGET_MS = 200;
 const RANGE = "range=all&tz_offset_minutes=0";
 
-const ENDPOINTS: { url: string; targetMs: number }[] = [
+const ENDPOINTS: { url: string; targetMs: number; label?: string }[] = [
   { url: "/api/meditation/library", targetMs: LIST_TARGET_MS },
+  // Spec 0014 SC-9: a filtered Library and the offered tags stay on target.
+  {
+    url: "/api/meditation/library?duration=10to20&tag=1",
+    targetMs: LIST_TARGET_MS,
+    label: "meditation/library-filtered",
+  },
+  {
+    url: "/api/meditation/library/tags",
+    targetMs: LIST_TARGET_MS,
+    label: "meditation/library-tags",
+  },
   { url: "/api/meditation/recent-programs", targetMs: LIST_TARGET_MS },
   { url: "/api/meditation/continue", targetMs: LIST_TARGET_MS },
   { url: "/api/meditation/daily-suggestion", targetMs: LIST_TARGET_MS },
@@ -34,8 +45,8 @@ const ENDPOINTS: { url: string; targetMs: number }[] = [
 
 const SERVER_TIME = /app;dur=([\d.]+)/;
 
-for (const { url, targetMs } of ENDPOINTS) {
-  test(`server time of ${url.split("?")[0]} (SC-4)`, async () => {
+for (const { url, targetMs, label } of ENDPOINTS) {
+  test(`server time of ${label ?? url.split("?")[0]} (SC-4)`, async () => {
     const api = await newApi(storageStatePath("member"));
     const server: number[] = [];
     const client: number[] = [];
@@ -51,7 +62,7 @@ for (const { url, targetMs } of ENDPOINTS) {
       ).toBeTruthy();
       server.push(Number(SERVER_TIME.exec(header)?.[1]));
     }
-    const name = url.split("?")[0].replace("/api/", "api-");
+    const name = `api-${label ?? url.split("?")[0].replace("/api/", "")}`;
     recordMeasure(`${name}-p95`, percentile(server, P95), "ms", targetMs);
     recordMeasure(
       `${name}-client-p95`,

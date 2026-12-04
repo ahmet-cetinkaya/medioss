@@ -7,6 +7,7 @@ export * from "./meditation-types";
 export * from "./meditation-library";
 export * from "./meditation-programs";
 export * from "./meditation-categories";
+export * from "./meditation-tags";
 export * from "./meditation-notes";
 export * from "./meditation-favorites";
 export * from "./meditation-playback";
