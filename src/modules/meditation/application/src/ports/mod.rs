@@ -15,6 +15,7 @@ mod program_repository;
 mod query_handler;
 mod session_repository;
 mod staged_upload;
+mod tag_repository;
 
 pub use audio_validator::{AudioFormat, AudioValidator, SniffError};
 pub use blob_store::{BlobStore, StoredBlob};
@@ -32,3 +33,4 @@ pub use program_repository::{Program, ProgramRepository};
 pub use query_handler::QueryHandler;
 pub use session_repository::{MeditationSession, SessionRepository};
 pub use staged_upload::{StagedMedia, StagedSink, StagingError, UploadStaging};
+pub use tag_repository::{Tag, TagRepository, TagWriteError};
