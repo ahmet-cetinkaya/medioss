@@ -64,8 +64,16 @@
 
   const query = $derived(libraryQuery.query);
   const duration = $derived(libraryQuery.duration);
-  const tagIds = $derived(libraryQuery.tagIds);
-  const isFiltered = $derived(libraryQuery.filtered);
+  // A tag in the address that is not offered is ignored (spec 0014, FR-016),
+  // so only offered ids count as a filter.
+  const tagIds = $derived(
+    libraryQuery.tagIds.filter((id) =>
+      offeredTags.some((tag) => tag.id === id),
+    ),
+  );
+  const isFiltered = $derived(
+    query !== "" || duration !== null || tagIds.length > 0,
+  );
 
   const groups = $derived(programs ? groupPrograms(programs, categories) : []);
   const visibleGroups = $derived(
