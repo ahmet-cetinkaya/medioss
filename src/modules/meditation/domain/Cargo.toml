@@ -5,3 +5,4 @@ license.workspace = true
 [dependencies]
 chrono.workspace = true
 thiserror.workspace = true
+unicode-normalization = "0.1"
