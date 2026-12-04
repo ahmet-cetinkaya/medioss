@@ -127,6 +127,4 @@ The Library header gains a length control (_All lengths_ and the three bands) an
 
 ## Clarifications
 
-_None yet._
-
-Review round 1: one same-name rule defined in Terminology (FR-006, FR-007, SC-6); added FR-014 to FR-017 and SC-7, SC-8; FR-013 now names the real cascades.
+- Q: Are tags in the data export (spec 0008)? A: No, tags belong to the instance and not to the member (FR-017). Answered 2026-12-04.
