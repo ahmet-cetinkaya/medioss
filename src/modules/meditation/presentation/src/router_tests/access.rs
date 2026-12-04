@@ -24,6 +24,10 @@ async fn every_route_requires_an_actor() {
         ("GET", "/meditation/programs"),
         ("GET", "/meditation/categories"),
         ("PUT", "/meditation/categories/1"),
+        ("GET", "/meditation/tags"),
+        ("POST", "/meditation/tags"),
+        ("GET", "/meditation/library/tags"),
+        ("PUT", "/meditation/meditations/1/tags"),
     ] {
         let (status, _, _) = call(&app, None, method, path, vec![], Body::empty()).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {path}");
@@ -46,6 +50,11 @@ async fn content_management_is_admin_only() {
         ("POST", "/meditation/categories"),
         ("PUT", "/meditation/categories/1"),
         ("DELETE", "/meditation/categories/1"),
+        ("GET", "/meditation/tags"),
+        ("POST", "/meditation/tags"),
+        ("PUT", "/meditation/tags/1"),
+        ("DELETE", "/meditation/tags/1"),
+        ("PUT", "/meditation/meditations/1/tags"),
     ] {
         let (status, _, _) = call(
             &app,

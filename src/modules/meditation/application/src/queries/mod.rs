@@ -14,3 +14,4 @@ pub mod list_offered_tags;
 pub mod list_program_members;
 pub mod list_programs;
 pub mod list_recent_programs;
+pub mod list_tags;

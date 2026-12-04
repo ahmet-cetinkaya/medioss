@@ -10,10 +10,12 @@ use meditation_application::commands::add_member::AddMemberCommandHandler;
 use meditation_application::commands::create_category::CreateCategoryCommandHandler;
 use meditation_application::commands::create_note::CreateNoteCommandHandler;
 use meditation_application::commands::create_program::CreateProgramCommandHandler;
+use meditation_application::commands::create_tag::CreateTagCommandHandler;
 use meditation_application::commands::delete_category::DeleteCategoryCommandHandler;
 use meditation_application::commands::delete_meditation::DeleteMeditationCommandHandler;
 use meditation_application::commands::delete_note::DeleteNoteCommandHandler;
 use meditation_application::commands::delete_program::DeleteProgramCommandHandler;
+use meditation_application::commands::delete_tag::DeleteTagCommandHandler;
 use meditation_application::commands::favorite_meditation::FavoriteMeditationCommandHandler;
 use meditation_application::commands::record_completion::RecordCompletionCommandHandler;
 use meditation_application::commands::record_position::RecordPositionCommandHandler;
@@ -21,8 +23,10 @@ use meditation_application::commands::remove_member::RemoveMemberCommandHandler;
 use meditation_application::commands::remove_program_cover::RemoveProgramCoverCommandHandler;
 use meditation_application::commands::rename_category::RenameCategoryCommandHandler;
 use meditation_application::commands::rename_meditation::RenameMeditationCommandHandler;
+use meditation_application::commands::rename_tag::RenameTagCommandHandler;
 use meditation_application::commands::replace_program_cover::ReplaceProgramCoverCommandHandler;
 use meditation_application::commands::set_completed::SetCompletedCommandHandler;
+use meditation_application::commands::set_meditation_tags::SetMeditationTagsCommandHandler;
 use meditation_application::commands::set_program_category::SetProgramCategoryCommandHandler;
 use meditation_application::commands::unfavorite_meditation::UnfavoriteMeditationCommandHandler;
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommandHandler;
@@ -45,9 +49,11 @@ use meditation_application::queries::list_favorite_ids::ListFavoriteIdsQueryHand
 use meditation_application::queries::list_favorite_meditations::ListFavoriteMeditationsQueryHandler;
 use meditation_application::queries::list_library::ListLibraryQueryHandler;
 use meditation_application::queries::list_notes::ListNotesQueryHandler;
+use meditation_application::queries::list_offered_tags::ListOfferedTagsQueryHandler;
 use meditation_application::queries::list_program_members::ListProgramMembersQueryHandler;
 use meditation_application::queries::list_programs::ListProgramsQueryHandler;
 use meditation_application::queries::list_recent_programs::ListRecentProgramsQueryHandler;
+use meditation_application::queries::list_tags::ListTagsQueryHandler;
 use meditation_infrastructure::media::{
     FfmpegAudioValidator, FfmpegOpusConverter, TempFileStaging,
 };
@@ -337,6 +343,18 @@ fn meditation_dependencies_with_ports(
             staging.clone(),
             clock.clone(),
             max_upload_bytes,
+        )),
+        create_tag: Arc::new(CreateTagCommandHandler::new(tags.clone())),
+        rename_tag: Arc::new(RenameTagCommandHandler::new(tags.clone())),
+        delete_tag: Arc::new(DeleteTagCommandHandler::new(tags.clone())),
+        set_meditation_tags: Arc::new(SetMeditationTagsCommandHandler::new(
+            meditations.clone(),
+            tags.clone(),
+        )),
+        list_tags: Arc::new(ListTagsQueryHandler::new(tags.clone())),
+        list_offered_tags: Arc::new(ListOfferedTagsQueryHandler::new(
+            meditations.clone(),
+            tags.clone(),
         )),
         delete_meditation: Arc::new(DeleteMeditationCommandHandler::new(
             meditations.clone(),
