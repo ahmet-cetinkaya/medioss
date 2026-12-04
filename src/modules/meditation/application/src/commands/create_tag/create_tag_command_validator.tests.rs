@@ -25,6 +25,6 @@ fn names_the_reason_for_each_refusal() {
     );
     assert_eq!(
         validator.validate(&command("a\u{0007}")).unwrap_err(),
-        ApplicationError::InvalidInput("tag name must not contain control characters")
+        ApplicationError::InvalidInput("tag name must not contain control or invisible characters")
     );
 }

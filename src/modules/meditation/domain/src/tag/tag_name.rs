@@ -5,15 +5,30 @@ use super::TagNameError;
 pub const MAX_TAG_NAME_LENGTH: usize = 40;
 pub const MAX_TAGS_PER_MEDITATION: usize = 10;
 
+/// Invisible format characters that would let two tags look identical: soft
+/// hyphen, zero-width and direction marks, bidi controls, word joiners, BOM.
+fn is_unwanted_character(character: char) -> bool {
+    character.is_control()
+        || matches!(
+            character,
+            '\u{00AD}'
+                | '\u{200B}'..='\u{200F}'
+                | '\u{202A}'..='\u{202E}'
+                | '\u{2060}'..='\u{2064}'
+                | '\u{2066}'..='\u{2069}'
+                | '\u{FEFF}'
+        )
+}
+
 /// A valid tag name: whitespace trimmed and collapsed, 1 to 40 characters,
-/// no control characters. Two names are the same tag when their folded forms
+/// no control or invisible characters. Two names are the same tag when their folded forms
 /// are equal (spec 0014, same-name rule).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TagName(String);
 
 impl TagName {
     pub fn parse(raw: &str) -> Result<Self, TagNameError> {
-        if raw.chars().any(char::is_control) {
+        if raw.chars().any(is_unwanted_character) {
             return Err(TagNameError::ControlCharacter);
         }
         let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");

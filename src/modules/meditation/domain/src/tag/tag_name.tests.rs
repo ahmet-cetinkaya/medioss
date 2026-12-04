@@ -53,3 +53,15 @@ fn turkish_dotted_and_dotless_i_are_the_same_as_i() {
 fn different_words_stay_different() {
     assert_ne!(folded("Sleep"), folded("Focus"));
 }
+
+#[test]
+fn invisible_characters_are_refused() {
+    for raw in [
+        "Sle\u{200B}ep",
+        "Sle\u{00AD}ep",
+        "\u{202E}Sleep",
+        "\u{FEFF}Sleep",
+    ] {
+        assert_eq!(TagName::parse(raw), Err(TagNameError::ControlCharacter));
+    }
+}

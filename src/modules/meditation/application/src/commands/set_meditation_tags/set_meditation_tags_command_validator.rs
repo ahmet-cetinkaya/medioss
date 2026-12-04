@@ -17,11 +17,11 @@ impl SetMeditationTagsCommandValidator {
             if !unique.contains(id) {
                 unique.push(*id);
             }
-        }
-        if unique.len() > MAX_TAGS_PER_MEDITATION {
-            return Err(ApplicationError::InvalidInput(
-                "a meditation can have at most 10 tags",
-            ));
+            if unique.len() > MAX_TAGS_PER_MEDITATION {
+                return Err(ApplicationError::InvalidInput(
+                    "a meditation can have at most 10 tags",
+                ));
+            }
         }
         Ok(unique)
     }

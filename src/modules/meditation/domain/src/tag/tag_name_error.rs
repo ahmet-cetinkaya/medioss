@@ -5,6 +5,6 @@ pub enum TagNameError {
     Empty,
     #[error("tag name is too long")]
     TooLong,
-    #[error("tag name must not contain control characters")]
+    #[error("tag name must not contain control or invisible characters")]
     ControlCharacter,
 }

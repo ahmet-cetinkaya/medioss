@@ -8,7 +8,9 @@ pub(crate) fn parse_tag_name(raw: &str) -> Result<TagName, ApplicationError> {
         ApplicationError::InvalidInput(match error {
             TagNameError::Empty => "tag name must not be empty",
             TagNameError::TooLong => "tag name must be at most 40 characters",
-            TagNameError::ControlCharacter => "tag name must not contain control characters",
+            TagNameError::ControlCharacter => {
+                "tag name must not contain control or invisible characters"
+            }
         })
     })
 }
