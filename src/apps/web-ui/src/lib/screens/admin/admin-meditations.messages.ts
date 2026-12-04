@@ -318,4 +318,55 @@ export const meditationAdminMessages = defineMessages({
     en: "Upload audio or add an existing meditation.",
     tr: "Ses yükleyin veya mevcut bir meditasyonu ekleyin.",
   },
+  tagsPanelHeading: { en: "Tags", tr: "Etiketler" },
+  addTag: { en: "Add tag", tr: "Etiket ekle" },
+  addTagTitle: { en: "Add tag", tr: "Etiket ekle" },
+  tagName: { en: "Tag name", tr: "Etiket adı" },
+  tagCreated: {
+    en: "Tag “{name}” was added.",
+    tr: "“{name}” etiketi eklendi.",
+  },
+  renameTagItem: { en: "Rename", tr: "Yeniden adlandır" },
+  renameTagTitle: { en: "Rename tag", tr: "Etiketi yeniden adlandır" },
+  tagRenamed: {
+    en: "Tag “{name}” was saved.",
+    tr: "“{name}” etiketi kaydedildi.",
+  },
+  deleteTagItem: { en: "Delete", tr: "Sil" },
+  deleteTagDialogTitle: {
+    en: "Delete this tag?",
+    tr: "Bu etiket silinsin mi?",
+  },
+  deleteTagDialogText: {
+    en: "Meditations stay and only lose this tag. This cannot be undone.",
+    tr: "Meditasyonlar kalır ve yalnızca bu etiketi kaybeder. Bu işlem geri alınamaz.",
+  },
+  tagDeleted: {
+    en: "Tag “{name}” was deleted.",
+    tr: "“{name}” etiketi silindi.",
+  },
+  noTags: { en: "No tags yet", tr: "Henüz etiket yok" },
+  tagActions: {
+    en: "More actions for {name}",
+    tr: "{name} için diğer eylemler",
+  },
+  tagUsage: {
+    en: "Used on {count} meditations",
+    tr: "{count} meditasyonda kullanılıyor",
+  },
+  manageTags: { en: "Manage tags", tr: "Etiketleri yönet" },
+  tagPickerTitle: { en: "Set tags", tr: "Etiketleri seç" },
+  tagsLimitReached: {
+    en: "At most 10 tags can be chosen.",
+    tr: "En fazla 10 etiket seçilebilir.",
+  },
+  tagsUpdated: {
+    en: "Tags of “{name}” were saved.",
+    tr: "“{name}” etiketleri kaydedildi.",
+  },
+  noTagsAvailable: {
+    en: "No tags created yet.",
+    tr: "Henüz etiket oluşturulmadı.",
+  },
+  currentTags: { en: "Current tags", tr: "Mevcut etiketler" },
 });

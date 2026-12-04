@@ -15,9 +15,11 @@
     fetchLibrary,
     fetchProgramMembers,
     fetchPrograms,
+    fetchAdminTags,
     reorderProgramMeditations,
     type Meditation,
     type Program,
+    type AdminTag,
   } from "$lib/api/meditation";
   import { type ServerReason } from "$lib/api/server-reason";
   import {
@@ -38,8 +40,11 @@
   } from "./admin.messages";
   import AddMeditationDialogs from "./add-meditation-dialogs.svelte";
   import CategoryDialogs from "./category-dialogs.svelte";
+  import TagDialogs from "./tag-dialogs.svelte";
+  import TagPickerDialog from "./tag-picker-dialog.svelte";
   import MemberDialogs from "./member-dialogs.svelte";
   import CategoriesPanel from "./meditations-categories-panel.svelte";
+  import TagsPanel from "./meditations-tags-panel.svelte";
   import DetailPanel from "./meditations-detail-panel.svelte";
   import {
     matchesFilter,
@@ -77,13 +82,14 @@
       loadFailure = null;
     }
     try {
-      const [programs, categories, library] = await Promise.all([
+      const [programs, categories, library, tags] = await Promise.all([
         fetchPrograms(),
         fetchCategories(),
         fetchLibrary(),
+        fetchAdminTags(),
       ]);
       if (current !== request) return;
-      data = { programs, categories, library };
+      data = { programs, categories, library, tags };
       loadFailure = null;
     } catch (error) {
       if (current === request) loadFailure = reasonOf(error);
@@ -240,10 +246,14 @@
   }
 
   let categoryDialogs = $state<ReturnType<typeof CategoryDialogs>>();
+  let tagDialogs = $state<ReturnType<typeof TagDialogs>>();
+  let tagPickerDialog = $state<ReturnType<typeof TagPickerDialog>>();
   let programDialogs = $state<ReturnType<typeof ProgramDialogs>>();
   let addMeditationDialogs = $state<ReturnType<typeof AddMeditationDialogs>>();
   let uploadDialog = $state<ReturnType<typeof UploadDialog>>();
   let memberDialogs = $state<ReturnType<typeof MemberDialogs>>();
+
+  let tagHeading = $state<HTMLElement | null>(null);
 
   let coverVersions = $state<Record<number, number>>({});
   const coverVersion = (programId: number) => coverVersions[programId] ?? 0;
@@ -291,6 +301,16 @@
           onRename={(category) => categoryDialogs?.askRename(category)}
           onDelete={(category) => categoryDialogs?.askDelete(category)}
         />
+        <div class="mt-6">
+          <TagsPanel
+            {id}
+            tags={data.tags}
+            bind:headingElement={tagHeading}
+            onAdd={() => tagDialogs?.askAdd()}
+            onRename={(tag) => tagDialogs?.askRename(tag)}
+            onDelete={(tag) => tagDialogs?.askDelete(tag)}
+          />
+        </div>
       </div>
 
       {#if !selected && unassigned.length}
@@ -304,6 +324,7 @@
               memberDialogs?.askEditDescription(meditation)}
             onRename={(meditation) => memberDialogs?.askRename(meditation)}
             onDelete={(meditation) => memberDialogs?.askDelete(meditation)}
+            onManageTags={(meditation) => tagPickerDialog?.ask(meditation)}
           />
         </div>
       {/if}
@@ -336,6 +357,7 @@
           onRename={(meditation) => memberDialogs?.askRename(meditation)}
           onDeleteMeditation={(meditation) =>
             memberDialogs?.askDelete(meditation)}
+          onManageTags={(meditation) => tagPickerDialog?.ask(meditation)}
         />
       </div>
     </div>
@@ -349,6 +371,15 @@
   onDeleting={(category) => {
     if (filter === category.id) filter = "all";
   }}
+/>
+
+<TagDialogs bind:this={tagDialogs} {id} onChanged={() => refresh()} />
+
+<TagPickerDialog
+  bind:this={tagPickerDialog}
+  {id}
+  allTags={data?.tags ?? []}
+  onChanged={() => refresh(selectedId ?? undefined)}
 />
 
 <ProgramDialogs
