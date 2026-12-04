@@ -100,7 +100,7 @@ pub(crate) async fn run_reset_password(email: &str) {
 const TEMP_PASSWORD_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
 fn generate_temporary_password() -> String {
-    use rand::Rng;
+    use rand::RngExt;
     let mut rng = rand::rng();
     (0..20)
         .map(|_| {
