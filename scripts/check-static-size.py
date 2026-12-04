@@ -32,8 +32,11 @@ def home_assets(dist: Path) -> dict[str, int]:
     sizes: dict[str, int] = {}
     while pending:
         name = pending.pop()
-        if name in sizes or not (astro / name).exists():
+        if name in sizes:
             continue
+        if not (astro / name).exists():
+            # A silent skip would let the gate pass without measuring the file.
+            sys.exit(f"check-static-size: {name} is referenced but missing from {astro}")
         sizes[name] = gzip_size(astro / name)
         if name.endswith(".js"):
             pending += IMPORT.findall((astro / name).read_text())

@@ -71,3 +71,9 @@ Before the change, only the Home transfer size and the largest script missed the
 ## Size gate in CI
 
 `scripts/check-static-size.py` runs in the `web-ui` job after the build. It adds up the gzip size of the scripts and styles the Home page loads and fails when the total is over 350 KB or the largest script is over 150 KB (fonts are left out; `make perf` measures the real transfer). Run it by hand with `python3 scripts/check-static-size.py src/apps/web-ui/dist`.
+
+## Notes on the guards
+
+- The router tests in `src/apps/web-api/src/router.tests.rs` are the real guard for `Cache-Control: no-store` on pages. The sign-out Back e2e flow also passes when pages are cacheable, so it is not a guard for that header.
+- API JSON responses are compressed as well, which goes beyond the static files FR-001 names. This is acceptable because the session cookie is `SameSite=Strict`, so a cross-site page cannot make a signed-in browser request the response and measure its compressed size.
+- `scripts/check-static-size.py` fails when a file the Home page references is missing from the build, so the gate cannot pass without measuring it.
