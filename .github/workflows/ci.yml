@@ -27,7 +27,7 @@ jobs:
       MEDIOSS_ORIGIN: http://localhost
       SESSION_COOKIE_SECURE: "false"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Activate pinned toolchain
         run: rustup show active-toolchain
@@ -75,7 +75,7 @@ jobs:
   web-ui:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -102,7 +102,7 @@ jobs:
     env:
       SESSION_SECRET: ci-e2e-not-a-real-secret
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Activate pinned toolchain
         run: rustup show active-toolchain
@@ -130,7 +130,7 @@ jobs:
 
       - name: Upload scan evidence
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: a11y-results
           path: .agents/qa/test-results-3000
@@ -145,7 +145,7 @@ jobs:
       MEDIOSS_ORIGIN: http://localhost:3000
       SESSION_COOKIE_SECURE: "false"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Start stack
         run: docker compose -f docker-compose.dev.yml up -d --build
