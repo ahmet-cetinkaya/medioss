@@ -31,7 +31,7 @@ use meditation_application::commands::update_program::UpdateProgramCommandHandle
 use meditation_application::commands::update_program_order::UpdateProgramOrderCommandHandler;
 use meditation_application::commands::upload_meditation::UploadMeditationCommandHandler;
 use meditation_application::ports::{
-    FavoriteRepository, NoteRepository, PlaybackStateRepository, SessionRepository,
+    FavoriteRepository, NoteRepository, PlaybackStateRepository, SessionRepository, TagRepository,
 };
 use meditation_application::queries::get_continue_program::GetContinueProgramQueryHandler;
 use meditation_application::queries::get_daily_suggestion::GetDailySuggestionQueryHandler;
@@ -54,7 +54,8 @@ use meditation_infrastructure::media::{
 use meditation_infrastructure::persistence::{
     SeaOrmCategoryRepository, SeaOrmFavoriteRepository, SeaOrmMeditationRepository,
     SeaOrmMembershipRepository, SeaOrmNoteRepository, SeaOrmPlaybackRepository,
-    SeaOrmProgramRepository, SeaOrmSessionRepository, SystemClock as MeditationClock,
+    SeaOrmProgramRepository, SeaOrmSessionRepository, SeaOrmTagRepository,
+    SystemClock as MeditationClock,
 };
 use meditation_presentation::{MeditationDependencies, SharedDependencies as MeditationShared};
 use sea_orm::DatabaseConnection;
@@ -220,9 +221,10 @@ pub fn meditation_dependencies(
         Arc::new(SeaOrmMeditationRepository::new(connection.clone())),
         Arc::new(SeaOrmProgramRepository::new(connection.clone())),
         Arc::new(SeaOrmCategoryRepository::new(connection.clone())),
-        Arc::new(SeaOrmMembershipRepository::new(connection)),
+        Arc::new(SeaOrmMembershipRepository::new(connection.clone())),
         Arc::clone(&notes),
         Arc::clone(&favorites),
+        Arc::new(SeaOrmTagRepository::new(connection.clone())),
         Arc::clone(&playback),
         Arc::clone(&sessions),
         Arc::new(FfmpegAudioValidator),
@@ -261,6 +263,7 @@ fn meditation_dependencies_with_ports(
     memberships: Arc<dyn meditation_application::ports::MembershipRepository>,
     notes: Arc<dyn NoteRepository>,
     favorites: Arc<dyn FavoriteRepository>,
+    tags: Arc<dyn TagRepository>,
     playback: Arc<dyn PlaybackStateRepository>,
     sessions: Arc<dyn SessionRepository>,
     validator: Arc<dyn meditation_application::ports::AudioValidator>,
@@ -340,6 +343,7 @@ fn meditation_dependencies_with_ports(
             memberships.clone(),
             notes.clone(),
             favorites.clone(),
+            tags.clone(),
             store.clone(),
         )),
         rename_meditation: Arc::new(RenameMeditationCommandHandler::new(meditations.clone())),

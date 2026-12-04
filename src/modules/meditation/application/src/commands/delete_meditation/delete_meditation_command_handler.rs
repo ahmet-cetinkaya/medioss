@@ -4,7 +4,7 @@ use super::delete_meditation_command::DeleteMeditationCommand;
 use super::delete_meditation_command_validator::DeleteMeditationCommandValidator;
 use crate::ports::{
     BlobStore, CommandHandler, FavoriteRepository, MeditationRepository, MembershipRepository,
-    NoteRepository,
+    NoteRepository, TagRepository,
 };
 use crate::ApplicationError;
 
@@ -13,6 +13,7 @@ pub struct DeleteMeditationCommandHandler {
     memberships: Arc<dyn MembershipRepository>,
     notes: Arc<dyn NoteRepository>,
     favorites: Arc<dyn FavoriteRepository>,
+    tags: Arc<dyn TagRepository>,
     store: Arc<dyn BlobStore>,
     validator: DeleteMeditationCommandValidator,
 }
@@ -23,6 +24,7 @@ impl DeleteMeditationCommandHandler {
         memberships: Arc<dyn MembershipRepository>,
         notes: Arc<dyn NoteRepository>,
         favorites: Arc<dyn FavoriteRepository>,
+        tags: Arc<dyn TagRepository>,
         store: Arc<dyn BlobStore>,
     ) -> Self {
         Self {
@@ -30,6 +32,7 @@ impl DeleteMeditationCommandHandler {
             memberships,
             notes,
             favorites,
+            tags,
             store,
             validator: DeleteMeditationCommandValidator,
         }
@@ -65,6 +68,12 @@ impl CommandHandler<DeleteMeditationCommand> for DeleteMeditationCommandHandler 
             .map_err(ApplicationError::Repository)?;
         self.favorites
             .delete_for_meditation(meditation_id)
+            .await
+            .map_err(ApplicationError::Repository)?;
+        // Links go before the row: a failure after this sweep leaves a
+        // meditation without tags, never tag links that point at nothing.
+        self.tags
+            .delete_links_for_meditation(meditation_id)
             .await
             .map_err(ApplicationError::Repository)?;
         self.meditations

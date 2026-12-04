@@ -104,7 +104,9 @@ pub(crate) fn status_for(error: &ApplicationError) -> StatusCode {
         ApplicationError::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
         ApplicationError::Busy => StatusCode::SERVICE_UNAVAILABLE,
         ApplicationError::NotFound => StatusCode::NOT_FOUND,
-        ApplicationError::DuplicateCategory => StatusCode::CONFLICT,
+        ApplicationError::DuplicateCategory | ApplicationError::DuplicateTag => {
+            StatusCode::CONFLICT
+        }
         ApplicationError::InvalidInput(_)
         | ApplicationError::InvalidDescription
         | ApplicationError::InvalidProgramOrder => StatusCode::BAD_REQUEST,

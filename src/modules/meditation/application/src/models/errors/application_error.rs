@@ -20,6 +20,8 @@ pub enum ApplicationError {
     NotFound,
     #[error("a category with that name already exists")]
     DuplicateCategory,
+    #[error("a tag with that name already exists")]
+    DuplicateTag,
     #[error("media storage operation failed: {0}")]
     Storage(String),
     #[error("repository operation failed: {0}")]

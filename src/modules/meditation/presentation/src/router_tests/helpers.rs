@@ -90,6 +90,9 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
         Arc::new(FakeNoteRepository(state.clone()));
     let favorites: Arc<dyn meditation_application::ports::FavoriteRepository> =
         Arc::new(FakeFavoriteRepository(state.clone()));
+    let tags: Arc<dyn meditation_application::ports::TagRepository> = Arc::new(
+        meditation_application::test_support::FakeTagRepository(state.clone()),
+    );
     let playback: Arc<dyn meditation_application::ports::PlaybackStateRepository> =
         Arc::new(FakePlaybackRepository(state.clone()));
     let sessions: Arc<dyn meditation_application::ports::SessionRepository> =
@@ -171,6 +174,7 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
             memberships.clone(),
             notes.clone(),
             favorites.clone(),
+            tags.clone(),
             store_port.clone(),
         )),
         rename_meditation: Arc::new(RenameMeditationCommandHandler::new(meditations.clone())),
