@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use identity_application::ports::{AvatarStore, AvatarStoreError};
 use identity_domain::AvatarRef;
 use kernel::UserId;
-use rand::Rng;
+use rand::RngExt;
 
 pub struct FileAvatarStore {
     media_root: PathBuf,
