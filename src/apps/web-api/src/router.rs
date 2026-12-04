@@ -7,12 +7,20 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
+use tower_http::{
+    compression::{
+        predicate::{DefaultPredicate, NotForContentType, Predicate},
+        CompressionLayer,
+    },
+    services::ServeDir,
+};
 use tower_sessions::{Expiry, SessionManagerLayer};
 
 use crate::{
+    config::{CompressionMode, PerfTiming},
     content_security_policy::{apply_content_security_policy, ContentSecurityPolicyHeader},
+    server_timing::add_server_timing,
     session::resolve_actor,
     state::AppState,
 };
@@ -93,7 +101,7 @@ pub fn router(state: AppState) -> Router {
         ))
         .with_state(state.clone());
 
-    match ContentSecurityPolicyHeader::for_static_dir(
+    let app = match ContentSecurityPolicyHeader::for_static_dir(
         &state.config.static_dir,
         state.config.csp_mode,
     ) {
@@ -102,10 +110,34 @@ pub fn router(state: AppState) -> Router {
             apply_content_security_policy,
         )),
         None => app,
+    };
+
+    let app = match state.config.perf_timing {
+        PerfTiming::On => app.layer(axum::middleware::from_fn(add_server_timing)),
+        PerfTiming::Off => app,
+    };
+
+    match state.config.compression {
+        CompressionMode::On => app.layer(compression_layer()),
+        CompressionMode::Off => app,
     }
 }
 
-/// Content-hashed assets are immutable; everything else must revalidate.
+/// Text compresses well; media, fonts and images are already compressed, and a
+/// response with a `Content-Encoding` or a `Content-Range` (a ranged media
+/// read) is left alone by the layer itself.
+fn compression_layer() -> CompressionLayer<impl Predicate> {
+    CompressionLayer::new().compress_when(
+        DefaultPredicate::new()
+            .and(NotForContentType::new("audio/"))
+            .and(NotForContentType::new("video/"))
+            .and(NotForContentType::new("font/")),
+    )
+}
+
+/// Content-hashed assets are immutable; everything else is never stored, so a
+/// signed-in page or API answer cannot come back from a cache (or from the
+/// back/forward cache) after sign-out.
 async fn cache_headers(
     request: axum::extract::Request,
     next: axum::middleware::Next,
@@ -116,7 +148,7 @@ async fn cache_headers(
         let value = if immutable {
             "public, max-age=31536000, immutable"
         } else {
-            "no-cache"
+            "no-store"
         };
         if let Ok(parsed) = value.parse() {
             response.headers_mut().insert("cache-control", parsed);
