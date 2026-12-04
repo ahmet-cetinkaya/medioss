@@ -2389,14 +2389,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "portability-infrastructure"
-version = "0.0.0"
-dependencies = [
- "kernel",
- "portability-application",
-]
-
-[[package]]
 name = "portability-presentation"
 version = "0.0.0"
 dependencies = [
@@ -3573,9 +3565,9 @@ dependencies = [
 
 [[package]]
 name = "tower-http"
-version = "0.6.11"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840"
+checksum = "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c"
 dependencies = [
  "async-compression",
  "bitflags",
