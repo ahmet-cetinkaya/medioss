@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use async_trait::async_trait;
 use meditation_application::ports::{Tag, TagRepository, TagWriteError};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
-    TransactionTrait,
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, DbBackend, EntityTrait,
+    QueryFilter, QueryOrder, Set, Statement, TransactionTrait,
 };
 
 use crate::persistence::entities::meditation_tags as link_table;
@@ -95,29 +95,45 @@ impl TagRepository for SeaOrmTagRepository {
     }
 
     async fn delete(&self, id: i64) -> Result<bool, String> {
+        let tx = self.db.begin().await.map_err(|e| e.to_string())?;
+        link_table::Entity::delete_many()
+            .filter(link_table::Column::TagId.eq(id))
+            .exec(&tx)
+            .await
+            .map_err(|e| e.to_string())?;
         let rows = table::Entity::delete_by_id(id)
-            .exec(&self.db)
+            .exec(&tx)
             .await
             .map_err(|e| e.to_string())?
             .rows_affected;
+        tx.commit().await.map_err(|e| e.to_string())?;
         Ok(rows > 0)
     }
 
     async fn set_for_meditation(&self, meditation_id: i64, tag_ids: &[i64]) -> Result<(), String> {
         let tx = self.db.begin().await.map_err(|e| e.to_string())?;
+        // The first statement is a write, so the transaction holds SQLite's
+        // write lock from here and a tag delete cannot slip in before the
+        // existence check below.
         link_table::Entity::delete_many()
             .filter(link_table::Column::MeditationId.eq(meditation_id))
             .exec(&tx)
             .await
             .map_err(|e| e.to_string())?;
         for tag_id in tag_ids {
-            link_table::ActiveModel {
-                meditation_id: Set(meditation_id),
-                tag_id: Set(*tag_id),
+            let inserted = tx
+                .execute_raw(Statement::from_sql_and_values(
+                    DbBackend::Sqlite,
+                    "INSERT INTO meditation_meditation_tags (meditation_id, tag_id) \
+                     SELECT ?, id FROM meditation_tags WHERE id = ?",
+                    [meditation_id.into(), (*tag_id).into()],
+                ))
+                .await
+                .map_err(|e| e.to_string())?
+                .rows_affected();
+            if inserted == 0 {
+                return Err(format!("tag {tag_id} no longer exists"));
             }
-            .insert(&tx)
-            .await
-            .map_err(|e| e.to_string())?;
         }
         tx.commit().await.map_err(|e| e.to_string())
     }
@@ -142,15 +158,6 @@ impl TagRepository for SeaOrmTagRepository {
     async fn delete_links_for_meditation(&self, meditation_id: i64) -> Result<u64, String> {
         link_table::Entity::delete_many()
             .filter(link_table::Column::MeditationId.eq(meditation_id))
-            .exec(&self.db)
-            .await
-            .map(|result| result.rows_affected)
-            .map_err(|e| e.to_string())
-    }
-
-    async fn delete_links_for_tag(&self, tag_id: i64) -> Result<u64, String> {
-        link_table::Entity::delete_many()
-            .filter(link_table::Column::TagId.eq(tag_id))
             .exec(&self.db)
             .await
             .map(|result| result.rows_affected)

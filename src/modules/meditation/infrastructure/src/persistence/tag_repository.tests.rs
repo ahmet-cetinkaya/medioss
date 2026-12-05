@@ -2,7 +2,7 @@ use std::time::Duration as StdDuration;
 
 use meditation_application::ports::{TagRepository, TagWriteError};
 use sea_orm::{DatabaseConnection, SqlxSqliteConnector};
-use sqlx::sqlite::SqlitePoolOptions;
+use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
 use super::SeaOrmTagRepository;
 use crate::migrations::migrate;
@@ -84,7 +84,7 @@ async fn set_for_meditation_replaces_the_links_exactly() {
 }
 
 #[tokio::test]
-async fn deleting_links_by_meditation_or_tag_leaves_the_rest() {
+async fn deleting_links_by_meditation_leaves_the_rest() {
     let tags = repository().await;
     let sleep = tags.insert("Sleep".into(), "sleep".into()).await.unwrap();
     let focus = tags.insert("Focus".into(), "focus".into()).await.unwrap();
@@ -92,11 +92,90 @@ async fn deleting_links_by_meditation_or_tag_leaves_the_rest() {
         .await
         .unwrap();
     tags.set_for_meditation(2, &[sleep.id]).await.unwrap();
-    assert_eq!(tags.delete_links_for_tag(sleep.id).await, Ok(2));
-    assert_eq!(tags.delete_links_for_meditation(1).await, Ok(1));
-    assert!(tags.links_by_meditation().await.unwrap().is_empty());
+    assert_eq!(tags.delete_links_for_meditation(1).await, Ok(2));
+    let links = tags.links_by_meditation().await.unwrap();
+    assert_eq!(links.len(), 1);
+    assert_eq!(links[&2], vec![sleep.id]);
+}
+
+#[tokio::test]
+async fn deleting_a_tag_removes_its_links_and_keeps_the_others() {
+    let tags = repository().await;
+    let sleep = tags.insert("Sleep".into(), "sleep".into()).await.unwrap();
+    let focus = tags.insert("Focus".into(), "focus".into()).await.unwrap();
+    tags.set_for_meditation(1, &[sleep.id, focus.id])
+        .await
+        .unwrap();
+    tags.set_for_meditation(2, &[sleep.id]).await.unwrap();
     assert_eq!(tags.delete(sleep.id).await, Ok(true));
     assert_eq!(tags.delete(sleep.id).await, Ok(false));
+    let links = tags.links_by_meditation().await.unwrap();
+    assert_eq!(links[&1], vec![focus.id]);
+    assert!(!links.contains_key(&2));
+}
+
+#[tokio::test]
+async fn setting_a_deleted_tag_fails_and_changes_nothing() {
+    let tags = repository().await;
+    let sleep = tags.insert("Sleep".into(), "sleep".into()).await.unwrap();
+    let focus = tags.insert("Focus".into(), "focus".into()).await.unwrap();
+    tags.set_for_meditation(7, &[focus.id]).await.unwrap();
+    tags.delete(sleep.id).await.unwrap();
+    assert!(tags
+        .set_for_meditation(7, &[focus.id, sleep.id])
+        .await
+        .is_err());
+    assert_eq!(
+        tags.links_by_meditation().await.unwrap()[&7],
+        vec![focus.id]
+    );
+}
+
+#[tokio::test]
+async fn racing_set_and_delete_never_leave_a_link_to_a_deleted_tag() {
+    // A file database with several connections, so the two writers really
+    // overlap; the in-memory pool above has one connection and would not.
+    let path = std::env::temp_dir().join(format!("medioss-tags-race-{}.db", std::process::id()));
+    let pool = SqlitePoolOptions::new()
+        .max_connections(4)
+        .connect_with(
+            SqliteConnectOptions::new()
+                .filename(&path)
+                .create_if_missing(true)
+                .busy_timeout(StdDuration::from_secs(5)),
+        )
+        .await
+        .unwrap();
+    let connection = SqlxSqliteConnector::from_sqlx_sqlite_pool(pool);
+    migrate(&connection).await.unwrap();
+    let tags = std::sync::Arc::new(SeaOrmTagRepository::new(connection));
+    for round in 0..20 {
+        let doomed = tags
+            .insert(format!("T{round}"), format!("t{round}"))
+            .await
+            .unwrap();
+        let setter = {
+            let tags = tags.clone();
+            tokio::spawn(async move { tags.set_for_meditation(round, &[doomed.id]).await })
+        };
+        let deleter = {
+            let tags = tags.clone();
+            tokio::spawn(async move { tags.delete(doomed.id).await })
+        };
+        let _ = setter.await.unwrap();
+        deleter.await.unwrap().unwrap();
+        let alive: Vec<i64> = tags
+            .list_all()
+            .await
+            .unwrap()
+            .iter()
+            .map(|t| t.id)
+            .collect();
+        for linked in tags.links_by_meditation().await.unwrap().values().flatten() {
+            assert!(alive.contains(linked), "link to deleted tag {linked}");
+        }
+    }
+    let _ = std::fs::remove_file(&path);
 }
 
 #[tokio::test]
