@@ -37,11 +37,12 @@ pub trait TagRepository: Send + Sync {
     /// Lists every tag, ordered by folded name.
     async fn list_all(&self) -> Result<Vec<Tag>, String>;
 
-    /// Deletes a tag row (links are removed first by the caller); `false`
-    /// when the identifier is unknown.
+    /// Deletes a tag and every link to it in one transaction, so no link
+    /// outlives its tag; `false` when the identifier is unknown.
     async fn delete(&self, id: i64) -> Result<bool, String>;
 
-    /// Replaces the tags of one meditation with exactly `tag_ids`.
+    /// Replaces the tags of one meditation with exactly `tag_ids`. Fails, and
+    /// changes nothing, when one of the tags no longer exists.
     async fn set_for_meditation(&self, meditation_id: i64, tag_ids: &[i64]) -> Result<(), String>;
 
     /// Every link as `meditation_id -> tag ids`, for decorating a list with
@@ -50,7 +51,4 @@ pub trait TagRepository: Send + Sync {
 
     /// Removes every link of one meditation; returns the number removed.
     async fn delete_links_for_meditation(&self, meditation_id: i64) -> Result<u64, String>;
-
-    /// Removes every link of one tag; returns the number removed.
-    async fn delete_links_for_tag(&self, tag_id: i64) -> Result<u64, String>;
 }

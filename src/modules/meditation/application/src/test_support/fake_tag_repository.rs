@@ -66,6 +66,11 @@ impl TagRepository for FakeTagRepository {
         let mut rows = self.0.tags.lock().unwrap();
         let len = rows.len();
         rows.retain(|tag| tag.id != id);
+        self.0
+            .tag_links
+            .lock()
+            .unwrap()
+            .retain(|(_, tag)| *tag != id);
         Ok(rows.len() != len)
     }
 
@@ -90,13 +95,6 @@ impl TagRepository for FakeTagRepository {
         let mut links = self.0.tag_links.lock().unwrap();
         let len = links.len();
         links.retain(|(meditation, _)| *meditation != meditation_id);
-        Ok((len - links.len()) as u64)
-    }
-
-    async fn delete_links_for_tag(&self, tag_id: i64) -> Result<u64, String> {
-        let mut links = self.0.tag_links.lock().unwrap();
-        let len = links.len();
-        links.retain(|(_, tag)| *tag != tag_id);
         Ok((len - links.len()) as u64)
     }
 }

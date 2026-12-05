@@ -25,12 +25,6 @@ impl CommandHandler<DeleteTagCommand> for DeleteTagCommandHandler {
 
     async fn handle(&self, command: DeleteTagCommand) -> Result<(), ApplicationError> {
         self.validator.validate(&command)?;
-        // Links go first: a failure after the sweep leaves a tag without
-        // links, never links that point at a missing tag.
-        self.tags
-            .delete_links_for_tag(command.tag_id)
-            .await
-            .map_err(ApplicationError::Repository)?;
         let deleted = self
             .tags
             .delete(command.tag_id)
