@@ -6,6 +6,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Added
 
+- **The article editor has a formatting toolbar.** Bold, italic, heading, link, bulleted list, quote and code buttons act on the selected text of the body, with shortcuts (Ctrl or Cmd with B, I, K, E; Ctrl+Alt+H; Ctrl+Shift+8 and 9), and a Preview button shows or hides the live preview. Works in English and Turkish.
 - **The Library filters by length and by tag.** Pick _Under 10 min_, _10 to 20 min_ or _Over 20 min_, and any tags, next to the search; the choice stays in the page address, so a reload keeps it. Admins create, rename and delete tags and set a meditation's tags (up to 10) under Admin → Meditations. Members see only tags in use on meditations they can list. Tag names that differ only in case, accents or spacing count as one. Tags belong to the instance, so they are not in the data export. Works in English and Turkish.
 - **Pages, scripts and JSON are sent compressed (gzip or brotli).** The Home page now transfers about 210 KB instead of about 660 KB on a first visit. Audio, video, fonts, images and ranged reads are not compressed. `MEDIOSS_COMPRESSION=off` turns it off when a reverse proxy already compresses.
 - **`make perf` measures speed on a reference data set** (load, first content, API server time, playback, mixer response, startup and idle memory), and CI fails when the Home page grows past its size limits. `MEDIOSS_PERF_TIMING=1` adds a `Server-Timing` header to API responses for the measure; it is off by default. See `docs/PERFORMANCE.md`.

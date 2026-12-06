@@ -1,0 +1,85 @@
+// The article editor's Markdown toolbar: buttons, shortcuts and preview toggle.
+import { newApi, postJson } from "../support/api-client";
+import { storageStatePath } from "../support/auth";
+import { localeOptions } from "../support/locale";
+import { expect, test } from "../support/test-fixture";
+import { articlesAdminMessages as m } from "../../src/lib/screens/articles/articles.messages";
+
+test.use({ storageState: storageStatePath("admin") });
+
+async function ensureCategory(): Promise<void> {
+  const admin = await newApi(storageStatePath("admin"));
+  await postJson(admin, "/api/articles/categories", {
+    name: `Toolbar ${Date.now()}`,
+  });
+  await admin.dispose();
+}
+
+test.beforeAll(ensureCategory);
+
+test("toolbar buttons and shortcuts format the selected text", async ({
+  page,
+}) => {
+  await page.goto("/admin/articles/");
+  await page.getByRole("button", { name: m.newArticle.en }).click();
+  const body = page.getByLabel(m.bodyLabel.en);
+  const toolbar = page.getByRole("group", { name: m.formatToolbar.en });
+  await expect(toolbar).toBeVisible();
+
+  await body.fill("word");
+  await body.selectText();
+  await toolbar.getByRole("button", { name: m.formatBold.en }).click();
+  await expect(body).toHaveValue("**word**");
+  await expect(body).toBeFocused();
+
+  await body.fill("word");
+  await body.selectText();
+  await body.press("Control+i");
+  await expect(body).toHaveValue("*word*");
+
+  await body.fill("item");
+  await toolbar.getByRole("button", { name: m.formatList.en }).click();
+  await expect(body).toHaveValue("- item");
+  await expect(page.locator(".article-body li")).toHaveText("item");
+
+  await expect(
+    toolbar.getByRole("button", { name: m.formatBold.en }),
+  ).toHaveAttribute("aria-keyshortcuts", "Control+B Meta+B");
+});
+
+test("the preview toggle hides and shows the preview", async ({ page }) => {
+  await page.goto("/admin/articles/");
+  await page.getByRole("button", { name: m.newArticle.en }).click();
+  const heading = page.getByRole("heading", { name: m.previewHeading.en });
+  const toggle = page.getByRole("button", { name: m.previewToggle.en });
+
+  await expect(heading).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(heading).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
+test.describe("Turkish", () => {
+  test.use(localeOptions("tr"));
+
+  test("toolbar buttons carry Turkish names", async ({ page }) => {
+    await page.goto("/admin/articles/");
+    await page.getByRole("button", { name: m.newArticle.tr }).click();
+    const toolbar = page.getByRole("group", { name: m.formatToolbar.tr });
+    for (const label of [
+      m.formatBold,
+      m.formatItalic,
+      m.formatHeading,
+      m.formatLink,
+      m.formatList,
+      m.formatQuote,
+      m.formatCode,
+      m.previewToggle,
+    ]) {
+      await expect(
+        toolbar.getByRole("button", { name: label.tr }),
+      ).toBeVisible();
+    }
+  });
+});
