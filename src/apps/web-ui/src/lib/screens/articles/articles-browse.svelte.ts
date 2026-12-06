@@ -61,29 +61,40 @@ class ArticlesBrowse {
     return this.#query !== "" || this.#category !== ALL_CATEGORIES;
   }
 
-  /** Loads the categories one time, however many parts ask. A category in the
-   *  address that no longer exists is dropped, so the list is not empty. */
+  /** Loads the categories one time, however many parts ask. A failure is
+   *  passed on to every caller and the next call tries again. */
   loadCategories = (): Promise<void> => {
     this.#categoriesLoad ??= fetchArticleCategories()
       .then((loaded) => {
         this.#categories = loaded;
-        const known = loaded.some((c) => String(c.id) === this.#category);
-        if (!known && this.#category !== ALL_CATEGORIES) {
-          this.#category = ALL_CATEGORIES;
-          window.history.replaceState(null, "", this.#listUrl());
-        }
+        this.#dropUnknownCategory();
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         this.#categoriesLoad = null;
+        throw error;
       });
     return this.#categoriesLoad;
   };
+
+  /** A category in the address that no longer exists is dropped, so the list
+   *  is not empty. Only on the list: an open article keeps its address. */
+  #dropUnknownCategory(): void {
+    const unknown =
+      this.#categories.length > 0 &&
+      this.#category !== ALL_CATEGORIES &&
+      !this.#categories.some((c) => String(c.id) === this.#category);
+    if (!unknown) return;
+    this.#category = ALL_CATEGORIES;
+    if (this.#articleId === null)
+      window.history.replaceState(null, "", this.#listUrl());
+  }
 
   #readAddress = (): void => {
     this.#articleId = parseArticleId(window.location.pathname);
     const filters = readFilters(window.location.search);
     this.#query = filters.query;
     this.#category = filters.category;
+    this.#dropUnknownCategory();
   };
 
   /** Starts following the address; returns the matching disconnect. */

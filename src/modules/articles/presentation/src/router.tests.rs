@@ -421,7 +421,10 @@ async fn list_orders_newest_first_and_filters() {
     assert_eq!(list.as_array().unwrap().len(), 1);
 
     // A search longer than any title is refused, not run.
-    let too_long = format!("/articles/articles?search={}", "a".repeat(201));
+    let too_long = format!(
+        "/articles/articles?search={}",
+        "a".repeat(articles_domain::MAX_TITLE_LENGTH + 1)
+    );
     let (status, _, _) = call(
         &app,
         Some(member_actor()),

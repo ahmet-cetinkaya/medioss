@@ -66,3 +66,33 @@ test("the header dropdown and search narrow the article list", async ({
   await expect(page).toHaveURL(/\/articles\/\d+\/$/);
   await expect(page.getByRole("search")).toHaveCount(0);
 });
+
+test("the categories load once for the header and the list", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/api/articles/categories", async (route) => {
+    requests += 1;
+    await route.continue();
+  });
+  await page.goto("/articles/");
+  await expect(page.getByRole("main")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(requests).toBe(1);
+});
+
+test("a failed category load shows the list error and Retry recovers", async ({
+  page,
+}) => {
+  let failing = true;
+  await page.route("**/api/articles/categories", async (route) => {
+    if (failing) await route.abort();
+    else await route.continue();
+  });
+  await page.goto("/articles/");
+  await expect(page.getByRole("alert")).toBeVisible();
+
+  failing = false;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
