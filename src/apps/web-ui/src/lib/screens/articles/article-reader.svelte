@@ -1,6 +1,6 @@
 <!--
   @component
-  One article: title, cover, and the body rendered from sanitized Markdown
+  One article in a glass panel (like the other detail screens): title, cover, and the body rendered from sanitized Markdown
   (renderArticleHtml; embeds resolve through the article's media index).
 -->
 <script lang="ts">
@@ -17,6 +17,7 @@
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
+  import { Panel } from "$lib/components/ui/panel/index.js";
   import { t } from "$lib/i18n/translate";
   import { articlesMessages as m } from "./articles.messages";
 
@@ -68,28 +69,35 @@
   </div>
   <RegionState {status} {errorMessage} onRetry={load}>
     {#if article}
-      <article class="flex max-w-3xl flex-col gap-4">
-        <h2 class="text-title-lg text-ink-strong break-words">
-          {article.title}
-        </h2>
-        {#if categoryName}
-          <p class="text-sm text-ink-muted">
-            {t(m.categoryPrefix, { name: categoryName })}
-          </p>
-        {/if}
-        {#if coverUrl(article)}
-          <img
-            src={coverUrl(article)}
-            alt={t(m.coverAlt)}
-            class="w-full rounded-panel"
-          />
-        {/if}
-        {#if article.broken_media_ids.length}
-          <InlineMessage>{t(m.brokenMediaNotice)}</InlineMessage>
-        {/if}
-        <!-- Sanitized by renderArticleHtml (DOMPurify allowlist). -->
-        <div class="article-body">{@html html}</div>
-      </article>
+      <Panel aria-labelledby="article-heading" class="max-w-3xl">
+        {#snippet heading()}
+          <h2
+            id="article-heading"
+            class="text-title-lg text-ink-strong break-words"
+          >
+            {article?.title}
+          </h2>
+        {/snippet}
+        <div class="flex flex-col gap-4">
+          {#if categoryName}
+            <p class="text-sm text-ink-muted">
+              {t(m.categoryPrefix, { name: categoryName })}
+            </p>
+          {/if}
+          {#if coverUrl(article)}
+            <img
+              src={coverUrl(article)}
+              alt={t(m.coverAlt)}
+              class="w-full rounded-panel"
+            />
+          {/if}
+          {#if article.broken_media_ids.length}
+            <InlineMessage>{t(m.brokenMediaNotice)}</InlineMessage>
+          {/if}
+          <!-- Sanitized by renderArticleHtml (DOMPurify allowlist). -->
+          <div class="article-body">{@html html}</div>
+        </div>
+      </Panel>
     {/if}
   </RegionState>
 </div>
