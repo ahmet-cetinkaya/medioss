@@ -9,7 +9,9 @@
   Props: `options` ({ value, label }[] with translated labels), `bind:value`,
   `legend` (translated name, the trigger's accessible name; omit it when a
   `<Label for={id}>` names the field), `id` (on the trigger, for that label),
-  `placeholder` (shown while no option is chosen), `required`, `class`.
+  `placeholder` (shown while no option is chosen), `required` (announced on the
+  trigger; the hidden input needs a name to take part in form validation),
+  `class`.
 -->
 <script lang="ts" generics="T extends string">
   import * as Select from "$lib/components/ui/select/index.js";
@@ -42,7 +44,11 @@
 
 <div class={cn("w-full sm:max-w-xs", className)}>
   <Select.Root type="single" bind:value items={[...options]} {required}>
-    <Select.Trigger {id} aria-label={legend}>{selectedLabel}</Select.Trigger>
+    <Select.Trigger
+      {id}
+      aria-label={legend}
+      aria-required={required || undefined}>{selectedLabel}</Select.Trigger
+    >
     <Select.Content>
       {#each options as option (option.value)}
         <Select.Item value={option.value} label={option.label} />

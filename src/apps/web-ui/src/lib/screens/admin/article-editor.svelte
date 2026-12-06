@@ -23,6 +23,7 @@
   import {
     actionForKey,
     applyFormat,
+    changedSpan,
     type FormatAction,
   } from "$lib/articles/markdown-format";
   import { renderArticleHtml } from "$lib/articles/render-article-html";
@@ -118,6 +119,19 @@
     );
   }
 
+  /** Replaces `value` through the browser's editing command, so Ctrl+Z undoes
+   *  the formatting; setting `.value` would skip the undo stack. */
+  function editWithUndo(field: HTMLTextAreaElement, value: string) {
+    const { from, to, insert } = changedSpan(field.value, value);
+    field.focus();
+    field.setSelectionRange(from, to);
+    const done =
+      insert === ""
+        ? document.execCommand("delete")
+        : document.execCommand("insertText", false, insert);
+    if (!done) body = value;
+  }
+
   async function formatBody(action: FormatAction) {
     if (!bodyField) return;
     const result = applyFormat(action, {
@@ -125,7 +139,7 @@
       start: bodyField.selectionStart,
       end: bodyField.selectionEnd,
     });
-    body = result.value;
+    editWithUndo(bodyField, result.value);
     await tick();
     bodyField.focus();
     bodyField.setSelectionRange(result.start, result.end);

@@ -47,6 +47,21 @@ test("toolbar buttons and shortcuts format the selected text", async ({
   ).toHaveAttribute("aria-keyshortcuts", "Control+B Meta+B");
 });
 
+test("Ctrl+Z undoes a formatting action", async ({ page }) => {
+  await page.goto("/admin/articles/");
+  await page.getByRole("button", { name: m.newArticle.en }).click();
+  const body = page.getByLabel(m.bodyLabel.en);
+  const toolbar = page.getByRole("group", { name: m.formatToolbar.en });
+
+  await body.fill("hello");
+  await body.selectText();
+  await toolbar.getByRole("button", { name: m.formatBold.en }).click();
+  await expect(body).toHaveValue("**hello**");
+
+  await body.press("Control+z");
+  await expect(body).toHaveValue("hello");
+});
+
 test("the preview toggle hides and shows the preview", async ({ page }) => {
   await page.goto("/admin/articles/");
   await page.getByRole("button", { name: m.newArticle.en }).click();
