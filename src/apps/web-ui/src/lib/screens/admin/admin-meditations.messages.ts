@@ -42,7 +42,7 @@ export const meditationAdminMessages = defineMessages({
     en: "Meditation categories",
     tr: "Meditasyon kategorileri",
   },
-  categoriesPanelHeading: { en: "Categories", tr: "Categories" },
+  categoriesPanelHeading: { en: "Categories", tr: "Kategoriler" },
   categoryName: { en: "New category name", tr: "Yeni kategori adı" },
   addCategory: { en: "Add category", tr: "Kategori ekle" },
   categoryCreated: {
