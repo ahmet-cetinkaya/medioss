@@ -419,6 +419,9 @@ for (const locale of ["en", "tr"] as const) {
         await expect(
           page.getByRole("heading", { name: "Heading" }),
         ).toBeVisible();
+        await expect(
+          page.getByRole("article", { name: seeded.title }),
+        ).toBeVisible();
         await scan(page, `${locale}-screen-article-reading`);
       });
     });

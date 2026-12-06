@@ -69,7 +69,7 @@
   </div>
   <RegionState {status} {errorMessage} onRetry={load}>
     {#if article}
-      <Panel aria-labelledby="article-heading" class="max-w-3xl">
+      <Panel as="article" aria-labelledby="article-heading" class="max-w-3xl">
         {#snippet heading()}
           <h2
             id="article-heading"
