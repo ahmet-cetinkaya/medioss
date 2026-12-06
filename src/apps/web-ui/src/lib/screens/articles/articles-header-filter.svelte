@@ -9,9 +9,10 @@
   import { ALL_CATEGORIES, articlesBrowse } from "./articles-browse.svelte";
   import { articlesMessages as m } from "./articles.messages";
 
-  // A failed load leaves only "All"; the list reports its own load error.
+  // A failed load leaves only "All"; the list loads the categories with the
+  // articles and shows the failure with its Retry button.
   $effect(() => {
-    void articlesBrowse.loadCategories();
+    articlesBrowse.loadCategories().catch(() => {});
   });
 
   const options = $derived([
