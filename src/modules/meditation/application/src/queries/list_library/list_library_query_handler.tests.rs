@@ -7,7 +7,6 @@ use crate::ports::TagRepository;
 use crate::ports::{
     CategoryRepository, MeditationRepository, MembershipRepository, ProgramRepository,
 };
-use crate::queries::list_library::DurationBand;
 use crate::queries::list_library::{ListLibraryQuery, ListLibraryQueryHandler};
 use crate::test_support::{
     FakeCategoryRepository, FakeMeditationRepository, FakeMembershipRepository,
@@ -73,15 +72,10 @@ async fn seeded_list_library() -> SeededLibrary {
 }
 
 async fn search_library(seeded: &SeededLibrary, query: Option<&str>) -> Vec<i64> {
-    filter_library(seeded, query, None, &[]).await
+    filter_library(seeded, query, &[]).await
 }
 
-async fn filter_library(
-    seeded: &SeededLibrary,
-    query: Option<&str>,
-    duration: Option<DurationBand>,
-    tag_ids: &[i64],
-) -> Vec<i64> {
+async fn filter_library(seeded: &SeededLibrary, query: Option<&str>, tag_ids: &[i64]) -> Vec<i64> {
     let mut ids: Vec<i64> = ListLibraryQueryHandler::new(
         seeded.0.clone(),
         seeded.1.clone(),
@@ -91,7 +85,6 @@ async fn filter_library(
     )
     .handle(ListLibraryQuery {
         query: query.map(str::to_owned),
-        duration,
         tag_ids: tag_ids.to_vec(),
     })
     .await
@@ -199,47 +192,23 @@ async fn seeded_lengths_and_tags() -> (SeededLibrary, i64, i64) {
 }
 
 #[tokio::test]
-async fn each_duration_band_lists_exactly_its_meditations() {
-    let (seeded, _, _) = seeded_lengths_and_tags().await;
-    let under = filter_library(&seeded, None, Some(DurationBand::Under10), &[]).await;
-    assert_eq!(under.len(), 1 + 24, "5 minutes plus the 24 one-minute ones");
-    assert!(under.contains(&1) && !under.contains(&6));
-    let middle = filter_library(&seeded, None, Some(DurationBand::TenToTwenty), &[]).await;
-    assert_eq!(middle, vec![2, 3, 4]);
-    let over = filter_library(&seeded, None, Some(DurationBand::Over20), &[]).await;
-    assert_eq!(over, vec![5]);
-}
-
-#[tokio::test]
-async fn several_tags_require_every_tag_and_combine_with_a_band_and_search() {
+async fn several_tags_require_every_tag_and_combine_with_search() {
     let (seeded, sleep, focus) = seeded_lengths_and_tags().await;
     assert_eq!(
-        filter_library(&seeded, None, None, &[sleep]).await,
+        filter_library(&seeded, None, &[sleep]).await,
         vec![1, 2, 3, 7]
     );
     assert_eq!(
-        filter_library(&seeded, None, None, &[sleep, focus]).await,
+        filter_library(&seeded, None, &[sleep, focus]).await,
         vec![2, 7]
     );
-    assert_eq!(
-        filter_library(&seeded, None, Some(DurationBand::TenToTwenty), &[sleep]).await,
-        vec![2, 3]
-    );
-    assert_eq!(
-        filter_library(&seeded, Some("M2"), None, &[sleep]).await,
-        vec![3]
-    );
+    assert_eq!(filter_library(&seeded, Some("M2"), &[sleep]).await, vec![3]);
 }
 
 #[tokio::test]
 async fn an_unknown_tag_is_ignored_and_no_filter_lists_everything() {
     let (seeded, sleep, _) = seeded_lengths_and_tags().await;
-    assert_eq!(filter_library(&seeded, None, None, &[777]).await.len(), 30);
-    assert_eq!(
-        filter_library(&seeded, None, None, &[777, sleep])
-            .await
-            .len(),
-        4
-    );
-    assert_eq!(filter_library(&seeded, None, None, &[]).await.len(), 30);
+    assert_eq!(filter_library(&seeded, None, &[777]).await.len(), 30);
+    assert_eq!(filter_library(&seeded, None, &[777, sleep]).await.len(), 4);
+    assert_eq!(filter_library(&seeded, None, &[]).await.len(), 30);
 }

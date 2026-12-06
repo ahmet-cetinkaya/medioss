@@ -11,7 +11,7 @@ use meditation_application::commands::rename_meditation::RenameMeditationCommand
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommand;
 use meditation_application::queries::get_daily_suggestion::GetDailySuggestionQuery;
 use meditation_application::queries::get_meditation_detail::GetMeditationDetailQuery;
-use meditation_application::queries::list_library::{DurationBand, ListLibraryQuery};
+use meditation_application::queries::list_library::ListLibraryQuery;
 
 use crate::meditation_response::{
     caller_favorite_ids, meditation_response, with_playback, MeditationResponse, ProgramLabel,
@@ -107,23 +107,12 @@ pub async fn rename_meditation(
 #[derive(serde::Deserialize)]
 pub struct LibraryQuery {
     pub q: Option<String>,
-    /// `under10`, `10to20` or `over20`; anything else means no band.
-    pub duration: Option<String>,
     /// Comma-separated tag ids; entries that are not ids are dropped.
     pub tag: Option<String>,
 }
 
 const MAX_QUERY_CHARS: usize = 200;
 const MAX_TAG_FILTERS: usize = 10;
-
-fn duration_band(value: Option<&str>) -> Option<DurationBand> {
-    match value? {
-        "under10" => Some(DurationBand::Under10),
-        "10to20" => Some(DurationBand::TenToTwenty),
-        "over20" => Some(DurationBand::Over20),
-        _ => None,
-    }
-}
 
 fn tag_ids(value: Option<&str>) -> Vec<i64> {
     value
@@ -147,7 +136,6 @@ pub async fn library(
         .list_library
         .handle(ListLibraryQuery {
             query: q.map(str::to_owned),
-            duration: duration_band(query.duration.as_deref()),
             tag_ids: tag_ids(query.tag.as_deref()),
         })
         .await

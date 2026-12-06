@@ -47,7 +47,7 @@ for (const locale of ["en", "tr"] as const) {
         await expectNoSeriousViolations(page, `${locale}-library-filters-idle`);
         await expectEveryControlReachedByTab(page, `${locale} library filters`);
 
-        await page.goto(`/library/?len=under10&tag=${tag.id}`);
+        await page.goto(`/library/?tag=${tag.id}`);
         await expect(
           page.getByRole("checkbox", { name: TAG_NAME }),
         ).toBeChecked();
@@ -56,7 +56,7 @@ for (const locale of ["en", "tr"] as const) {
           `${locale}-library-filters-active`,
         );
 
-        await page.goto("/library/?len=over20");
+        await page.goto("/library/?q=nomatchxyz");
         await expect(page.locator('[data-region-state="empty"]')).toBeVisible();
         await expectNoSeriousViolations(
           page,

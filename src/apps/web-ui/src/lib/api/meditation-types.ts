@@ -46,7 +46,6 @@ export interface AdminTag extends TagLabel {
 }
 
 /** The three fixed length bands of the Library filter (spec 0014). */
-export type DurationBand = "under10" | "10to20" | "over20";
 
 export interface Category {
   id: number;
