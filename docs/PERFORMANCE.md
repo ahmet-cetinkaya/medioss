@@ -31,11 +31,11 @@ The baseline was taken on `main` plus only the off-by-default `MEDIOSS_PERF_TIMI
 | --- | --- | --- | --- | --- |
 | `api-articles/articles-p95` | 0.58 ms | 0.6 ms | 100 ms | met |
 | `api-articles/categories-p95` | 0.27 ms | 0.26 ms | 100 ms | met |
-| `api-meditation/continue-p95` | 1.06 ms | 1.11 ms | 100 ms | met |
+| `api-meditation/continue-p95` | 1.06 ms | 11.39 ms | 100 ms | met |
 | `api-meditation/daily-suggestion-p95` | 0.56 ms | 0.65 ms | 100 ms | met |
 | `api-meditation/favorites-p95` | 0.75 ms | 0.72 ms | 100 ms | met |
 | `api-meditation/library-p95` | 4.89 ms | 5.26 ms | 100 ms | met |
-| `api-meditation/library-filtered-p95` (length band and tag, spec 0014) | n/a | 1.11 ms | 100 ms | met |
+| `api-meditation/library-filtered-p95` (tag filter, spec 0014) | n/a | 11.39 ms | 100 ms | met |
 | `api-meditation/library-tags-p95` (tags offered to members, spec 0014) | n/a | 0.43 ms | 100 ms | met |
 | `api-meditation/recent-programs-p95` | 1.14 ms | 1.15 ms | 100 ms | met |
 | `api-meditation/statistics-p95` | 0.75 ms | 0.72 ms | 200 ms | met |

@@ -1,4 +1,4 @@
-// Spec 0014: length and tag filters in the Library, kept in the page address.
+// Spec 0014: the tag filter in the Library, kept in the page address.
 import { expectOk, postJson } from "../support/api-client";
 import { loginAs, storageStatePath } from "../support/auth";
 import { readSeed } from "../support/seed-content";
@@ -8,7 +8,7 @@ test.use({ storageState: storageStatePath("member") });
 
 const TAG_NAME = "Filter e2e";
 
-test("tag and length filters narrow the list, survive a reload and clear", async ({
+test("the tag filter narrows the list, survive a reload and clear", async ({
   page,
 }) => {
   const seed = readSeed();
@@ -43,8 +43,8 @@ test("tag and length filters narrow the list, survive a reload and clear", async
       results.getByRole("link", { name: /^Body Scan/ }),
     ).toBeVisible();
 
-    // A band that holds no seeded meditation shows a named empty state.
-    await page.getByLabel("Filter by length").selectOption("over20");
+    // A search that matches nothing with that tag shows a named empty state.
+    await page.goto(`/library/?q=Breath&tag=${tag.id}`);
     await expect(
       page.getByRole("heading", { name: "No meditations match these filters" }),
     ).toBeVisible();
@@ -54,10 +54,12 @@ test("tag and length filters narrow the list, survive a reload and clear", async
       page.getByRole("checkbox", { name: TAG_NAME }),
     ).not.toBeChecked();
 
-    // The 20-second seed meditations are in the shortest band.
-    await page.getByLabel("Filter by length").selectOption("under10");
+    // Without the tag, the same search finds the other meditation.
+    await page.goto("/library/?q=Breath");
     await expect(
-      results.getByRole("link", { name: /^Breath Focus/ }),
+      page
+        .getByRole("region", { name: /^Results for/ })
+        .getByRole("link", { name: /^Breath Focus/ }),
     ).toBeVisible();
     expect(breathFocus.name).toBe("Breath Focus");
 

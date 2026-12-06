@@ -17,7 +17,7 @@ const ENDPOINTS: { url: string; targetMs: number; label?: string }[] = [
   { url: "/api/meditation/library", targetMs: LIST_TARGET_MS },
   // Spec 0014 SC-9: a filtered Library and the offered tags stay on target.
   {
-    url: "/api/meditation/library?duration=10to20&tag=1",
+    url: "/api/meditation/library?tag=1",
     targetMs: LIST_TARGET_MS,
     label: "meditation/library-filtered",
   },

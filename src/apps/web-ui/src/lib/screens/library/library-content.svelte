@@ -1,7 +1,7 @@
 <!--
   @component
   Library content (FR-031–FR-037, PB-16, PB-19, spec 0014). Programs are grouped by
-  category behind filter chips. When filters (search, length, tags) are active,
+  category behind filter chips. When filters (search, tags) are active,
   matching meditations show as cards.
 -->
 <script lang="ts">
@@ -35,7 +35,6 @@
   import { locale, t } from "$lib/i18n/locale.svelte";
   import { libraryFilter } from "./library-filter.svelte";
   import { libraryQuery } from "$lib/library/library-query.svelte";
-  import LibraryLengthControl from "./library-length-control.svelte";
   import LibraryTagControl from "./library-tag-control.svelte";
   import { getActiveFilterParts } from "./library-filter-description";
   import {
@@ -63,7 +62,6 @@
   let offeredTags = $state<TagLabel[]>([]);
 
   const query = $derived(libraryQuery.query);
-  const duration = $derived(libraryQuery.duration);
   // A tag in the address that is not offered is ignored (spec 0014, FR-016),
   // so only offered ids count as a filter.
   const tagIds = $derived(
@@ -71,9 +69,7 @@
       offeredTags.some((tag) => tag.id === id),
     ),
   );
-  const isFiltered = $derived(
-    query !== "" || duration !== null || tagIds.length > 0,
-  );
+  const isFiltered = $derived(query !== "" || tagIds.length > 0);
 
   const groups = $derived(programs ? groupPrograms(programs, categories) : []);
   const visibleGroups = $derived(
@@ -140,19 +136,14 @@
     }
   }
 
-  async function search(
-    q: string,
-    dur: typeof duration,
-    tags: readonly number[],
-  ) {
+  async function search(q: string, tags: readonly number[]) {
     const id = ++searchRequest;
     results = null;
     searchFailure = null;
-    if (!q && !dur && tags.length === 0) return;
+    if (!q && tags.length === 0) return;
     try {
       const found = await fetchLibrary({
         query: q,
-        duration: dur,
         tagIds: tags,
       });
       if (id !== searchRequest) return;
@@ -177,7 +168,7 @@
   });
 
   $effect(() => {
-    void search(query, duration, tagIds);
+    void search(query, tagIds);
   });
 
   // One horizontally scrolling row per category: cards keep their natural
@@ -211,11 +202,7 @@
   const adminHref = `/admin/meditations/`;
 
   const activeFilterDescription = $derived.by(() => {
-    const parts = getActiveFilterParts(query, duration, tagIds, offeredTags, {
-      under10: t(m.lengthUnder10),
-      to20: t(m.length10to20),
-      over20: t(m.lengthOver20),
-    });
+    const parts = getActiveFilterParts(query, tagIds, offeredTags);
     return parts.join(", ");
   });
 </script>
@@ -294,9 +281,6 @@
 {/snippet}
 
 <div class="mb-6 flex flex-col gap-4">
-  <div class="flex flex-wrap items-center gap-4">
-    <LibraryLengthControl />
-  </div>
   <LibraryTagControl tags={offeredTags} />
 </div>
 
@@ -320,7 +304,7 @@
       status={searchStatus}
       minHeight="16rem"
       errorMessage={failureText(searchFailure, m.searchFailed)}
-      onRetry={() => void search(query, duration, tagIds)}
+      onRetry={() => void search(query, tagIds)}
       emptyTitle={t(m.noFiltersMatchTitle)}
       emptyText={activeFilterDescription
         ? `${t(m.noFiltersMatchText)} (${activeFilterDescription})`

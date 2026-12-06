@@ -10,8 +10,8 @@ describe("libraryUrl", () => {
   });
 
   test("adds the search, the band and the tags", () => {
-    expect(
-      libraryUrl({ query: "sleep", duration: "10to20", tagIds: [3, 5] }),
-    ).toBe("/api/meditation/library?q=sleep&duration=10to20&tag=3%2C5");
+    expect(libraryUrl({ query: "sleep", tagIds: [3, 5] })).toBe(
+      "/api/meditation/library?q=sleep&tag=3%2C5",
+    );
   });
 });

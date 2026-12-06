@@ -68,11 +68,6 @@ export const libraryMessages = defineMessages({
     en: "Could not search the library. Try again.",
     tr: "Kütüphanede arama yapılamadı. Yeniden deneyin.",
   },
-  lengthLegend: { en: "Filter by length", tr: "Süreye göre filtrele" },
-  lengthAll: { en: "All lengths", tr: "Tüm süreler" },
-  lengthUnder10: { en: "Under 10 min", tr: "10 dakikadan kısa" },
-  length10to20: { en: "10 to 20 min", tr: "10 - 20 dakika" },
-  lengthOver20: { en: "Over 20 min", tr: "20 dakikadan uzun" },
   tagsLegend: { en: "Filter by tag", tr: "Etikete göre filtrele" },
   clearFilters: { en: "Clear filters", tr: "Filtreleri temizle" },
   filteredHeading: {

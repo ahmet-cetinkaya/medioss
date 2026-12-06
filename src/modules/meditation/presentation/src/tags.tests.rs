@@ -178,7 +178,7 @@ async fn members_see_only_tags_in_use_and_the_library_filters_by_them() {
         &app,
         Some(member_actor()),
         "GET",
-        "/meditation/library?tag=424242&duration=nonsense",
+        "/meditation/library?tag=424242",
         vec![],
         axum::body::Body::empty(),
     )

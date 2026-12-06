@@ -68,7 +68,7 @@ impl QueryHandler<ListLibraryQuery> for ListLibraryQueryHandler {
             library
         };
         let offered = offered_tags(self.meditations.as_ref(), self.tags.as_ref()).await?;
-        let library = self.filter_by_duration_and_tags(library, &query, &offered);
+        let library = self.filter_by_tags(library, &query, &offered);
         // Home-program decoration ships with the library list so the client
         // renders program links without a second request.
         let homes = self
@@ -99,9 +99,9 @@ impl QueryHandler<ListLibraryQuery> for ListLibraryQueryHandler {
 }
 
 impl ListLibraryQueryHandler {
-    /// Keeps the meditations in the chosen band that carry every chosen tag.
+    /// Keeps the meditations that carry every chosen tag.
     /// A chosen tag that is not offered is ignored, never an empty result.
-    fn filter_by_duration_and_tags(
+    fn filter_by_tags(
         &self,
         library: Vec<meditation_domain::Meditation>,
         query: &ListLibraryQuery,
@@ -115,11 +115,6 @@ impl ListLibraryQueryHandler {
             .collect();
         library
             .into_iter()
-            .filter(|meditation| {
-                query
-                    .duration
-                    .is_none_or(|band| band.contains(meditation.duration_ms()))
-            })
             .filter(|meditation| {
                 let carried = offered.links.get(&meditation.id());
                 chosen

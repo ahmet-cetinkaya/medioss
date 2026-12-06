@@ -1,4 +1,4 @@
-import type { DurationBand, Meditation, TagLabel } from "./meditation-types";
+import type { Meditation, TagLabel } from "./meditation-types";
 import { request } from "./request";
 
 export async function fetchMeditation(id: number): Promise<Meditation> {
@@ -9,7 +9,6 @@ export async function fetchMeditation(id: number): Promise<Meditation> {
 
 export interface LibraryFilters {
   query?: string;
-  duration?: DurationBand | null;
   tagIds?: readonly number[];
 }
 
@@ -19,7 +18,6 @@ export function libraryUrl(filters: LibraryFilters = {}): string {
   const params = new URLSearchParams();
   const q = filters.query?.trim();
   if (q) params.set("q", q);
-  if (filters.duration) params.set("duration", filters.duration);
   if (filters.tagIds?.length) params.set("tag", filters.tagIds.join(","));
   const search = params.toString();
   return `/api/meditation/library${search ? `?${search}` : ""}`;
