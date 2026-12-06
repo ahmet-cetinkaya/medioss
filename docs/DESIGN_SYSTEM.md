@@ -339,6 +339,15 @@ The references show no text buttons; the system extends its patterns:
 
 Use at most one primary button per view.
 
+### 5.14 Dropdowns
+
+- **One component:** every single-choice dropdown, a filter in a header row or a field in a form, is the shadcn-svelte Select (bits-ui) used through `src/apps/web-ui/src/lib/components/dropdown.svelte`. Do not add a native `<select>`, a custom listbox or a second dropdown component.
+- **Anatomy:** the trigger is the glass pill of section 5.11 (48 px tall, `glass-control`, a trailing `caret-down`); the options open in a popover list with 44 px rows, a check on the chosen row, and `--accent-fill` at ≈ 15 % on the highlighted row.
+- **Name:** a filter passes `legend`, which becomes the trigger's accessible name. A form field passes `id` and keeps its visible `<Label for={id}>`.
+- **Keyboard and screen reader:** bits-ui supplies the combobox and listbox roles, arrow keys, type-ahead, Escape (focus returns to the trigger) and the selected state. Do not override them.
+- **CSP:** the popover uses no inline script or style from this repository. A new dropdown must keep that true.
+- **Not a dropdown:** a choice of at most four options that benefits from being visible stays a chip group (section 5.6), and an action list stays a menu (`ui/menu`).
+
 ---
 
 ## 6. Iconography

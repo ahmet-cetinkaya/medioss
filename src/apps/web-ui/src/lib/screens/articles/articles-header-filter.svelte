@@ -4,7 +4,7 @@
   (one row on desktop). Shares `articlesBrowse` with ArticlesContent.
 -->
 <script lang="ts">
-  import FilterDropdown from "$lib/components/filters/filter-dropdown.svelte";
+  import Dropdown from "$lib/components/dropdown.svelte";
   import { t } from "$lib/i18n/locale.svelte";
   import { ALL_CATEGORIES, articlesBrowse } from "./articles-browse.svelte";
   import { articlesMessages as m } from "./articles.messages";
@@ -24,7 +24,7 @@
 </script>
 
 {#if articlesBrowse.categories.length}
-  <FilterDropdown
+  <Dropdown
     {options}
     bind:value={articlesBrowse.category}
     legend={t(m.categoryLegend)}
