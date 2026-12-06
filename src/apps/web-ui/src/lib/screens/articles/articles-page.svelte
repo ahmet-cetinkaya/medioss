@@ -1,9 +1,24 @@
-<!-- Logic-free wrapper (plan D1): the shell gates sign-in, ArticlesContent loads. -->
+<!-- Logic-free wrapper (plan D1): the shell gates sign-in and owns the header
+     search; the category dropdown rides the header row next to it. Both show
+     on the list only, not while one article is open. -->
 <script lang="ts">
   import AppShell from "$lib/components/shell/app-shell.svelte";
+  import { t } from "$lib/i18n/locale.svelte";
   import ArticlesContent from "./articles-content.svelte";
+  import { articlesBrowse } from "./articles-browse.svelte";
+  import ArticlesHeaderFilter from "./articles-header-filter.svelte";
+  import { articlesMessages as m } from "./articles.messages";
+
+  const listing = $derived(articlesBrowse.articleId === null);
+  const search = $derived({
+    source: articlesBrowse,
+    label: t(m.searchLabel),
+  });
 </script>
 
-<AppShell screen="articles">
+<AppShell screen="articles" search={listing ? search : false}>
+  {#snippet headerActions()}
+    {#if listing}<ArticlesHeaderFilter />{/if}
+  {/snippet}
   {#snippet children()}<ArticlesContent />{/snippet}
 </AppShell>

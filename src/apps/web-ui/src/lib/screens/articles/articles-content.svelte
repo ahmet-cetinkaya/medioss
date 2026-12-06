@@ -1,10 +1,12 @@
 <!--
   @component
-  Articles reading surface: the list (category chips + title search) at
-  /articles/ and one article at /articles/<id>/. Signed-in users only (the
-  AppShell gate); admins author in Admin → Articles.
+  Articles reading surface: the list at /articles/ and one article at
+  /articles/<id>/. The search and the category dropdown live in the shell
+  header (see ArticlesPage); this shows the matching articles. Signed-in users
+  only (the AppShell gate); admins author in Admin → Articles.
 -->
 <script lang="ts">
+  import { onMount } from "svelte";
   import {
     coverUrl,
     fetchArticleCategories,
@@ -16,29 +18,20 @@
   import type { ServerReason } from "$lib/api/server-reason";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
-  import { ChipGroup } from "$lib/components/ui/chip-group/index.js";
-  import { Input } from "$lib/components/ui/input/index.js";
-  import { Label } from "$lib/components/ui/label/index.js";
   import { t } from "$lib/i18n/translate";
-  import { parseArticleId } from "./article-id";
   import ArticleReader from "./article-reader.svelte";
+  import {
+    ALL_CATEGORIES,
+    articlesBrowse as browse,
+  } from "./articles-browse.svelte";
   import { articlesMessages as m } from "./articles.messages";
 
-  const ALL = "all";
-
-  let articleId = $state(parseArticleId(location.pathname));
   let categories = $state<ArticleCategory[]>([]);
   let articles = $state<ArticleSummary[] | null>(null);
   let failure = $state<ServerReason | null>(null);
-  let category = $state<string>(ALL);
-  let search = $state("");
   let latest = 0;
 
-  $effect(() => {
-    const onPop = () => (articleId = parseArticleId(location.pathname));
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  });
+  onMount(() => browse.connect());
 
   async function load() {
     const ticket = ++latest;
@@ -47,8 +40,10 @@
       const [loadedCategories, loaded] = await Promise.all([
         fetchArticleCategories(),
         fetchArticles(
-          category === ALL ? undefined : Number(category),
-          search.trim() || undefined,
+          browse.category === ALL_CATEGORIES
+            ? undefined
+            : Number(browse.category),
+          browse.query || undefined,
         ),
       ]);
       if (ticket !== latest) return;
@@ -60,9 +55,9 @@
   }
 
   $effect(() => {
-    void category;
-    void search;
-    if (articleId === null) void load();
+    void browse.category;
+    void browse.query;
+    if (browse.articleId === null) void load();
   });
 
   const status = $derived(
@@ -74,67 +69,32 @@
           ? "empty"
           : "ready",
   );
-  const options = $derived([
-    { value: ALL, label: t(m.allCategories) },
-    ...categories.map((c) => ({ value: String(c.id), label: c.name })),
-  ]);
   const categoryName = (id: number) =>
     categories.find((c) => c.id === id)?.name ?? "";
-  const isFiltered = $derived(category !== ALL || search.trim() !== "");
-  function clearFilters() {
-    category = ALL;
-    search = "";
-  }
   const errorMessage = $derived(
     t(failureMessage(failure, m.loadFailed).message),
   );
 
   function open(event: MouseEvent, id: number) {
     event.preventDefault();
-    history.pushState(null, "", `/articles/${id}/`);
-    articleId = id;
-  }
-
-  function backToList() {
-    history.pushState(null, "", "/articles/");
-    articleId = null;
+    browse.open(id);
   }
 </script>
 
-{#if articleId !== null}
-  <ArticleReader id={articleId} onBack={backToList} />
+{#if browse.articleId !== null}
+  <ArticleReader id={browse.articleId} onBack={browse.showList} />
 {:else}
   <div class="flex flex-col gap-6">
-    <div class="grid grid-cols-1 gap-2">
-      <Label for="articles-search">{t(m.searchLabel)}</Label>
-      <Input
-        id="articles-search"
-        type="search"
-        bind:value={search}
-        maxlength={200}
-        autocomplete="off"
-      />
-    </div>
-    {#if categories.length}
-      <ChipGroup
-        {options}
-        bind:value={category}
-        name="articles-category"
-        legend={t(m.categoryLegend)}
-        legendHidden
-        showCheck={false}
-      />
-    {/if}
     <RegionState
       {status}
       {errorMessage}
       onRetry={load}
-      emptyTitle={t(isFiltered ? m.noMatchesTitle : m.noArticlesTitle)}
-      emptyText={t(isFiltered ? m.noMatchesText : m.noArticlesText)}
+      emptyTitle={t(browse.filtered ? m.noMatchesTitle : m.noArticlesTitle)}
+      emptyText={t(browse.filtered ? m.noMatchesText : m.noArticlesText)}
     >
       {#snippet emptyAction()}
-        {#if isFiltered}
-          <Button variant="secondary" onclick={clearFilters}>
+        {#if browse.filtered}
+          <Button variant="secondary" onclick={browse.clearFilters}>
             {t(m.clearFilters)}
           </Button>
         {/if}

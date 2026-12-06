@@ -1,36 +1,44 @@
 <!--
   @component
-  Library search in the shell header (DESIGN_SYSTEM §5.3; spec: Library
-  only). Submitting pushes `?q=` through `libraryQuery` (a whitespace-only
-  query clears it); back/forward and Clear search update the field.
+  Search in the shell header (DESIGN_SYSTEM §5.3). Without `config` it is the
+  Library search: submitting pushes `?q=` through `libraryQuery` (a
+  whitespace-only query clears it); back/forward and Clear search update the
+  field. `config` points it at another screen's source and label.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
   import AppIcon from "$lib/components/icons/app-icon.svelte";
   import { t } from "$lib/i18n/locale.svelte";
   import { libraryQuery } from "$lib/library/library-query.svelte";
+  import type { HeaderSearchConfig } from "./header-search-source";
   import { shellMessages } from "./shell.messages";
 
-  let { class: className = "" }: { class?: string } = $props();
+  let {
+    class: className = "",
+    config,
+  }: { class?: string; config?: HeaderSearchConfig } = $props();
+
+  const source = $derived(config?.source ?? libraryQuery);
+  const label = $derived(config?.label ?? t(shellMessages.searchLabel));
 
   const id = $props.id();
   let value = $state("");
 
-  onMount(() => libraryQuery.connect());
+  onMount(() => source.connect());
 
   // Follows the address (connect, popstate, clear); typing does not re-run it.
   $effect(() => {
-    value = libraryQuery.query;
+    value = source.query;
   });
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    libraryQuery.submit(value);
+    source.submit(value);
   }
 </script>
 
 <form role="search" class="relative {className}" onsubmit={submit}>
-  <label for={id} class="sr-only">{t(shellMessages.searchLabel)}</label>
+  <label for={id} class="sr-only">{label}</label>
   <AppIcon
     name="magnifying-glass"
     size={20}
