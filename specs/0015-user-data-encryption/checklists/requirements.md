@@ -43,6 +43,7 @@ Checked against the spec quality rules on 2026-12-06, with one hostile-reader pa
 - One corrupted value could break a whole list. FR-005 and SC-011 now keep the list and show a placeholder.
 
 Security review round 1 (4 high, 5 medium, 4 low) folded in:
+
 - T3 now covers read-only access and the admin screens; an admin reset or DB write takes the account over (A1, edge case).
 - T4 assumes the copy lacks the server key; FR-007 resolves links, fixes the encoding (32 bytes, base64 or hex) and covers the conversion commands.
 - FR-017 binds a data key and a value to user, record and field; SC-003 extended.
