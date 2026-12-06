@@ -140,6 +140,60 @@ export const DEMO_PROGRAMS: readonly DemoProgram[] = DEMO_CATEGORIES.flatMap(
 export const DEMO_SOUND_CATEGORY = "Demo Sounds";
 export const DEMO_UPLOADED_SOUNDS = ["Soft Pink Noise", "Night Hum"] as const;
 export const DEMO_MIX_NAME = "Rainy Evening";
+
+/** Body placeholders replaced by the id of the uploaded demo media. */
+export const ARTICLE_IMAGE = "{image}";
+export const ARTICLE_AUDIO = "{audio}";
+export const ARTICLE_VIDEO = "{video}";
+
+export type DemoArticle = { title: string; body: string };
+export type DemoArticleCategory = {
+  name: string;
+  articles: readonly DemoArticle[];
+};
+
+export const DEMO_ARTICLE_CATEGORIES: readonly DemoArticleCategory[] = [
+  {
+    name: "Sleep",
+    articles: [
+      {
+        title: "Falling asleep faster",
+        body: `A few habits help you wind down.\n\n## Before bed\n\n- Dim the lights an hour early\n- Keep the phone away\n- Try a body scan\n\nListen to this tone while you settle:\n\n![](media://${ARTICLE_AUDIO})\n`,
+      },
+      {
+        title: "Why a regular schedule matters",
+        body: `Going to bed at the **same time** trains your body clock.\n\n> Consistency beats duration.\n\n![](media://${ARTICLE_IMAGE})\n`,
+      },
+    ],
+  },
+  {
+    name: "Breathing",
+    articles: [
+      {
+        title: "Box breathing in four steps",
+        body: `Inhale 4, hold 4, exhale 4, hold 4.\n\n1. Sit upright\n2. Close your eyes\n3. Count each phase\n4. Repeat for two minutes\n\nWatch the demo:\n\n![](media://${ARTICLE_VIDEO})\n`,
+      },
+      {
+        title: "Breathing when you feel anxious",
+        body: `Slow your exhale. A longer exhale calms the nervous system.\n\n![](media://${ARTICLE_IMAGE})\n`,
+      },
+    ],
+  },
+  {
+    name: "Mindfulness",
+    articles: [
+      {
+        title: "What is mindfulness?",
+        body: `Mindfulness is paying attention to *this moment* without judging it.\n\n### Try it now\n\nNotice five things you can see.\n\n![](media://${ARTICLE_IMAGE})\n`,
+      },
+      {
+        title: "A five-minute daily practice",
+        body: "Start small.\n\n| Day | Minutes |\n|---|---|\n| Mon | 5 |\n| Wed | 7 |\n| Fri | 10 |\n",
+      },
+    ],
+  },
+];
+
 export const MOOD_DAYS = 45;
 export const MEDITATION_DAYS = [1, 2, 4, 5, 8, 9, 10, 14, 15, 21];
 
@@ -196,6 +250,7 @@ function cachedCover(index: number): string {
 export type DemoFiles = {
   tone: string;
   loop: string;
+  clip: string;
   covers: string[];
 };
 
@@ -226,6 +281,27 @@ export function ensureDemoFiles(): DemoFiles {
       loop,
     ]);
   }
+  const clip = path.join(demoDir, "clip.mp4");
+  if (!fs.existsSync(clip)) {
+    ffmpeg([
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=duration=5:size=480x270:rate=15",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:duration=5",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-shortest",
+      clip,
+    ]);
+  }
   const covers = DEMO_PROGRAMS.map((_, index) => cachedCover(index));
-  return { tone, loop, covers };
+  return { tone, loop, clip, covers };
 }
