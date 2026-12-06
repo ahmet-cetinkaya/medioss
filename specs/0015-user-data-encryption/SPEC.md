@@ -20,10 +20,10 @@ The change must hold against these four cases. Each requirement below traces to 
 
 - **T1, stolen copy.** A person gets the database file, its journal files or the media folder. They do not have the server key. They must not read any protected content.
 - **T2, cross-user read.** A signed-in member reads data through a defect in an ownership check, or a record's owner link is changed in storage. They must not read another user's protected content.
-- **T3, curious admin.** An admin uses the app, or reads the database or a backup directly, without the server key. They must not read another user's protected content.
-- **T4, backup copy.** A copy of the data directory, made by any method, stays unreadable without the server key.
+- **T3, curious admin.** An admin uses the app's admin screens, or has read-only access to the database or a backup, and does not have the server key. They must not read another user's protected content through the admin screens or in those copies. An admin who resets a member's password, or who can write to the database, can take over that member's account and then read it as that member (A1). T3 does not cover that.
+- **T4, backup copy.** A copy of the data directory, made by any method, stays unreadable without the server key. The threat model assumes the copy does not include the server key. An operator who keeps the key where the same backup collects it (for example `.env` beside `./.data`) loses this protection.
 
-Not in the threat model: a person who holds both the server key and the data, or who controls the running server process. See Assumptions (A1) and Out of Scope.
+Not in the threat model: a person who holds both the server key and the data, who can write to the database, or who controls the running server process. See Assumptions (A1) and Out of Scope.
 
 ## Terminology
 
@@ -38,7 +38,7 @@ Not in the threat model: a person who holds both the server key and the data, or
 - **Server key**: one secret per instance. The operator supplies it through configuration or the environment. It protects every user data key. It is never stored in the data directory.
 - **Plain form**: protected content stored so that a reader of the file can read it without a key.
 - **Conversion**: the one-time change of protected content from plain form to encrypted form on an instance that already has data.
-- **Key rotation**: replacing the server key with a new one, so that the old key no longer opens the instance.
+- **Key rotation**: replacing the server key with a new one, so that the old key no longer opens the instance. Out of scope here (spec 0016, proposed).
 - **Data directory**: `$MEDIOSS_DATA_DIR`, which holds the database file, its journal files and the media folder (docs/DEPLOYMENT.md, Backup Strategy).
 - **Marker**: a unique test string written into protected content, so that a byte search can show whether it appears in plain form anywhere.
 
@@ -77,7 +77,7 @@ Priority reason: without conversion, every existing instance keeps its plain not
 
 - **Given** an instance with plain protected content, **when** the new version starts, **then** every item is converted before the first request is served, and every item reads back the same (FR-009).
 - **Given** a conversion that is stopped part way, **when** the server starts again, **then** the conversion continues and ends with no item lost or duplicated (FR-009).
-- **Given** a finished conversion, **when** the data directory is searched for markers, including deleted space in the database file, **then** none is found (FR-009).
+- **Given** a finished conversion, **when** the data directory is searched for markers, **then** no marker is found in any byte that reading the files of the data directory returns, deleted space and journal files included (FR-009).
 
 ### US4: Account changes keep my data, and deleting my account destroys it (Priority: P2)
 
@@ -103,37 +103,30 @@ Priority reason: a silent fallback to plain storage, or a start with the wrong k
 - **Given** no server key, **when** the server starts, **then** it stops with a message that names the missing setting, and the data directory is not changed (FR-007).
 - **Given** a key that is not the one that protects the existing user data keys, **when** the server starts, **then** it stops with a message that says the key does not match, and the key value appears nowhere in the output (FR-007).
 
-### US6: The operator can replace the server key (Priority: P3)
-
-As an operator, I want to replace the server key without data loss, so that I can respond when the key may have leaked.
-
-Priority reason: it is needed after a suspected leak, which is rare. The other stories deliver value without it.
-
-**Independent test:** rotate the key on a copy of an instance, then start with the old key and with the new key.
-
-- **Given** an instance and a new server key, **when** the operator runs the rotation, **then** the server starts with the new key, refuses the old key, and every member reads every note (FR-008).
-- **Given** a rotation that is stopped part way, **when** the operator runs it again, **then** it completes and no user data key is lost (FR-008).
-
 ## Functional Requirements
 
 ### ADDED
 
-- **FR-001** (US1; T1, T3, T4) THE SYSTEM SHALL store protected content only in encrypted form: in the database, in its journal files, in the media folder, and in any temporary file that remains after the request that wrote it ends.
+- **FR-001** (US1; T1, T3, T4) THE SYSTEM SHALL write protected content only in encrypted form: in the database, in its journal files, in the media folder, and in any temporary file that remains after the request that wrote it ends.
 - **FR-002** (US2; T2) THE SYSTEM SHALL encrypt each user's protected content with that user's own user data key, and SHALL never use one user data key for two users.
 - **FR-003** (US2; T2) IF protected content is read in the context of a user who is not its owner (including a record whose owner link was changed in storage, or an encrypted value copied into another user's record) THEN THE SYSTEM SHALL not reveal it: a request for that item answers 404, as for a missing item today, and a value that appears inside the reading user's own record shows the placeholder of FR-005.
 - **FR-004** (US1) WHEN the owner reads their own protected content THE SYSTEM SHALL return exactly the value they saved (the same characters, or the same file bytes) on every screen and response that shows it today.
-- **FR-005** (US2) IF an item of protected content cannot be decrypted for its owner THEN THE SYSTEM SHALL still return the rest of the list or page, show a fixed placeholder in place of that value ("This note cannot be read." for a note, "This name cannot be read." for a mix name, both in English and Turkish; the default picture for a profile picture), let the owner delete or replace the item, and log the item's identity without its content.
+- **FR-005** (US2) IF an item of protected content cannot be decrypted for its owner THEN THE SYSTEM SHALL still return the rest of the list or page, show a fixed placeholder in place of that value ("This note cannot be read." for a note, "This name cannot be read." for a mix name, both in English and Turkish; the default picture for a profile picture), let the owner delete or replace the item, and log the item's identity without its content. Changed bytes of a protected value never give a different readable value: they give the placeholder.
 - **FR-006** (US1, US5; T1, T4) THE SYSTEM SHALL protect every user data key with the server key, and SHALL never write the server key or an unprotected user data key to the database, the data directory, a log, an error message or a response.
-- **FR-007** (US5) IF at startup the server key is missing, holds less than 32 bytes of key material, is read from a file inside the data directory, or does not match the key that protects the existing user data keys THEN THE SYSTEM SHALL refuse to start, print a message that names the problem and the setting (never the value), and change nothing in the data directory.
-- **FR-008** (US6) WHEN the operator runs the key rotation with the current and a new server key THE SYSTEM SHALL protect every user data key with the new key without changing any protected content, SHALL refuse the old key after the rotation completes, and SHALL resume an interrupted rotation without loss of any user data key.
-- **FR-009** (US3) WHEN the server starts, or the operator runs the conversion on a data directory without starting the server, and protected content exists in plain form THE SYSTEM SHALL convert it before it serves any request. A second run SHALL change nothing, a run after an interruption SHALL continue where the last one stopped, the conversion SHALL lose and duplicate no item, and SHALL leave no plain copy anywhere in the data directory, including deleted space in the database file and its journal files.
+- **FR-007** (US5) IF the server key is missing, is not exactly 32 bytes after decoding (base64 or hex; a passphrase is refused), is read from a file inside the data directory (after resolving links), or does not match the key that protects the existing user data keys THEN THE SYSTEM SHALL refuse to start, and refuse to run the conversion and the reverse conversion, print a message that names the problem and the setting (never the value), and change nothing in the data directory. The check against the existing keys is fixed at the first start of this version, also on an instance that already has users.
+- **FR-008** (US5) THE SYSTEM SHALL keep protected content independent of the value of the server key, so that a later change can replace the server key without re-encrypting any protected content. The replacement itself is out of scope (spec 0016, proposed).
+- **FR-009** (US3; T1, T4) WHEN the server starts, or the operator runs the conversion on a data directory without starting the server, and protected content exists in plain form THE SYSTEM SHALL convert it before it serves any request. A second run SHALL change nothing, a run after an interruption SHALL continue where the last one stopped, and the conversion SHALL lose and duplicate no item. After the conversion completes, no byte that reading the files of the data directory returns holds a plain copy, free pages and journal files included. Copies kept by storage below the files, or outside the data directory, cannot be erased by the system. The operator documentation recommends disk encryption for that reason.
 - **FR-010** (US4) WHEN a user's password is changed by the user, reset by the admin, or reset with the `reset-password` operator command THE SYSTEM SHALL keep all of that user's protected content readable to that user.
-- **FR-011** (US4; T4) WHEN a user is deleted THE SYSTEM SHALL destroy that user's data key as part of the deletion, so that no protected item of that user that remains anywhere in the data directory can be decrypted, even with the server key.
+- **FR-011** (US4; T4) WHEN a user is deleted THE SYSTEM SHALL destroy that user's data key as part of the deletion, so that no copy of the key remains in the database or its journal files. Copies made before the deletion (backups) can still be opened with the server key until the server key is replaced (spec 0016, proposed).
 - **FR-012** (US4) WHEN a user exports their data THE SYSTEM SHALL produce the same file as spec 0008, with protected content as readable text that opens without any key, and with only the requesting user's data.
 - **FR-013** (US4) WHEN a user imports an export file THE SYSTEM SHALL store the imported protected content under the importing user's data key, and SHALL apply the duplicate detection of spec 0008 (FR-007 there) to the readable values.
 - **FR-014** (US1; T1) THE SYSTEM SHALL compute statistics, trends, timeline order, filters and sort order only from unprotected data, and SHALL offer no server-side search over protected content.
 - **FR-015** (US1; T1, T3) THE SYSTEM SHALL never write protected content in readable form to a log or an error message, at any log level.
-- **FR-016** (US3) THE SYSTEM SHALL remove the plain form of an item only after it has read back the encrypted form and found it equal to the original. WHEN the operator runs the reverse conversion with the server key THE SYSTEM SHALL return every protected item to plain form, so that an upgrade can be undone without a backup.
+- **FR-016** (US3) A conversion that stops part way SHALL leave every item readable in its earlier form, and SHALL remove the plain form of an item only after the encrypted form has been read back and found equal to the original. WHEN the operator runs the reverse conversion with the server key THE SYSTEM SHALL return every protected item to plain form, so that an upgrade can be undone without a backup.
+- **FR-017** (US2; T2, T3) A user data key SHALL open only for the user it was made for, and a protected value SHALL open only in the user, record and field it was written for. A key or value moved to another user, record or field gives the 404 or the placeholder of FR-003.
+- **FR-018** (US5) IF a user's data key exists but cannot be opened THEN THE SYSTEM SHALL refuse every new protected write for that user, SHALL never replace that key with a new one, and SHALL show the placeholder of FR-005 for that user's protected content.
+- **FR-019** (US1; T1) Saving the same value twice, by the same user or by different users, SHALL store different bytes each time.
+- **FR-020** (US3; T3) After the conversion has completed, a plain protected value found in storage SHALL show the placeholder of FR-005 and SHALL never be converted by a request or by startup. Only the operator's conversion command converts again.
 
 ### PRESERVED
 
@@ -169,7 +162,7 @@ Operators see new startup messages (FR-007) and a conversion report (FR-009) in 
 
 ## Key Entities
 
-- **Server key**: one per instance. Supplied by the operator from outside the data directory. Protects every user data key. Replaced only by key rotation.
+- **Server key**: one per instance. Supplied by the operator from outside the data directory. Protects every user data key. Replaced only by key rotation (spec 0016, proposed).
 - **User data key**: one per user. Created before the user's first protected item is stored. Stored only in protected form. Destroyed when the user is deleted.
 - **Protected item**: one value of protected content. It belongs to exactly one user and opens only with that user's data key.
 - **Key check**: a stored value that lets startup confirm that the supplied server key is the right one, without revealing the key.
@@ -179,22 +172,22 @@ Operators see new startup messages (FR-007) and a conversion report (FR-009) in 
 
 - **SC-001** (FR-001, FR-006, FR-015) Two members save markers in every kind of protected content, with the log at its most verbose level. A byte search of a copy of the data directory (database, journal files, media) and of the full server log finds 0 markers and 0 bytes of the server key. The search runs once on a running server and once after it stops.
 - **SC-002** (FR-004) For 100% of seeded items, including notes with emoji, Turkish characters, newlines and the longest length the app accepts, each screen shows the exact saved value, and each profile picture is returned byte for byte.
-- **SC-003** (FR-002, FR-003) For each kind of protected content, moving a record's owner link to a second member, and copying an encrypted value into a second member's record, gives that member a 404 or the placeholder in 100% of cases, and the marker in 0 responses.
-- **SC-004** (FR-007) Each of the four bad-key cases (missing, short, file inside the data directory, wrong key) stops the server within 3 seconds with a message that names the problem. The key value appears in 0 output lines. A checksum of every file in the data directory is the same before and after.
-- **SC-005** (FR-009) On a copy of the spec 0013 reference data set, where every mood entry has a note and the member has a note on each of the 50 meditations, the conversion completes within 60 seconds on the reference machine. The item count and every value are the same before and after, and a marker search finds 0 markers. A second run changes nothing. A run killed at three different points and restarted ends with the same result.
+- **SC-003** (FR-002, FR-003, FR-017) For each kind of protected content, moving a record's owner link to a second member, copying an encrypted value into a second member's record, copying a wrapped user data key into a second member's key record, and moving a value to another field or record of the same member, gives a 404 or the placeholder in 100% of cases, and the marker in 0 responses.
+- **SC-004** (FR-007) Each of the five bad-key cases (missing, wrong length or encoding, file inside the data directory, a link to such a file, wrong key) stops the server within 3 seconds with a message that names the problem. The key value appears in 0 output lines. A checksum of every file in the data directory is the same before and after.
+- **SC-005** (FR-009, FR-016, FR-020) On a copy of the spec 0013 reference data set, where every mood entry has a note and the member has a note on each of the 50 meditations, the conversion completes within 60 seconds on the reference machine. The item count and every value are the same before and after, and a marker search finds 0 markers. A second run changes nothing. A run killed at three different points and restarted ends with the same result.
 - **SC-006** (FR-010) After a self-service password change, an admin reset and an operator command reset, 100% of the member's protected content is readable.
-- **SC-007** (FR-011) After a member is deleted, an encrypted item of that member saved before the deletion and put back into storage cannot be opened by the server with the server key (0 of all such items open).
+- **SC-007** (FR-011) After a member is deleted, a byte search of the database file and its journal files finds 0 copies of that member's wrapped data key, and an encrypted item of that member put back into storage cannot be opened (0 of all such items open). A backup copy made before the deletion still opens with the server key; the operator documentation says so.
 - **SC-008** (FR-012, FR-013) The export and import round trip of spec 0008 (its SC-001) gives the same result on an encrypted instance, also when the target instance has a different server key. The export file contains the notes as readable text.
 - **SC-009** (FR-014; PB-8) On the reference data set of SC-005, every spec 0013 target is still met: first content of Mood within 1 second, and the server answers the Mood list, Mood statistics and the timeline within their 0013 targets at the 95th percentile. A Mood list of 100 notes takes at most 5 ms more server time than the same list before this change. An already converted instance starts and answers its health check within 3 seconds.
-- **SC-010** (FR-008) After a rotation, the server starts with the new key and refuses the old key, and 100% of protected content is readable. A rotation killed part way and run again completes with 0 lost user data keys.
-- **SC-011** (FR-005) With one corrupted item in a list of 100, the list shows 99 values and 1 placeholder, the owner deletes the corrupted item, and the accessibility scan passes in English and Turkish.
-- **SC-013** (FR-016) On a copy of the reference data set, a conversion followed by the reverse conversion gives, for 100% of items, the same value as before. A conversion in which one write is made to fail leaves the plain form of that item in place and no item lost.
+- **SC-010** (FR-008) The stored form of a protected value and of a wrapped user data key holds no copy of the server key and no value derived from it other than the wrapping itself, shown by a unit test that re-wraps one user data key under a second server key and reads the same content.
+- **SC-011** (FR-005, FR-018, FR-019, FR-020) With one corrupted item in a list of 100, the list shows 99 values and 1 placeholder, changed bytes never give a different readable value, a plain value injected after conversion shows the placeholder, a user whose data key cannot be opened gets no new protected write and keeps the old key, the same value saved twice gives different bytes; the owner deletes the corrupted item, and the accessibility scan passes in English and Turkish.
 - **SC-012** (PB-1 to PB-8) The existing unit, route, end-to-end and accessibility suites pass without changes to their expectations.
+- **SC-013** (FR-016) On a copy of the reference data set, a conversion followed by the reverse conversion gives, for 100% of items, the same value as before. A conversion in which one write is made to fail leaves the plain form of that item in place and no item lost.
 
 ## Edge Cases
 
 - **Empty values.** A mood entry without a note stays without a note. An empty value is not encrypted into a non-empty value. The fact that a note exists, and its approximate length, stay visible (Assumption A6).
-- **Fresh instance.** With no users, any valid server key is accepted and becomes the instance key. The first user's data key is made before the first protected item is stored.
+- **Fresh instance.** With no users, any valid server key is accepted and becomes the instance key. The first user's data key is made before the first protected item is stored. On an instance that already has users but no key check yet, the first start of this version fixes the key check (FR-007).
 - **Lost server key.** All protected content is permanently unreadable. Startup refuses (FR-007). There is no recovery path. Operator documentation says this in plain words.
 - **Backup restored to a new host.** It works only with the same server key. With a different key, startup refuses (FR-007).
 - **Backups taken before conversion.** They still hold plain content. The system cannot change them. Operator documentation tells the operator to destroy or protect them.
@@ -202,15 +195,16 @@ Operators see new startup messages (FR-007) and a conversion report (FR-009) in 
 - **Concurrent first writes.** Two requests from a new user at the same moment create exactly one user data key.
 - **Account created or deleted during conversion.** Not possible: the server serves no request until the conversion ends (FR-009).
 - **Deletion stops part way.** If the key is destroyed and some rows remain, those rows can no longer be read. The next run of the deletion removes them (PB-6).
-- **Rotation stops part way.** Every user data key stays readable with the old key or the new key, and a second run completes the rotation (FR-008).
-- **Corrupted or tampered value.** The placeholder is shown (FR-005). Changed bytes never give a different readable value.
+- **Corrupted or tampered value.** The placeholder is shown (FR-005).
 - **Temporary files.** A profile picture is processed before it is stored. No readable copy of it remains in the data directory after the request ends (FR-001). The temporary folder is still emptied at startup.
 - **Import duplicates.** Duplicate detection compares readable values, so an import of the same file twice adds nothing (FR-013).
+- **Admin password reset.** An admin who resets a member's password can sign in as that member and read everything the member reads (A1). The member notices because the old password stops working.
+- **Server key beside the data.** A key stored in `.env` or the container environment next to `./.data` is in the same host backup (T4). Operator documentation says to keep the key outside the backup set.
 - **Server key in a process listing or log.** The key is never printed (FR-006, FR-007). Operator documentation recommends an environment variable or a secret file over a command-line argument.
 
 ## Assumptions
 
-- **A1. Decision (owner may overturn): user data keys are protected by the server key, not derived from the user's password.** A password reset, an admin reset or the `reset-password` operator command keeps the user's data (FR-010). Trade-off: an operator who has both the server key and the data can read every user's protected content. Keys derived from the password would stop that, but a forgotten password would then mean the permanent loss of all of that user's notes, and an admin reset would erase them. A self-hosted wellness app for a household or a small group favours recovery.
+- **A1. Decision (owner may overturn): user data keys are protected by the server key, not derived from the user's password.** A password reset, an admin reset or the `reset-password` operator command keeps the user's data (FR-010). Trade-off: an operator who has both the server key and the data can read every user's protected content. Keys derived from the password would stop that, but a forgotten password would then mean the permanent loss of all of that user's notes, and an admin reset would erase them. A self-hosted wellness app for a household or a small group favours recovery. The same choice means an admin who resets a member's password, or who can write to the database, can take over that member's account and read the content as that member. T3 covers read-only access and the admin screens only. A notice to the member about a password reset is out of scope.
 - **A9. Decision (owner may overturn): the upgrade is reversible without a backup.** The conversion keeps each plain item until its encrypted form is verified, and an operator command converts back to plain form. Backups taken before the upgrade still hold plain content (see Edge Cases).
 - **A2.** The server key is a new, separate setting. It is not `SESSION_SECRET`, which stays only the first-run setup check. The setup script and the operator documentation tell the operator how to make and keep it.
 - **A3.** The conversion runs at startup by default, so an upgrade needs no extra step. The same conversion can also run as an operator command on a data directory without starting the server, so an operator can test it on a copy first.
@@ -227,11 +221,13 @@ Operators see new startup messages (FR-007) and a conversion report (FR-009) in 
 - Encryption of the whole database file. Host disk encryption stays the recommendation in addition to this change.
 - Encryption of the items listed under "What stays unencrypted".
 - Rotation of one user's data key on demand.
+- Replacing the server key (key rotation) and the threat model of responding to a leaked key. Proposed as spec 0016.
+- Core dumps and swap: an attacker who controls the host memory is outside the threat model (see the process-control exclusion).
 - Recovery or escrow of a lost server key.
 - An external key service or a hardware key store.
 - Changing or purging backups made before the conversion.
 - Server-side search of note text.
-- **Split:** proposed `0015-user-data-encryption` (FR-001 to FR-007, FR-009 to FR-016) and `0016-server-key-rotation` (FR-008). Kept as one by default: rotation is one requirement and must be designed together with how user data keys are protected. The owner may split it.
+- **Split (decided after review):** key rotation moves to `0016-server-key-rotation`. This spec keeps only FR-008, which prevents the design from blocking it.
 
 ## Clarifications
 

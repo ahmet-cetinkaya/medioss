@@ -10,11 +10,11 @@ Checked against the spec quality rules on 2026-12-06, with one hostile-reader pa
 
 ## Requirement completeness
 
-- [x] Every FR uses an EARS pattern with SHALL and one observable behavior (FR-001 to FR-015).
+- [x] Every FR uses an EARS pattern with SHALL and one observable behavior (FR-001 to FR-020).
 - [x] Every FR traces to a user story and to a threat (T1 to T4). Every story has a priority reason, an independent test and at least two scenarios.
 - [x] Every SC is measurable (count, percentage or time) and can be checked without reading the code (SC-001 to SC-012).
 - [x] User experience lists the flow and the one new state (the unreadable placeholder), with accessibility, and the state is covered by FR-005 and SC-011.
-- [x] Edge cases cover empty values, invalid and missing keys, boundaries (corrupted value, lost key), concurrent first writes, unauthorized reads (FR-003) and failures (interrupted conversion, rotation and deletion).
+- [x] Edge cases cover empty values, invalid and missing keys, boundaries (corrupted value, lost key), concurrent first writes, unauthorized reads (FR-003) and failures (interrupted conversion and deletion).
 - [x] Key entities are listed (server key, user data key, protected item, key check, conversion progress).
 - [x] PRESERVED statements are present: PB-1 to PB-8.
 - [x] Assumptions are listed (A1 to A8), including the owner-overturnable key decision (A1). No silent guess remains in the requirement text.
@@ -29,7 +29,7 @@ Checked against the spec quality rules on 2026-12-06, with one hostile-reader pa
 
 ## Notes
 
-- Size: the spec has 15 FRs. Out of Scope says: "**Split:** proposed `0015-user-data-encryption` (FR-001 to FR-007, FR-009 to FR-015) and `0016-server-key-rotation` (FR-008). Kept as one by default". The owner has not decided yet. Even after the proposed split, 0015 holds 14 FRs. Specs 0013 (14 FRs) and 0014 (17 FRs) also pass the limit, so the repository accepts larger single-capability specs.
+- Size: the spec has 19 FRs after the review split key rotation out to 0016 (only FR-008 stays, as a design constraint). Specs 0013 (14 FRs) and 0014 (17 FRs) also pass the limit, so the repository accepts larger single-capability specs.
 
 ## Hostile-reader findings fixed in place
 
@@ -41,3 +41,12 @@ Checked against the spec quality rules on 2026-12-06, with one hostile-reader pa
 - A record's owner link changed directly in storage was not covered by the ownership check. FR-003 and SC-003 now cover it.
 - A key file placed inside the data directory would defeat "never beside the data". FR-007 now refuses it.
 - One corrupted value could break a whole list. FR-005 and SC-011 now keep the list and show a placeholder.
+
+Security review round 1 (4 high, 5 medium, 4 low) folded in:
+- T3 now covers read-only access and the admin screens; an admin reset or DB write takes the account over (A1, edge case).
+- T4 assumes the copy lacks the server key; FR-007 resolves links, fixes the encoding (32 bytes, base64 or hex) and covers the conversion commands.
+- FR-017 binds a data key and a value to user, record and field; SC-003 extended.
+- FR-011 and SC-007 no longer promise erasure of earlier backups.
+- FR-009 wiping is stated at file level; disk encryption recommended.
+- FR-018 (key that cannot open), FR-019 (equal values give different bytes), FR-020 (plain value after conversion shows placeholder) added; FR-001 and FR-016 reworded.
+- Rotation split to 0016; core dumps and swap named in Out of Scope; SC order fixed.
