@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SESSION_SECRET: ci-e2e-not-a-real-secret
+      MEDIOSS_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
       MEDIOSS_ORIGIN: http://localhost
       SESSION_COOKIE_SECURE: "false"
     steps:
@@ -106,6 +107,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SESSION_SECRET: ci-e2e-not-a-real-secret
+      MEDIOSS_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
     steps:
       - uses: actions/checkout@v7
 
@@ -147,6 +149,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SESSION_SECRET: ci-smoke-test-not-a-real-secret
+      MEDIOSS_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
       MEDIOSS_ORIGIN: http://localhost:3000
       SESSION_COOKIE_SECURE: "false"
     steps:

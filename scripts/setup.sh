@@ -42,24 +42,47 @@ if [[ -z "${current// /}" ]]; then
   fi
   echo "• Generated SESSION_SECRET ($(command -v openssl >/dev/null 2>&1 && echo openssl || echo urandom), 256-bit)"
 else
-  echo "• SESSION_SECRET already set — keeping it"
+  echo "• SESSION_SECRET already set - keeping it"
 fi
 
-# 3. Data directory (must match MEDIOSS_DATA_DIR in .env)
+# 3. MEDIOSS_ENCRYPTION_KEY: generate only when both it and the key file
+# setting are empty or absent (the server refuses when both are set)
+enc_line() { grep -E '^MEDIOSS_ENCRYPTION_KEY=' .env || true; }
+enc_current=$(enc_line | cut -d= -f2-)
+enc_file_current=$(grep -E '^MEDIOSS_ENCRYPTION_KEY_FILE=' .env | cut -d= -f2- || true)
+if [[ -n "${enc_file_current// /}" ]]; then
+  echo "• MEDIOSS_ENCRYPTION_KEY_FILE is set - not generating MEDIOSS_ENCRYPTION_KEY"
+elif [[ -z "${enc_current// /}" ]]; then
+  if command -v openssl >/dev/null 2>&1; then
+    enc_secret=$(openssl rand -base64 32)
+  else
+    enc_secret=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  fi
+  if [[ -n "$(enc_line)" ]]; then
+    sed -i.bak "s|^MEDIOSS_ENCRYPTION_KEY=.*|MEDIOSS_ENCRYPTION_KEY=${enc_secret}|" .env && rm -f .env.bak
+  else
+    printf '\nMEDIOSS_ENCRYPTION_KEY=%s\n' "$enc_secret" >> .env
+  fi
+  echo "• Generated MEDIOSS_ENCRYPTION_KEY ($(command -v openssl >/dev/null 2>&1 && echo openssl || echo urandom), stored in .env)"
+else
+  echo "• MEDIOSS_ENCRYPTION_KEY already set - keeping it"
+fi
+
+# 4. Data directory (must match MEDIOSS_DATA_DIR in .env)
 data_dir=$(grep -E '^MEDIOSS_DATA_DIR=' .env | head -1 | cut -d= -f2-)
 data_dir=${data_dir:-./data}
 mkdir -p "$data_dir"
 echo "• Data directory ready: $data_dir"
 
-# 4. Web UI build (skip when already built)
+# 5. Web UI build (skip when already built)
 if [[ -d src/apps/web-ui/dist ]]; then
   echo "• Web UI already built (src/apps/web-ui/dist)"
 else
   if command -v bun >/dev/null 2>&1; then
-    echo "• Building web UI…"
+    echo "• Building web UI..."
     (cd src/apps/web-ui && bun install --frozen-lockfile && bun run build)
   else
-    echo "! bun not found — skipping UI build; run it later:" >&2
+    echo "! bun not found - skipping UI build; run it later:" >&2
     echo "    cd src/apps/web-ui && bun install && bun run build" >&2
   fi
 fi
