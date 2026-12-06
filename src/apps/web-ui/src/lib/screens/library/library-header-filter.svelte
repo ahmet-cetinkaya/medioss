@@ -4,7 +4,7 @@
   (one row on desktop). Shares `libraryFilter` with LibraryContent.
 -->
 <script lang="ts">
-  import FilterSelect from "$lib/components/filters/filter-select.svelte";
+  import Dropdown from "$lib/components/dropdown.svelte";
   import { t } from "$lib/i18n/locale.svelte";
   import { libraryMessages as m } from "./library.messages";
   import { libraryFilter } from "./library-filter.svelte";
@@ -18,7 +18,7 @@
   ]);
 </script>
 
-<FilterSelect
+<Dropdown
   {options}
   bind:value={libraryFilter.value}
   legend={t(m.filterLegend)}

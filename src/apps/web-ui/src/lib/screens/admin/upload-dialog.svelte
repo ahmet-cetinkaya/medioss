@@ -5,6 +5,7 @@
     uploadAudio,
     type Program,
   } from "$lib/api/meditation";
+  import Dropdown from "$lib/components/dropdown.svelte";
   import FormDialog from "$lib/components/dialogs/form-dialog.svelte";
   import { Input } from "$lib/components/ui/input/index.js";
   import { Label } from "$lib/components/ui/label/index.js";
@@ -17,7 +18,6 @@
   import DescriptionCounter from "./description-counter.svelte";
   import { DESCRIPTION_MAX, descriptionLength } from "./meditations-logic";
   import { say } from "./meditations-say";
-  import NativeSelect from "./native-select.svelte";
 
   let {
     id,
@@ -77,12 +77,16 @@
 >
   <div class="grid grid-cols-1 gap-2">
     <Label for="{id}-upload-program">{t(m.program)}</Label>
-    <NativeSelect id="{id}-upload-program" bind:value={programPick}>
-      <option value="" disabled>{t(adminMessages.chooseOption)}</option>
-      {#each programs as program (program.id)}
-        <option value={String(program.id)}>{program.title}</option>
-      {/each}
-    </NativeSelect>
+    <Dropdown
+      id="{id}-upload-program"
+      options={programs.map((program) => ({
+        value: String(program.id),
+        label: program.title,
+      }))}
+      bind:value={programPick}
+      placeholder={t(adminMessages.chooseOption)}
+      class="sm:max-w-none"
+    />
   </div>
   <div class="grid grid-cols-1 gap-2">
     <Label for="{id}-audio">{t(m.audioFile)}</Label>

@@ -21,6 +21,7 @@
     isEmbedded,
   } from "$lib/articles/insert-embed";
   import { renderArticleHtml } from "$lib/articles/render-article-html";
+  import Dropdown from "$lib/components/dropdown.svelte";
   import { announce } from "$lib/components/feedback/announcer.svelte";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -180,16 +181,18 @@
   </div>
   <div class="grid grid-cols-1 gap-2">
     <Label for="article-category">{t(m.categoryLabel)}</Label>
-    <select
+    <Dropdown
       id="article-category"
-      class="focus-ring min-h-11 rounded-tile bg-surface-solid px-3"
-      bind:value={categoryId}
+      options={categories.map((category) => ({
+        value: String(category.id),
+        label: category.name,
+      }))}
+      bind:value={
+        () => String(categoryId), (picked) => (categoryId = Number(picked))
+      }
       required
-    >
-      {#each categories as category (category.id)}
-        <option value={category.id}>{category.name}</option>
-      {/each}
-    </select>
+      class="sm:max-w-none"
+    />
   </div>
   <div class="flex flex-wrap items-center gap-3">
     <Label for="article-cover">{t(m.coverLabel)}</Label>

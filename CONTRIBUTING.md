@@ -6,6 +6,7 @@ Thanks for helping. By contributing you agree that your work is licensed under [
 
 - Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Modules never depend on each other, and layers point downward only.
 - The UI follows [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
+- Every dropdown (a filter or a form field) is the shadcn-svelte Select, used through `src/apps/web-ui/src/lib/components/dropdown.svelte`. Do not add a native `<select>` ([`DESIGN_SYSTEM.md` §5.14](docs/DESIGN_SYSTEM.md#514-dropdowns)).
 - Feature work is specified under `specs/NNNN-<name>/` (what and why) with a `PLAN.md` (decisions and tasks). For a larger change, open an issue first so we can agree on the behavior.
 
 ## Set up and check
