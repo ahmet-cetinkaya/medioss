@@ -29,3 +29,22 @@ test("admin tabs omit check icons", async ({ page }) => {
   await expect(tabs).toBeVisible();
   await expect(tabs.locator("svg")).toHaveCount(0);
 });
+
+// One `heading` line is 26 px; a word broken across lines doubles that.
+const SINGLE_LINE_HEADING_MAX_PX = 40;
+
+for (const section of ["meditations", "articles"]) {
+  test(`admin ${section} categories heading stays on one line`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/admin/${section}/`);
+    const heading = page.getByRole("heading", {
+      name: "Categories",
+      exact: true,
+    });
+    await expect(heading).toBeVisible();
+    const box = await heading.boundingBox();
+    expect(box?.height).toBeLessThan(SINGLE_LINE_HEADING_MAX_PX);
+  });
+}
