@@ -3,7 +3,7 @@
   Length filter control for the Library screen (spec 0014 FR-001, FR-012).
 -->
 <script lang="ts">
-  import FilterSelect from "$lib/components/filters/filter-select.svelte";
+  import Dropdown from "$lib/components/dropdown.svelte";
   import type { DurationBand } from "$lib/api/meditation-types";
   import { t } from "$lib/i18n/locale.svelte";
   import { libraryMessages as m } from "./library.messages";
@@ -23,4 +23,4 @@
     libraryQuery.setDuration(value === "" ? null : (value as DurationBand));
 </script>
 
-<FilterSelect {options} bind:value={read, write} legend={t(m.lengthLegend)} />
+<Dropdown {options} bind:value={read, write} legend={t(m.lengthLegend)} />

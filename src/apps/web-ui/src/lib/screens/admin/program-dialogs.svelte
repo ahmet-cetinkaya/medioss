@@ -12,6 +12,7 @@
   } from "$lib/api/meditation";
   import ConfirmDialog from "$lib/components/dialogs/confirm-dialog.svelte";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
+  import Dropdown from "$lib/components/dropdown.svelte";
   import FormDialog from "$lib/components/dialogs/form-dialog.svelte";
   import { Input } from "$lib/components/ui/input/index.js";
   import { Label } from "$lib/components/ui/label/index.js";
@@ -20,7 +21,6 @@
   import { t } from "$lib/i18n/locale.svelte";
   import { meditationAdminMessages as m } from "./admin.messages";
   import { say } from "./meditations-say";
-  import NativeSelect from "./native-select.svelte";
 
   const COVER_ACCEPT = "image/png,image/jpeg,image/webp";
 
@@ -174,12 +174,18 @@
   </div>
   <div class="grid grid-cols-1 gap-2">
     <Label for="{id}-edit-category">{t(m.categoryHeading)}</Label>
-    <NativeSelect id="{id}-edit-category" bind:value={editCategory}>
-      <option value="">{t(m.uncategorized)}</option>
-      {#each categories as category (category.id)}
-        <option value={String(category.id)}>{category.name}</option>
-      {/each}
-    </NativeSelect>
+    <Dropdown
+      id="{id}-edit-category"
+      options={[
+        { value: "", label: t(m.uncategorized) },
+        ...categories.map((category) => ({
+          value: String(category.id),
+          label: category.name,
+        })),
+      ]}
+      bind:value={editCategory}
+      class="sm:max-w-none"
+    />
   </div>
   <div class="grid grid-cols-1 gap-2">
     <Label for="{id}-edit-cover">{t(m.cover)}</Label>

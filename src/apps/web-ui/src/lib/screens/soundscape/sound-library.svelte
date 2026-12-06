@@ -18,7 +18,7 @@
   import SoundIcon from "$lib/components/icons/sound-icon.svelte";
   import AppIcon from "$lib/components/icons/app-icon.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
-  import FilterSelect from "$lib/components/filters/filter-select.svelte";
+  import Dropdown from "$lib/components/dropdown.svelte";
   import { IconButton } from "$lib/components/ui/icon-button/index.js";
   import { Panel } from "$lib/components/ui/panel/index.js";
   import { actionMessages } from "$lib/i18n/common.messages";
@@ -96,11 +96,7 @@
     emptyAction={session.isAdmin ? adminLink : undefined}
   >
     <div class="flex flex-col gap-6">
-      <FilterSelect
-        {options}
-        bind:value={selected}
-        legend={t(m.categoryLegend)}
-      />
+      <Dropdown {options} bind:value={selected} legend={t(m.categoryLegend)} />
       {#each visible as group (group.category.id)}
         <section
           aria-labelledby="soundscape-category-{group.category.id}"

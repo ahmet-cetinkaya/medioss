@@ -15,6 +15,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Changed
 
+- **Every dropdown is now the same shadcn-svelte Select.** The Library, Soundscape and Mood filters and the category and program fields in Admin look and behave like the Articles dropdown, with arrow keys, type-ahead and Escape. The rule is in `CONTRIBUTING.md` and `docs/DESIGN_SYSTEM.md`.
 - **Admin → Articles uses the same layout as Admin → Meditations.** Articles are cards grouped by category on the left; categories sit on the right, filter the cards when selected, and show their article counts. Edit and delete moved into each card's menu.
 - **An article opens in a glass panel**, like the other detail screens.
 - **The Articles list has its category dropdown and search in the header, like the Library.** The search is kept in the address (`?q=`), so back and forward follow it.

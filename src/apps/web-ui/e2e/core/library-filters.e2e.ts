@@ -44,7 +44,8 @@ test("tag and length filters narrow the list, survive a reload and clear", async
     ).toBeVisible();
 
     // A band that holds no seeded meditation shows a named empty state.
-    await page.getByLabel("Filter by length").selectOption("over20");
+    await page.getByRole("combobox", { name: "Filter by length" }).click();
+    await page.getByRole("option", { name: "Over 20 min" }).click();
     await expect(
       page.getByRole("heading", { name: "No meditations match these filters" }),
     ).toBeVisible();
@@ -55,7 +56,8 @@ test("tag and length filters narrow the list, survive a reload and clear", async
     ).not.toBeChecked();
 
     // The 20-second seed meditations are in the shortest band.
-    await page.getByLabel("Filter by length").selectOption("under10");
+    await page.getByRole("combobox", { name: "Filter by length" }).click();
+    await page.getByRole("option", { name: "Under 10 min" }).click();
     await expect(
       results.getByRole("link", { name: /^Breath Focus/ }),
     ).toBeVisible();

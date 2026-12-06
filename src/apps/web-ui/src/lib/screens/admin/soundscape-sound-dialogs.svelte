@@ -10,6 +10,7 @@
     type SoundscapeSound,
   } from "$lib/api/soundscape";
   import ConfirmDialog from "$lib/components/dialogs/confirm-dialog.svelte";
+  import Dropdown from "$lib/components/dropdown.svelte";
   import FormDialog from "$lib/components/dialogs/form-dialog.svelte";
   import { announce } from "$lib/components/feedback/announcer.svelte";
   import { Input } from "$lib/components/ui/input/index.js";
@@ -17,7 +18,6 @@
   import { actionMessages } from "$lib/i18n/common.messages";
   import { t } from "$lib/i18n/translate";
   import { adminMessages, soundAdminMessages as m } from "./admin.messages";
-  import NativeSelect from "./native-select.svelte";
   import SoundIconPicker from "./sound-icon-picker.svelte";
 
   const SOUND_NAME_MAX_LENGTH = 80;
@@ -39,6 +39,13 @@
     onDeleting: (sound: SoundscapeSound) => void;
     fallbackFocus: () => HTMLElement | null;
   } = $props();
+
+  const categoryOptions = $derived(
+    categories.map((category) => ({
+      value: String(category.id),
+      label: category.name,
+    })),
+  );
 
   // Upload (category prefilled from the selection).
   let uploadOpen = $state(false);
@@ -139,12 +146,14 @@
   </div>
   <div class="grid grid-cols-1 gap-2">
     <Label for="{id}-sound-category">{t(m.category)}</Label>
-    <NativeSelect id="{id}-sound-category" bind:value={soundCategory} required>
-      <option value="" disabled>{t(adminMessages.chooseOption)}</option>
-      {#each categories as category (category.id)}
-        <option value={String(category.id)}>{category.name}</option>
-      {/each}
-    </NativeSelect>
+    <Dropdown
+      id="{id}-sound-category"
+      options={categoryOptions}
+      bind:value={soundCategory}
+      placeholder={t(adminMessages.chooseOption)}
+      required
+      class="sm:max-w-none"
+    />
   </div>
   <div class="grid grid-cols-1 gap-2">
     <Label for="{id}-sound-file">{t(m.audioFile)}</Label>
@@ -185,11 +194,13 @@
   </div>
   <div class="grid grid-cols-1 gap-2">
     <Label for="{id}-edit-category">{t(m.category)}</Label>
-    <NativeSelect id="{id}-edit-category" bind:value={editCategory} required>
-      {#each categories as category (category.id)}
-        <option value={String(category.id)}>{category.name}</option>
-      {/each}
-    </NativeSelect>
+    <Dropdown
+      id="{id}-edit-category"
+      options={categoryOptions}
+      bind:value={editCategory}
+      required
+      class="sm:max-w-none"
+    />
   </div>
   <SoundIconPicker
     idPrefix="{id}-edit"
