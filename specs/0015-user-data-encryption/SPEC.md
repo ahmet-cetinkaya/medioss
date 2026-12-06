@@ -216,7 +216,8 @@ Operators see new startup messages (FR-007) and a conversion report (FR-009) in 
 
 ## Out of Scope
 
-- Keys derived from the user's password, end-to-end encryption, and protection against an operator who holds both the server key and the data (A1).
+- Protection against a curious app admin or operator who can reset passwords, write to the database or read the server key. This is a stated limit of A1 (T3 covers read-only access and the admin screens only).
+- Keys derived from the user's password, and end-to-end encryption. **Open option for the owner:** password-derived keys would close the limit above, but a password reset would then destroy that member's data, which cannot be undone. Not chosen (A1).
 - Protection against an attacker who controls the running server process or its memory.
 - Encryption of the whole database file. Host disk encryption stays the recommendation in addition to this change.
 - Encryption of the items listed under "What stays unencrypted".
