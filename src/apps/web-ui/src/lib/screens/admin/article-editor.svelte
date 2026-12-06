@@ -20,6 +20,11 @@
     insertEmbed,
     isEmbedded,
   } from "$lib/articles/insert-embed";
+  import {
+    actionForKey,
+    applyFormat,
+    type FormatAction,
+  } from "$lib/articles/markdown-format";
   import { renderArticleHtml } from "$lib/articles/render-article-html";
   import Dropdown from "$lib/components/dropdown.svelte";
   import { announce } from "$lib/components/feedback/announcer.svelte";
@@ -28,12 +33,14 @@
   import { Input } from "$lib/components/ui/input/index.js";
   import { Label } from "$lib/components/ui/label/index.js";
   import { Textarea } from "$lib/components/ui/textarea/index.js";
+  import { tick } from "svelte";
   import { actionMessages } from "$lib/i18n/common.messages";
   import { t } from "$lib/i18n/translate";
   import {
     articlesAdminMessages as m,
     articlesMessages as reading,
   } from "../articles/articles.messages";
+  import ArticleFormatToolbar from "./article-format-toolbar.svelte";
 
   const TITLE_MAX_LENGTH = 200;
   const MEDIA_ACCEPT = {
@@ -65,6 +72,7 @@
   // Uploads of this editing session; the server refuses to delete any that a
   // saved article has claimed, so discarding them is always safe to attempt.
   let sessionUploadIds: number[] = [];
+  let showPreview = $state(true);
   let busy = $state(false);
   let error = $state<"upload" | "save" | null>(null);
 
@@ -108,6 +116,26 @@
       bodyField?.selectionStart ?? null,
       embedMarkdown(uploaded.id),
     );
+  }
+
+  async function formatBody(action: FormatAction) {
+    if (!bodyField) return;
+    const result = applyFormat(action, {
+      value: body,
+      start: bodyField.selectionStart,
+      end: bodyField.selectionEnd,
+    });
+    body = result.value;
+    await tick();
+    bodyField.focus();
+    bodyField.setSelectionRange(result.start, result.end);
+  }
+
+  function formatOnShortcut(event: KeyboardEvent) {
+    const action = actionForKey(event);
+    if (!action) return;
+    event.preventDefault();
+    void formatBody(action);
   }
 
   async function chooseCover(event: Event) {
@@ -225,27 +253,35 @@
       </label>
     {/each}
   </div>
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <div class={["grid grid-cols-1 gap-4", showPreview && "lg:grid-cols-2"]}>
     <div class="grid grid-cols-1 gap-2">
       <Label for="article-body">{t(m.bodyLabel)}</Label>
+      <ArticleFormatToolbar
+        controls="article-body"
+        onFormat={(action) => void formatBody(action)}
+        bind:previewing={showPreview}
+      />
       <Textarea
         id="article-body"
         bind:ref={bodyField}
         bind:value={body}
+        onkeydown={formatOnShortcut}
         rows={12}
         class="font-mono"
       />
     </div>
-    <section
-      aria-labelledby="article-preview-heading"
-      class="flex flex-col gap-2"
-    >
-      <h3 id="article-preview-heading" class="text-ink-strong font-medium">
-        {t(m.previewHeading)}
-      </h3>
-      <!-- Sanitized by renderArticleHtml (DOMPurify allowlist). -->
-      <div class="article-body">{@html previewHtml}</div>
-    </section>
+    {#if showPreview}
+      <section
+        aria-labelledby="article-preview-heading"
+        class="flex flex-col gap-2"
+      >
+        <h3 id="article-preview-heading" class="text-ink-strong font-medium">
+          {t(m.previewHeading)}
+        </h3>
+        <!-- Sanitized by renderArticleHtml (DOMPurify allowlist). -->
+        <div class="article-body">{@html previewHtml}</div>
+      </section>
+    {/if}
   </div>
   {#if busy}<InlineMessage role="status">{t(m.uploading)}</InlineMessage>{/if}
   {#if error}

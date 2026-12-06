@@ -76,6 +76,14 @@ export const ICON_NAMES = [
   "skip-back",
   "speaker-high",
   "heart",
+  "text-bold",
+  "text-italic",
+  "text-heading",
+  "link-simple",
+  "list-bullets",
+  "quotes",
+  "code",
+  "eye",
   ...SOUND_ICON_KEYS,
 ] as const;
 
