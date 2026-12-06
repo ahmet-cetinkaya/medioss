@@ -66,6 +66,14 @@
   import MountainsIcon from "phosphor-svelte/lib/MountainsIcon";
   import CampfireIcon from "phosphor-svelte/lib/CampfireIcon";
   import SnowflakeIcon from "phosphor-svelte/lib/SnowflakeIcon";
+  import TextBIcon from "phosphor-svelte/lib/TextBIcon";
+  import TextItalicIcon from "phosphor-svelte/lib/TextItalicIcon";
+  import TextHIcon from "phosphor-svelte/lib/TextHIcon";
+  import LinkSimpleIcon from "phosphor-svelte/lib/LinkSimpleIcon";
+  import ListBulletsIcon from "phosphor-svelte/lib/ListBulletsIcon";
+  import QuotesIcon from "phosphor-svelte/lib/QuotesIcon";
+  import CodeIcon from "phosphor-svelte/lib/CodeIcon";
+  import EyeIcon from "phosphor-svelte/lib/EyeIcon";
   import type { IconName } from "./icon-name";
 
   const ICONS: Record<IconName, typeof HouseIcon> = {
@@ -113,6 +121,14 @@
     "skip-back": SkipBackIcon,
     "speaker-high": SpeakerHighIcon,
     heart: HeartIcon,
+    "text-bold": TextBIcon,
+    "text-italic": TextItalicIcon,
+    "text-heading": TextHIcon,
+    "link-simple": LinkSimpleIcon,
+    "list-bullets": ListBulletsIcon,
+    quotes: QuotesIcon,
+    code: CodeIcon,
+    eye: EyeIcon,
     birds: BirdIcon,
     thunder: CloudLightningIcon,
     rain: CloudRainIcon,

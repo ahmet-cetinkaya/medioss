@@ -1,0 +1,148 @@
+import { describe, expect, test } from "bun:test";
+import {
+  actionForKey,
+  applyFormat,
+  ariaKeyShortcuts,
+  FORMAT_ACTIONS,
+  FORMAT_SHORTCUTS,
+  type TextSelection,
+} from "./markdown-format";
+
+const select = (value: string, selected: string): TextSelection => {
+  const start = value.indexOf(selected);
+  return { value, start, end: start + selected.length };
+};
+const selectedText = ({ value, start, end }: TextSelection) =>
+  value.slice(start, end);
+
+describe("applyFormat wrap actions", () => {
+  test("bold wraps the selection and keeps it selected", () => {
+    const result = applyFormat("bold", select("a word b", "word"));
+    expect(result.value).toBe("a **word** b");
+    expect(selectedText(result)).toBe("word");
+  });
+
+  test("bold on a bold selection removes the marks", () => {
+    const result = applyFormat("bold", select("a **word** b", "word"));
+    expect(result.value).toBe("a word b");
+    expect(selectedText(result)).toBe("word");
+  });
+
+  test("italic wraps, and a second press unwraps", () => {
+    const wrapped = applyFormat("italic", select("a word b", "word"));
+    expect(wrapped.value).toBe("a *word* b");
+    expect(applyFormat("italic", wrapped).value).toBe("a word b");
+  });
+
+  test("italic does not unwrap the stars of a bold pair", () => {
+    const result = applyFormat("italic", select("a **word** b", "word"));
+    expect(result.value).toBe("a ***word*** b");
+  });
+
+  test("an empty selection inserts the marks around the caret", () => {
+    const result = applyFormat("bold", { value: "ab", start: 1, end: 1 });
+    expect(result).toEqual({ value: "a****b", start: 3, end: 3 });
+  });
+
+  test("code wraps a single line in backticks", () => {
+    const result = applyFormat("code", select("use x here", "x"));
+    expect(result.value).toBe("use `x` here");
+  });
+
+  test("code fences a multi-line selection", () => {
+    const result = applyFormat("code", select("a\nb\nc", "a\nb"));
+    expect(result.value).toBe("```\na\nb\n```\nc");
+    expect(selectedText(result)).toBe("```\na\nb\n```");
+  });
+});
+
+describe("applyFormat link", () => {
+  test("wraps the selection and selects the address placeholder", () => {
+    const result = applyFormat("link", select("see docs now", "docs"));
+    expect(result.value).toBe("see [docs](https://) now");
+    expect(selectedText(result)).toBe("https://");
+  });
+
+  test("an empty selection yields an empty label", () => {
+    const result = applyFormat("link", { value: "", start: 0, end: 0 });
+    expect(result.value).toBe("[](https://)");
+    expect(selectedText(result)).toBe("https://");
+  });
+});
+
+describe("applyFormat line prefixes", () => {
+  test("heading prefixes the line, and again removes it", () => {
+    const added = applyFormat("heading", select("intro\nTitle\nbody", "Title"));
+    expect(added.value).toBe("intro\n## Title\nbody");
+    expect(applyFormat("heading", added).value).toBe("intro\nTitle\nbody");
+  });
+
+  test("heading replaces a different heading level instead of stacking", () => {
+    const result = applyFormat("heading", {
+      value: "# Title",
+      start: 2,
+      end: 2,
+    });
+    expect(result.value).toBe("## Title");
+  });
+
+  test("list prefixes every selected line", () => {
+    const result = applyFormat("list", select("x\na\nb\ny", "a\nb"));
+    expect(result.value).toBe("x\n- a\n- b\ny");
+  });
+
+  test("list removes the prefix when every line has it", () => {
+    const result = applyFormat("list", select("- a\n- b", "- a\n- b"));
+    expect(result.value).toBe("a\nb");
+  });
+
+  test("a partly prefixed selection gets the prefix on every line", () => {
+    const result = applyFormat("quote", select("> a\nb", "> a\nb"));
+    expect(result.value).toBe("> > a\n> b");
+  });
+
+  test("quote works on an empty document", () => {
+    const result = applyFormat("quote", { value: "", start: 0, end: 0 });
+    expect(result).toEqual({ value: "> ", start: 2, end: 2 });
+  });
+});
+
+describe("shortcuts", () => {
+  const press = (code: string, extra = {}) => ({
+    code,
+    ctrlKey: true,
+    metaKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...extra,
+  });
+
+  test("every action has a distinct shortcut that maps back to it", () => {
+    const seen = new Set<string>();
+    for (const action of FORMAT_ACTIONS) {
+      const { code, shift, alt, label } = FORMAT_SHORTCUTS[action];
+      expect(actionForKey(press(code, { shiftKey: shift, altKey: alt }))).toBe(
+        action,
+      );
+      seen.add(label);
+    }
+    expect(seen.size).toBe(FORMAT_ACTIONS.length);
+  });
+
+  test("Cmd works like Ctrl", () => {
+    expect(actionForKey(press("KeyB", { ctrlKey: false, metaKey: true }))).toBe(
+      "bold",
+    );
+  });
+
+  test("a plain key or an unknown chord is not a shortcut", () => {
+    expect(actionForKey(press("KeyB", { ctrlKey: false }))).toBeNull();
+    expect(actionForKey(press("KeyZ"))).toBeNull();
+    expect(actionForKey(press("KeyB", { shiftKey: true }))).toBeNull();
+  });
+
+  test("aria-keyshortcuts lists the Control and Meta spellings", () => {
+    expect(ariaKeyShortcuts("bold")).toBe("Control+B Meta+B");
+    expect(ariaKeyShortcuts("list")).toBe("Control+Shift+8 Meta+Shift+8");
+  });
+});
