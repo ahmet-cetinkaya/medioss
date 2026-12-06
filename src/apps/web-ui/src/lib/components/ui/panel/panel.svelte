@@ -3,7 +3,7 @@
   Glass panel (DESIGN_SYSTEM §5.12): `glass-panel`, `rounded-panel`, 1 px rim,
   24 px padding. Panels never nest panels.
 
-  Props: `as` ("section" | "div", default "section"), `tint` (adds
+  Props: `as` ("section" | "article" | "div", default "section"), `tint` (adds
   `--gradient-panel-tint`), `emphasis` ("default" | "destructive"; the
   destructive rim marks danger zones such as Delete account), `heading`
   (snippet rendered above the content; give its h2 an id and pass
@@ -16,7 +16,7 @@
   import { cn } from "$lib/utils.js";
 
   type Props = HTMLAttributes<HTMLElement> & {
-    as?: "section" | "div";
+    as?: "section" | "article" | "div";
     tint?: boolean;
     emphasis?: "default" | "destructive";
     heading?: Snippet;
