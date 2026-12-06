@@ -39,7 +39,7 @@ export const articlesMessages = defineMessages({
 });
 
 export const articlesAdminMessages = defineMessages({
-  categoriesHeading: { en: "Article categories", tr: "Yazı kategorileri" },
+  categoriesHeading: { en: "Categories", tr: "Kategoriler" },
   articlesHeading: { en: "Articles", tr: "Yazılar" },
   addCategory: { en: "Add category", tr: "Kategori ekle" },
   addCategoryTitle: { en: "New article category", tr: "Yeni yazı kategorisi" },
@@ -58,20 +58,26 @@ export const articlesAdminMessages = defineMessages({
     en: "No categories yet. Add one before writing an article.",
     tr: "Henüz kategori yok. Yazı yazmadan önce bir tane ekleyin.",
   },
-  selectCategory: { en: "Open {name}", tr: "{name} kategorisini aç" },
+  categoryFilterNamed: { en: "{name} ({count})", tr: "{name} ({count})" },
   categoryActions: {
     en: "More actions for {name}",
     tr: "{name} için diğer eylemler",
   },
   newArticle: { en: "New article", tr: "Yeni yazı" },
   editArticle: { en: "Edit {title}", tr: "{title} yazısını düzenle" },
+  editArticleItem: { en: "Edit", tr: "Düzenle" },
+  articleActions: {
+    en: "More actions for {title}",
+    tr: "{title} için diğer eylemler",
+  },
   deleteArticle: { en: "Delete article", tr: "Yazıyı sil" },
   deleteArticleTitle: { en: "Delete article?", tr: "Yazı silinsin mi?" },
   deleteArticleConsequence: {
     en: "The article and its uploaded media are removed for everyone.",
     tr: "Yazı ve yüklenen medyalar herkes için kaldırılır.",
   },
-  noArticles: {
+  noArticles: { en: "No articles yet.", tr: "Henüz yazı yok." },
+  noArticlesFiltered: {
     en: "No articles in this category.",
     tr: "Bu kategoride yazı yok.",
   },

@@ -432,11 +432,6 @@ for (const locale of ["en", "tr"] as const) {
         test.setTimeout(180_000);
         const m = articlesAdminMessages;
         await page.goto("/admin/articles/");
-        await page
-          .getByRole("button", {
-            name: copy(m.selectCategory, locale, { name: seeded.categoryName }),
-          })
-          .click();
         await expect(page.getByText(seeded.title)).toBeVisible();
         await scan(page, `${locale}-screen-admin-articles`);
 
@@ -447,9 +442,14 @@ for (const locale of ["en", "tr"] as const) {
 
         await page
           .getByRole("button", {
-            name: copy(m.deleteArticle, locale),
+            name: copy(m.articleActions, locale, { title: seeded.title }),
           })
-          .first()
+          .click();
+        await page
+          .getByRole("menuitem", {
+            name: copy(m.deleteArticle, locale),
+            exact: true,
+          })
           .click();
         await scanDialog(page, `${locale}-dialog-article-delete`);
 
@@ -462,11 +462,6 @@ for (const locale of ["en", "tr"] as const) {
         await scan(page, `${locale}-screen-article-editor-new`);
 
         await page.goto("/admin/articles/");
-        await page
-          .getByRole("button", {
-            name: copy(m.selectCategory, locale, { name: seeded.categoryName }),
-          })
-          .click();
         await page
           .getByRole("button", {
             name: copy(m.editArticle, locale, { title: seeded.title }),
