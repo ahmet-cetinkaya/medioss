@@ -115,6 +115,12 @@ describe("applyFormat line prefixes", () => {
     expect(undone.value).toBe(value);
   });
 
+  test("a selection of only blank lines changes nothing", () => {
+    const value = "a\n\n\nb";
+    const result = applyFormat("list", { value, start: 2, end: 4 });
+    expect(result.value).toBe(value);
+  });
+
   test("quote works on an empty document", () => {
     const result = applyFormat("quote", { value: "", start: 0, end: 0 });
     expect(result).toEqual({ value: "> ", start: 2, end: 2 });
@@ -188,12 +194,8 @@ describe("changedSpan", () => {
     });
   });
 
-  test("equal texts change nothing", () => {
-    expect(changedSpan("same", "same")).toEqual({
-      from: 4,
-      to: 4,
-      insert: "",
-    });
+  test("equal texts have no span", () => {
+    expect(changedSpan("same", "same")).toBeNull();
   });
 
   test("applying the span to the old text gives the new text", () => {
@@ -204,7 +206,7 @@ describe("changedSpan", () => {
       ["x*y*z", "x**y**z"],
     ];
     for (const [before, after] of pairs) {
-      const { from, to, insert } = changedSpan(before, after);
+      const { from, to, insert } = changedSpan(before, after)!;
       expect(before.slice(0, from) + insert + before.slice(to)).toBe(after);
     }
   });

@@ -211,11 +211,12 @@ export function actionForKey(event: KeyEvent): FormatAction | null {
 
 /** The smallest edit that turns `before` into `after`: replace
  *  `before[from, to)` with `insert`. Lets the editor change only that span, so
- *  the browser keeps the change on its undo stack. */
+ *  the browser keeps the change on its undo stack. `null` when nothing changed. */
 export function changedSpan(
   before: string,
   after: string,
-): { from: number; to: number; insert: string } {
+): { from: number; to: number; insert: string } | null {
+  if (before === after) return null;
   let from = 0;
   const shortest = Math.min(before.length, after.length);
   while (from < shortest && before[from] === after[from]) from++;

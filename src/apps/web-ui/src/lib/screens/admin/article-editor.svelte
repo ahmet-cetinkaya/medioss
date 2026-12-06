@@ -122,7 +122,9 @@
   /** Replaces `value` through the browser's editing command, so Ctrl+Z undoes
    *  the formatting; setting `.value` would skip the undo stack. */
   function editWithUndo(field: HTMLTextAreaElement, value: string) {
-    const { from, to, insert } = changedSpan(field.value, value);
+    const span = changedSpan(field.value, value);
+    if (!span) return;
+    const { from, to, insert } = span;
     field.focus();
     field.setSelectionRange(from, to);
     const done =
