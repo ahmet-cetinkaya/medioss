@@ -16,6 +16,7 @@ pub mod compression_mode;
 #[allow(clippy::module_inception)]
 pub mod config;
 pub mod csp_mode;
+pub mod encryption_key;
 pub mod error;
 pub mod perf_timing;
 pub mod session_secret;
@@ -24,6 +25,7 @@ pub mod upload_limits;
 pub use compression_mode::CompressionMode;
 pub use config::Config;
 pub use csp_mode::CspMode;
+pub use encryption_key::EncryptionKey;
 pub use error::ConfigError;
 pub use perf_timing::PerfTiming;
 pub use session_secret::SessionSecret;
@@ -74,6 +76,14 @@ pub fn publish_dev_origin(config: &Config) {
         Some(dev_origin) => std::env::set_var(DEV_ORIGIN_VAR, dev_origin),
         None => std::env::remove_var(DEV_ORIGIN_VAR),
     }
+}
+
+/// Removes key settings from the process environment so child processes
+/// (such as ffmpeg and ffprobe) never inherit them. Call single-threaded
+/// before the async runtime starts.
+pub fn scrub_key_settings() {
+    std::env::remove_var("MEDIOSS_ENCRYPTION_KEY");
+    std::env::remove_var("MEDIOSS_ENCRYPTION_KEY_FILE");
 }
 
 /// Logs settings that weaken the defaults; needs the tracing subscriber.
@@ -131,6 +141,9 @@ pub fn from_vars(vars: &dyn Fn(&str) -> Option<String>) -> Result<Config, Config
         .filter(|value| !value.is_empty())
         .map(SessionSecret::new)
         .ok_or(ConfigError::MissingSessionSecret)?;
+
+    let data_dir_path = PathBuf::from(&data_dir);
+    let encryption_key = EncryptionKey::parse(vars, &data_dir_path)?;
 
     let session_timeout_value =
         vars(SESSION_TIMEOUT_VAR).unwrap_or_else(|| DEFAULT_SESSION_TIMEOUT.to_owned());
@@ -200,6 +213,7 @@ pub fn from_vars(vars: &dyn Fn(&str) -> Option<String>) -> Result<Config, Config
         port,
         static_dir: PathBuf::from(static_dir),
         session_secret,
+        encryption_key,
         session_timeout,
         medioss_origin,
         dev_origin,

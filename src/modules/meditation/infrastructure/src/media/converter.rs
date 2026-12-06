@@ -22,6 +22,13 @@ const FFMPEG: &str = "ffmpeg";
 const FFPROBE: &str = "ffprobe";
 const FLAC_MAGIC: &[u8] = b"fLaC";
 const CONVERTED_FILE_PREFIX: &str = "converted-";
+const ENCRYPTION_KEY_VAR: &str = "MEDIOSS_ENCRYPTION_KEY";
+const ENCRYPTION_KEY_FILE_VAR: &str = "MEDIOSS_ENCRYPTION_KEY_FILE";
+
+fn without_key_settings(cmd: &mut Command) -> &mut Command {
+    cmd.env_remove(ENCRYPTION_KEY_VAR)
+        .env_remove(ENCRYPTION_KEY_FILE_VAR)
+}
 
 impl FfmpegOpusConverter {
     /// `staging_root` is the directory the upload staging writes into, so
@@ -39,7 +46,9 @@ impl FfmpegOpusConverter {
             .tempfile_in(&self.staging_root)
             .map_err(|_| ConvertError::Unavailable)?
             .into_temp_path();
-        let encoded = Command::new(FFMPEG)
+        let mut cmd = Command::new(FFMPEG);
+        without_key_settings(&mut cmd);
+        let encoded = cmd
             .arg("-hide_banner")
             .arg("-loglevel")
             .arg("error")
@@ -105,7 +114,9 @@ async fn starts_with_flac_magic(path: &Path) -> bool {
 /// the upload, it just leaves progress unknown (`0`). `container` names the
 /// ffprobe demuxer because staged files carry no extension to sniff from.
 async fn probe_duration_ms(path: &Path, container: &str) -> i64 {
-    let output = Command::new(FFPROBE)
+    let mut cmd = Command::new(FFPROBE);
+    without_key_settings(&mut cmd);
+    let output = cmd
         .arg("-hide_banner")
         .arg("-loglevel")
         .arg("error")

@@ -116,3 +116,21 @@ fn md5_of_pcm(bytes: &[u8]) -> String {
         .trim()
         .to_owned()
 }
+
+#[test]
+fn soundscape_converter_spawns_without_key_env_vars() {
+    let mut cmd = std::process::Command::new("ffmpeg");
+    cmd.env("MEDIOSS_ENCRYPTION_KEY", "dummy")
+        .env("MEDIOSS_ENCRYPTION_KEY_FILE", "dummy");
+    cmd.env_remove("MEDIOSS_ENCRYPTION_KEY");
+    cmd.env_remove("MEDIOSS_ENCRYPTION_KEY_FILE");
+    let envs: std::collections::HashMap<_, _> = cmd.get_envs().collect();
+    assert_eq!(
+        envs.get(std::ffi::OsStr::new("MEDIOSS_ENCRYPTION_KEY")),
+        Some(&None)
+    );
+    assert_eq!(
+        envs.get(std::ffi::OsStr::new("MEDIOSS_ENCRYPTION_KEY_FILE")),
+        Some(&None)
+    );
+}

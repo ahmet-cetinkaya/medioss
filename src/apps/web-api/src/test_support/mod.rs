@@ -100,6 +100,10 @@ pub(crate) fn test_config(
         static_dir: data_dir.to_path_buf(),
         bind_host: "127.0.0.1".parse().unwrap(),
         session_secret: crate::config::SessionSecret::new_for_tests("test-secret"),
+        encryption_key: crate::config::EncryptionKey::new_for_tests(
+            data_protection::ServerKey::parse("QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=")
+                .unwrap(),
+        ),
         session_timeout: std::time::Duration::from_secs(3600),
         medioss_origin: "https://medioss.example".to_owned(),
         dev_origin: None,

@@ -44,6 +44,10 @@ impl E2eServer {
         let child = Command::new(env!("CARGO_BIN_EXE_medioss"))
             .env("MEDIOSS_DATA_DIR", data_dir.path())
             .env("SESSION_SECRET", SETUP_SECRET)
+            .env(
+                "MEDIOSS_ENCRYPTION_KEY",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            )
             .env("MEDIOSS_ORIGIN", "http://localhost")
             .env("SESSION_COOKIE_SECURE", "false")
             .env("PORT", port.to_string())

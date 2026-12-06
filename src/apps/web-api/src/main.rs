@@ -2,13 +2,12 @@ use web_api::{
     bootstrap::{
         app_state::build_state,
         builtin_sounds::seed_builtin_soundscapes,
-        ensure_data_dir,
+        ensure_data_dir, key_precheck,
         listener::bind_listener,
         logging::init_tracing,
         media_layout::migrate_media_layout,
         migrations::migrate_all,
         report::{exit_before_logging, fail, with_causes},
-        scratch_dir::use_scratch_dir_as_temp_dir,
     },
     config::{self, Config},
     router::router,
@@ -43,10 +42,7 @@ fn main() {
     // so the server config is read and published before the runtime exists.
     let server_config = cli.command.is_none().then(|| {
         let config = config::from_env().unwrap_or_else(|err| exit_before_logging(&err));
-        config::publish_dev_origin(&config);
-        use_scratch_dir_as_temp_dir(&config.data_dir)
-            .unwrap_or_else(|err| exit_before_logging(&err));
-        config
+        web_api::bootstrap::prepare_server(config).unwrap_or_else(|err| exit_before_logging(&err))
     });
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -73,9 +69,11 @@ async fn run(cli: Cli, server_config: Option<Config>) {
     init_tracing();
     config::warn_about_weakened_defaults(&config);
     config::log_upload_limits(&config);
-    if let Err(err) = ensure_data_dir(&config.data_dir) {
-        fail(with_causes(&err));
-    }
+    ensure_data_dir(&config.data_dir).unwrap_or_else(|err| fail(with_causes(&err)));
+    let _instance_lock = web_api::bootstrap::try_acquire(&config.data_dir)
+        .unwrap_or_else(|err| exit_before_logging(&err));
+    web_api::bootstrap::scratch_dir::prepare_scratch_dir(&config.data_dir)
+        .unwrap_or_else(|err| fail(with_causes(&err)));
     migrate_media_layout(&config.data_dir);
 
     let listener = bind_listener(config.bind_host, config.port).await;
@@ -83,6 +81,9 @@ async fn run(cli: Cli, server_config: Option<Config>) {
         .await
         .unwrap_or_else(|err| fail(with_causes(&err)));
     migrate_all(&database).await;
+    key_precheck::confirm_key(&database.connection, config.encryption_key.server_key())
+        .await
+        .unwrap_or_else(|err| exit_before_logging(&err));
     seed_builtin_soundscapes(&database, &config).await;
 
     let state = build_state(config, database).await;

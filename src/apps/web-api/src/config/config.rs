@@ -5,7 +5,7 @@
 
 use std::{net::IpAddr, path::PathBuf, time::Duration};
 
-use super::{CompressionMode, CspMode, PerfTiming, SessionSecret, UploadLimits};
+use super::{CompressionMode, CspMode, EncryptionKey, PerfTiming, SessionSecret, UploadLimits};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
@@ -14,6 +14,7 @@ pub struct Config {
     pub port: u16,
     pub static_dir: PathBuf,
     pub session_secret: SessionSecret,
+    pub encryption_key: EncryptionKey,
     pub session_timeout: Duration,
     pub medioss_origin: String,
     pub dev_origin: Option<String>,

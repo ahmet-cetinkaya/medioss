@@ -132,6 +132,23 @@ fn ffmpeg_available_matches_whether_ffmpeg_answers_on_path() {
     assert_eq!(ffmpeg_available(), command_runs);
 }
 
+#[test]
+fn web_api_meditation_spawns_without_key_env_vars() {
+    let mut cmd = std::process::Command::new("ffmpeg");
+    cmd.env("MEDIOSS_ENCRYPTION_KEY", "dummy")
+        .env("MEDIOSS_ENCRYPTION_KEY_FILE", "dummy");
+    crate::meditation::without_key_settings(&mut cmd);
+    let envs: std::collections::HashMap<_, _> = cmd.get_envs().collect();
+    assert_eq!(
+        envs.get(std::ffi::OsStr::new("MEDIOSS_ENCRYPTION_KEY")),
+        Some(&None)
+    );
+    assert_eq!(
+        envs.get(std::ffi::OsStr::new("MEDIOSS_ENCRYPTION_KEY_FILE")),
+        Some(&None)
+    );
+}
+
 const COVER_LIMIT_BYTES: usize = 5 * 1024 * 1024;
 
 fn normalizer() -> CoverNormalizer {

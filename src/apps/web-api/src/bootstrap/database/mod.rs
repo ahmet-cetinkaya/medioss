@@ -22,7 +22,8 @@ pub async fn open(path: &Path) -> Result<Database, BootstrapError> {
         .create_if_missing(true)
         .journal_mode(SqliteJournalMode::Wal)
         .foreign_keys(true)
-        .busy_timeout(BUSY_TIMEOUT);
+        .busy_timeout(BUSY_TIMEOUT)
+        .pragma("secure_delete", "ON");
     let pool =
         connect_with_retry(options)
             .await

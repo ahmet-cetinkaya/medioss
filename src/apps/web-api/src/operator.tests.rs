@@ -8,7 +8,12 @@ use super::{
 
 const TEMPORARY_PASSWORD_LENGTH: usize = 20;
 const AMBIGUOUS_CHARACTERS: [char; 5] = ['0', 'O', '1', 'l', 'I'];
-const ENV_VARS: [&str; 3] = ["MEDIOSS_DATA_DIR", "SESSION_SECRET", "MEDIOSS_ORIGIN"];
+const ENV_VARS: [&str; 4] = [
+    "MEDIOSS_DATA_DIR",
+    "SESSION_SECRET",
+    "MEDIOSS_ORIGIN",
+    "MEDIOSS_ENCRYPTION_KEY",
+];
 const OLD_PASSWORD: &str = "correct-horse";
 
 #[test]
@@ -91,6 +96,10 @@ async fn reset_password_replaces_the_credential_and_clear_throttle_drops_the_att
     std::env::set_var("MEDIOSS_DATA_DIR", directory.path());
     std::env::set_var("SESSION_SECRET", "test-secret");
     std::env::set_var("MEDIOSS_ORIGIN", "https://medioss.example");
+    std::env::set_var(
+        "MEDIOSS_ENCRYPTION_KEY",
+        "QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=",
+    );
 
     repository
         .record_failed_attempt("member@example.com", chrono::Utc::now())

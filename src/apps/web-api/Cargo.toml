@@ -48,6 +48,7 @@ articles-presentation = { path = "../../modules/articles/presentation" }
 kernel = { path = "../../kernel" }
 media-store = { path = "../../shared/media-store" }
 data-protection = { path = "../../shared/data-protection" }
+zeroize = { workspace = true }
 subtle = { workspace = true }
 identity-domain = { path = "../../modules/identity/domain" }
 identity-infrastructure = { path = "../../modules/identity/infrastructure" }

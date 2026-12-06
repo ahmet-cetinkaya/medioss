@@ -106,6 +106,10 @@ async fn spawn_server(extra_env: &[(&str, &str)]) -> E2eServer {
         .env("MEDIOSS_DATA_DIR", data_dir.path())
         .env("MEDIOSS_STATIC_DIR", static_dir.path())
         .env("SESSION_SECRET", "e2e-secret-value")
+        .env(
+            "MEDIOSS_ENCRYPTION_KEY",
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        )
         .env("MEDIOSS_ORIGIN", "http://localhost")
         .env("SESSION_COOKIE_SECURE", "false")
         .env("PORT", port.to_string());
