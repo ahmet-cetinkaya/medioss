@@ -15,7 +15,8 @@
     when a screen suppresses its shell h1.
   - `requires?` ("user" | "admin"): screens whose route requires an admin are
     always gated as "admin", whatever is passed.
-  - `search?`: shows the Library header search (Library only).
+  - `search?`: shows the header search: `true` for the Library's, or a
+    `HeaderSearchConfig` (own source and label, e.g. Articles).
   - `aside?` (snippet; Home only): a labeled `<aside>` beside main at
     >= 1024 px and below it under 1024 px (FR-030).
   - `children` (snippet): the screen content. It mounts only when the gate
@@ -52,6 +53,7 @@
   import { session } from "$lib/session/session.svelte";
   import AdminsOnly from "./admins-only.svelte";
   import BottomBar from "./bottom-bar.svelte";
+  import type { HeaderSearchConfig } from "./header-search-source";
   import IconRail from "./icon-rail.svelte";
   import RequiredPasswordChange from "./required-password-change.svelte";
   import ShellHeader from "./shell-header.svelte";
@@ -67,7 +69,7 @@
     headerActions?: Snippet;
     documentTitle?: string;
     requires?: GateRequirement;
-    search?: boolean;
+    search?: boolean | HeaderSearchConfig;
     aside?: Snippet;
     children: Snippet;
   };

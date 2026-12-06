@@ -17,6 +17,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 - **Admin → Articles uses the same layout as Admin → Meditations.** Articles are cards grouped by category on the left; categories sit on the right, filter the cards when selected, and show their article counts. Edit and delete moved into each card's menu.
 - **An article opens in a glass panel**, like the other detail screens.
+- **The Articles list has its category dropdown and search in the header, like the Library.** The search is kept in the address (`?q=`), so back and forward follow it.
 - **Pages and API responses are never stored by the browser** (`Cache-Control: no-store`), so Back after sign-out cannot bring back a signed-in page. Files under `/_astro/` stay cached.
 - **An accessibility scan (axe-core, WCAG 2.1 AA, English and Turkish) now runs on every screen in CI and blocks a merge on a critical or serious violation.** The results are in `docs/ACCESSIBILITY_AUDIT.md`. The weekly dependency audit also uses the pinned Rust toolchain.
 - **The player no longer shows a round program cover while playing.** The cover is already the background.
