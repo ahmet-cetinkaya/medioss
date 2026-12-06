@@ -8,7 +8,7 @@ test.use({ storageState: storageStatePath("member") });
 
 const TAG_NAME = "Filter e2e";
 
-test("the tag filter narrows the list, survive a reload and clear", async ({
+test("the tag filter narrows the list, survives a reload and clear", async ({
   page,
 }) => {
   const seed = readSeed();
