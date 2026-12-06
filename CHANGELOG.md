@@ -30,6 +30,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 - **The sticky day header on Mood no longer blurs the page when the system asks for reduced transparency.**
 - **The player no longer goes idle (big clock) while the Soundscape dialog is open**, so the clock does not cover the dialog.
 - **History shows the score's face on mood entries; Home's recent programs sit side by side without wide gaps.**
+- **Soundscape: the Saved mixes column is wider on desktop**, so its heading stays on one line in Turkish too.
 - **Admin opens Meditations first**; Users moved to `/admin/users/`.
 
 ## [1.1.5] — 2026-10-30
