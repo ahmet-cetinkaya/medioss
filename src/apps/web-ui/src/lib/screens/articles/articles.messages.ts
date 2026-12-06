@@ -19,6 +19,11 @@ export const articlesMessages = defineMessages({
     en: "Could not load this article. Try again.",
     tr: "Bu yazı yüklenemedi. Yeniden deneyin.",
   },
+  articleNotFoundTitle: { en: "Article not found", tr: "Yazı bulunamadı" },
+  articleNotFoundText: {
+    en: "This article does not exist or was removed.",
+    tr: "Bu yazı mevcut değil ya da kaldırılmış.",
+  },
   clearFilters: { en: "Show all articles", tr: "Tüm yazıları göster" },
   noMatchesTitle: { en: "No matching articles", tr: "Eşleşen yazı yok" },
   noMatchesText: {

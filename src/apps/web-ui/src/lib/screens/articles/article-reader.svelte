@@ -1,7 +1,8 @@
 <!--
   @component
   One article in a glass panel (like the other detail screens): title, cover, and the body rendered from sanitized Markdown
-  (renderArticleHtml; embeds resolve through the article's media index).
+  (renderArticleHtml; embeds resolve through the article's media index). A 404 shows not found, like Program and Player:
+  Retry cannot bring back a removed article.
 -->
 <script lang="ts">
   import {
@@ -47,7 +48,15 @@
     void load();
   });
 
-  const status = $derived(failure ? "error" : article ? "ready" : "loading");
+  const status = $derived(
+    failure === "notFound"
+      ? "empty"
+      : failure
+        ? "error"
+        : article
+          ? "ready"
+          : "loading",
+  );
   const errorMessage = $derived(
     t(failureMessage(failure, m.articleLoadFailed).message),
   );
@@ -67,7 +76,14 @@
   <div>
     <Button variant="secondary" onclick={onBack}>{t(m.backToArticles)}</Button>
   </div>
-  <RegionState {status} {errorMessage} onRetry={load}>
+  <RegionState
+    {status}
+    {errorMessage}
+    onRetry={load}
+    headingLevel={2}
+    emptyTitle={t(m.articleNotFoundTitle)}
+    emptyText={t(m.articleNotFoundText)}
+  >
     {#if article}
       <Panel as="article" aria-labelledby="article-heading" class="max-w-3xl">
         {#snippet heading()}
