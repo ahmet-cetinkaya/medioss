@@ -30,6 +30,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 ### Fixed
 
 - **The Categories heading in Admin → Meditations and Admin → Articles no longer breaks mid-word.** The Add category button moves below the heading when the panel is narrow. The Meditations heading is now translated in Turkish ("Kategoriler").
+- **An unknown address shows a "Page not found" page** with a way back Home, in English or Turkish, instead of the browser's bare error page. The server still answers with status 404.
 - **Pressing Play in the player by keyboard no longer drops focus to the page**, so Space pauses and Tab continues from the control you used.
 - **The sticky day header on Mood no longer blurs the page when the system asks for reduced transparency.**
 - **Statistics: the first month name above the practice heatmap is no longer cut off on a phone.** Month names stay beside the weekday column while the heatmap scrolls, and a first month too narrow for its name is not labelled.

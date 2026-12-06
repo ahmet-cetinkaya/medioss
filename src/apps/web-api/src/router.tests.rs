@@ -111,6 +111,18 @@ async fn missing_static_file_is_not_found() {
 }
 
 #[tokio::test]
+async fn unknown_address_serves_the_not_found_page_with_404() {
+    let (state, directory) = test_state().await;
+    write_static(&directory, "404.html", "<h1>Page not found</h1>");
+    let response = get(&router(state), "/does-not-exist/").await;
+
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert!(header_value(&response, "content-type").starts_with("text/html"));
+    assert_eq!(header_value(&response, "cache-control"), "no-store");
+    assert_eq!(body_text(response).await, "<h1>Page not found</h1>");
+}
+
+#[tokio::test]
 async fn astro_assets_are_immutable_and_everything_else_is_never_stored() {
     let (state, directory) = test_state().await;
     write_static(&directory, "_astro/app.js", "console.log(1)");
