@@ -419,6 +419,19 @@ async fn list_orders_newest_first_and_filters() {
     assert_eq!(status, StatusCode::OK);
     let list: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(list.as_array().unwrap().len(), 1);
+
+    // A search longer than any title is refused, not run.
+    let too_long = format!("/articles/articles?search={}", "a".repeat(201));
+    let (status, _, _) = call(
+        &app,
+        Some(member_actor()),
+        "GET",
+        &too_long,
+        vec![],
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
 // --- media ---

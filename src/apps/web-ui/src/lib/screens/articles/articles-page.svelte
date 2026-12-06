@@ -5,6 +5,7 @@
   import AppShell from "$lib/components/shell/app-shell.svelte";
   import { t } from "$lib/i18n/locale.svelte";
   import ArticlesContent from "./articles-content.svelte";
+  import { SEARCH_MAX_LENGTH } from "./articles-address";
   import { articlesBrowse } from "./articles-browse.svelte";
   import ArticlesHeaderFilter from "./articles-header-filter.svelte";
   import { articlesMessages as m } from "./articles.messages";
@@ -13,6 +14,7 @@
   const search = $derived({
     source: articlesBrowse,
     label: t(m.searchLabel),
+    maxLength: SEARCH_MAX_LENGTH,
   });
 </script>
 
