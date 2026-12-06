@@ -29,7 +29,7 @@ Checked against the spec quality rules on 2026-12-06, with one hostile-reader pa
 
 ## Notes
 
-- Size: the spec has 19 FRs after the review split key rotation out to 0016 (only FR-008 stays, as a design constraint). Specs 0013 (14 FRs) and 0014 (17 FRs) also pass the limit, so the repository accepts larger single-capability specs.
+- Size: the spec has 20 FRs after the review split key rotation out to 0016 (only FR-008 stays, as a design constraint). Specs 0013 (14 FRs) and 0014 (17 FRs) also pass the limit, so the repository accepts larger single-capability specs.
 
 ## Hostile-reader findings fixed in place
 
