@@ -47,6 +47,8 @@ articles-presentation = { path = "../../modules/articles/presentation" }
 # M0: wired so the release binary proves the whole workspace compiles
 kernel = { path = "../../kernel" }
 media-store = { path = "../../shared/media-store" }
+data-protection = { path = "../../shared/data-protection" }
+subtle = { workspace = true }
 identity-domain = { path = "../../modules/identity/domain" }
 identity-infrastructure = { path = "../../modules/identity/infrastructure" }
 identity-presentation = { path = "../../modules/identity/presentation" }
