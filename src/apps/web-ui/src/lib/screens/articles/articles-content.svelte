@@ -9,9 +9,7 @@
   import { onMount } from "svelte";
   import {
     coverUrl,
-    fetchArticleCategories,
     fetchArticles,
-    type ArticleCategory,
     type ArticleSummary,
   } from "$lib/api/articles";
   import { failureMessage, reasonOf } from "$lib/api/failure";
@@ -26,7 +24,6 @@
   } from "./articles-browse.svelte";
   import { articlesMessages as m } from "./articles.messages";
 
-  let categories = $state<ArticleCategory[]>([]);
   let articles = $state<ArticleSummary[] | null>(null);
   let failure = $state<ServerReason | null>(null);
   let latest = 0;
@@ -37,8 +34,8 @@
     const ticket = ++latest;
     failure = null;
     try {
-      const [loadedCategories, loaded] = await Promise.all([
-        fetchArticleCategories(),
+      const [, loaded] = await Promise.all([
+        browse.loadCategories(),
         fetchArticles(
           browse.category === ALL_CATEGORIES
             ? undefined
@@ -47,7 +44,6 @@
         ),
       ]);
       if (ticket !== latest) return;
-      categories = loadedCategories;
       articles = loaded;
     } catch (error) {
       if (ticket === latest) failure = reasonOf(error);
@@ -70,7 +66,7 @@
           : "ready",
   );
   const categoryName = (id: number) =>
-    categories.find((c) => c.id === id)?.name ?? "";
+    browse.categories.find((c) => c.id === id)?.name ?? "";
   const errorMessage = $derived(
     t(failureMessage(failure, m.loadFailed).message),
   );

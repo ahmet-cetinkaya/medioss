@@ -49,6 +49,7 @@
     type="search"
     enterkeyhint="search"
     autocomplete="off"
+    maxlength={config?.maxLength}
     bind:value
     placeholder={t(shellMessages.searchPlaceholder)}
     class="focus-ring h-12 w-full min-w-0 rounded-full border border-rim bg-surface-solid ps-12 pe-4 text-base text-ink-strong placeholder:text-ink-muted"

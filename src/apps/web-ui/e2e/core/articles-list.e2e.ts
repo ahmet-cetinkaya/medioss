@@ -46,9 +46,16 @@ test("the header dropdown and search narrow the article list", async ({
   await expect(list.getByText(`Concentrate ${stamp}`)).toBeVisible();
   await expect(list.getByText(`Breathe ${stamp}`)).toHaveCount(0);
 
+  // The category is in the address, so a reload keeps it.
+  await expect(page).toHaveURL(/\?category=\d+/);
+  await page.reload();
+  await expect(list.getByText(`Concentrate ${stamp}`)).toBeVisible();
+  await expect(list.getByText(`Breathe ${stamp}`)).toHaveCount(0);
+
   await dropdown.click();
   await page.getByRole("option", { name: "All", exact: true }).click();
   const search = page.getByRole("search").getByRole("searchbox").first();
+  await expect(search).toHaveAttribute("maxlength", "200");
   await search.fill(`Breathe ${stamp}`);
   await search.press("Enter");
   await expect(page).toHaveURL(/\/articles\/\?q=Breathe/);

@@ -15,6 +15,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Changed
 
+- **The Articles search is limited to 200 characters, and the category is kept in the page address.** The search box stops at 200 characters and the server refuses a longer search (it matches titles, which are at most 200). A reload or the back button keeps the chosen category. The categories load once for the header and the list.
 - **Admin → Articles uses the same layout as Admin → Meditations.** Articles are cards grouped by category on the left; categories sit on the right, filter the cards when selected, and show their article counts. Edit and delete moved into each card's menu.
 - **An article opens in a glass panel**, like the other detail screens.
 - **The Articles list has its category dropdown and search in the header, like the Library.** The search is kept in the address (`?q=`), so back and forward follow it.
