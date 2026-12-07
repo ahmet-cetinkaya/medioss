@@ -55,7 +55,9 @@ impl QueryHandler<GetDailySuggestionQuery> for GetDailySuggestionQueryHandler {
         // day's pick does not shift if newer rows are inserted later today.
         library.sort_by_key(|meditation| meditation.id());
         let day = self.clock.now().await.num_days_from_ce();
-        let index = (day.rem_euclid(library.len() as i32)) as usize;
+        let Some(index) = kernel::daily_index(day, library.len()) else {
+            return Ok(None);
+        };
         let Some(meditation) = library.into_iter().nth(index) else {
             return Ok(None);
         };

@@ -73,6 +73,17 @@ export const fetchArticles = (categoryId?: number, search?: string) => {
   });
 };
 
+/** Today's article pick, the same for everyone all day; null with no articles. */
+export async function fetchDailyArticle(): Promise<ArticleSummary | null> {
+  return (
+    (await request<ArticleSummary | undefined>(
+      "/api/articles/daily-article",
+      undefined,
+      { action: "articles.daily.load" },
+    )) ?? null
+  );
+}
+
 export const fetchArticle = (id: number) =>
   request<ArticleDetail>(`/api/articles/articles/${id}`, undefined, {
     action: "article.load",

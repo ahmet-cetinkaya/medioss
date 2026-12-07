@@ -49,6 +49,17 @@ export const homeMessages = defineMessages({
     en: "Could not load today's suggestion.",
     tr: "Günün önerisi yüklenemedi.",
   },
+  suggestionMeditation: { en: "Meditation", tr: "Meditasyon" },
+  suggestionArticle: { en: "Article", tr: "Makale" },
+  articleFailed: {
+    en: "Could not load today's article.",
+    tr: "Günün makalesi yüklenemedi.",
+  },
+  articleEmptyTitle: { en: "No articles yet", tr: "Henüz makale yok" },
+  articleEmptyText: {
+    en: "An article to read appears here once the host adds one.",
+    tr: "Sunucu yöneticisi makale eklediğinde okunacak bir makale burada görünür.",
+  },
 
   noContentTitle: {
     en: "The host has not added meditations yet",

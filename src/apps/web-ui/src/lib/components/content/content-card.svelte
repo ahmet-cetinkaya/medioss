@@ -17,9 +17,12 @@
   "40% complete" or "Completed", read by screen readers since the bar and
   the check badge are decorative), `compact` (smaller artwork, text and
   spacing for horizontal rows; default false), `aspect` ("4/3" | "3/4" |
-  "3/2" thumbnail ratio; default "4/3", or "3/2" when `compact`), `class`.
+  "3/2" thumbnail ratio; default "4/3", or "3/2" when `compact`; "fill"
+  grows the cover to the height its flex parent gives the card, at least
+  12rem, so the card can match a taller neighbour), `class`.
   Without `href` the card is a button: `onselect` runs on click, `ariaLabel`
-  names it and `current` marks it as the selected card.
+  names it and `current` marks it as the selected card. With `href`,
+  `ariaLabel` (optional) replaces the link's name taken from its text.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -29,12 +32,13 @@
   import CoverOverlay from "./cover-overlay.svelte";
   import GeneratedArtwork from "./generated-artwork.svelte";
 
-  type Aspect = "4/3" | "3/4" | "3/2";
+  type Aspect = "4/3" | "3/4" | "3/2" | "fill";
 
   const ASPECT_CLASS: Record<Aspect, string> = {
     "4/3": "aspect-4/3",
     "3/4": "aspect-3/4",
     "3/2": "aspect-3/2",
+    fill: "min-h-48 flex-1",
   };
 
   type Props = {
@@ -94,7 +98,7 @@
           "aria-current": current ? ("true" as const) : undefined,
           onclick: onselect,
         }
-      : { href },
+      : { href, "aria-label": ariaLabel },
   );
 </script>
 
@@ -110,6 +114,7 @@
         ? "rounded-thumb elevation-1"
         : "glass-panel elevation-1 rounded-panel border border-rim p-3 hover:text-accent-strong md:rounded-thumb md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none",
       compact ? "min-h-11 gap-2" : "gap-3",
+      thumbnailAspect === "fill" && "flex-1",
     )}
   >
     <span

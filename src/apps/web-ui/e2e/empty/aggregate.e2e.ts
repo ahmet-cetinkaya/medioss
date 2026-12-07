@@ -77,6 +77,12 @@ test("each screen shows its empty state with an action (SC-007)", async ({
       name: "The host has not added meditations yet",
     }),
   ).toBeVisible();
+  // Today's article has its own empty state inside the suggestion card.
+  await expect(
+    region(page, "Today's suggestion")
+      .getByRole("region", { name: "Article" })
+      .getByRole("heading", { name: "No articles yet" }),
+  ).toBeVisible();
 
   await page.goto("/library/");
   const programs = region(page, "Programs");

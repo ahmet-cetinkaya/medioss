@@ -437,6 +437,80 @@ async fn list_orders_newest_first_and_filters() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
+#[tokio::test]
+async fn daily_article_needs_a_session_and_is_empty_without_articles() {
+    let app = app();
+    let (status, _, _) = call(
+        &app,
+        None,
+        "GET",
+        "/articles/daily-article",
+        vec![],
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let (status, _, body) = call(
+        &app,
+        Some(member_actor()),
+        "GET",
+        "/articles/daily-article",
+        vec![],
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert!(body.is_empty());
+}
+
+#[tokio::test]
+async fn daily_article_is_one_summary_and_stable_across_calls() {
+    let app = app();
+    let (headers, body) = json(r#"{"name":"Uyku"}"#);
+    call(
+        &app,
+        Some(admin_actor()),
+        "POST",
+        "/articles/categories",
+        headers,
+        body,
+    )
+    .await;
+    for title in ["Sleep basics", "Breathing primer"] {
+        let (headers, body) = json(&format!(
+            r#"{{"title":"{title}","category_id":1,"body":"text"}}"#
+        ));
+        call(
+            &app,
+            Some(admin_actor()),
+            "POST",
+            "/articles/articles",
+            headers,
+            body,
+        )
+        .await;
+    }
+
+    let mut picks = Vec::new();
+    for _ in 0..2 {
+        let (status, _, body) = call(
+            &app,
+            Some(member_actor()),
+            "GET",
+            "/articles/daily-article",
+            vec![],
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let pick: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert!(pick.get("body").is_none(), "the pick is a summary");
+        picks.push(pick["id"].clone());
+    }
+    assert_eq!(picks[0], picks[1]);
+}
+
 // --- media ---
 #[tokio::test]
 async fn upload_rejects_wrong_kind_and_bad_magic() {

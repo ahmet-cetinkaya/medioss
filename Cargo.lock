@@ -325,6 +325,7 @@ dependencies = [
  "async-trait",
  "chrono",
  "futures-io",
+ "kernel",
  "thiserror",
  "tokio",
 ]

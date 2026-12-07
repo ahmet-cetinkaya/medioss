@@ -2,9 +2,11 @@
   @component
   Daily-suggestion card (FR-026): a prominent bento card; `featured` lifts it
   to elevation-3 and marks it the screen's single featured element (FR-101).
-  The whole pill is clickable and opens the Player. The suggestion is null
-  exactly when the library is empty, so this region also tells the other
-  regions (FR-028).
+  It stacks two picks of the day: the meditation (a pill whose whole surface
+  opens the Player) and the article (a content card that opens it). Each
+  loads on its own with its own empty and error state. The meditation is
+  null exactly when the library is empty, so this region also tells the
+  other regions (FR-028).
 
   Props: `featured` (default false).
 -->
@@ -24,6 +26,7 @@
   import { locale, t } from "$lib/i18n/locale.svelte";
   import { playerHref } from "$lib/navigation/routes";
   import { cn } from "$lib/utils.js";
+  import DailyArticle from "./daily-article.svelte";
   import { homeLibrary } from "./home-library.svelte";
   import HomeStartAction, { hasStartAction } from "./home-start-action.svelte";
   import { homeMessages as m } from "./home.messages";
@@ -81,30 +84,51 @@
       {t(m.suggestionHeading)}
     </h2>
   {/snippet}
-  <RegionState
-    {status}
-    minHeight="8rem"
-    errorMessage={failure
-      ? t(failureMessage(failure, m.suggestionFailed).message)
-      : undefined}
-    onRetry={() => void load()}
-    emptyTitle={t(m.noContentTitle)}
-    emptyText={t(m.noContentText)}
-    emptyAction={hasStartAction() ? startAction : undefined}
+  <section
+    aria-labelledby="home-suggestion-meditation-heading"
+    class="flex flex-col gap-2"
   >
-    {#if suggestion}
-      <NowPlayingPill
-        title={suggestion.name}
-        meta={[
-          suggestion.program?.title ??
-            formatDuration(suggestion.duration_ms, locale.current),
-        ]}
-        thumbnailUrl={suggestion.program_has_cover && suggestion.program_id
-          ? programCoverUrl(suggestion.program_id)
-          : null}
-        artworkSeed={suggestion.id}
-        href={playerHref(suggestion.id)}
-      />
-    {/if}
-  </RegionState>
+    <h3
+      id="home-suggestion-meditation-heading"
+      class="text-label text-ink-muted"
+    >
+      {t(m.suggestionMeditation)}
+    </h3>
+    <RegionState
+      {status}
+      minHeight="8rem"
+      headingLevel={4}
+      errorMessage={failure
+        ? t(failureMessage(failure, m.suggestionFailed).message)
+        : undefined}
+      onRetry={() => void load()}
+      emptyTitle={t(m.noContentTitle)}
+      emptyText={t(m.noContentText)}
+      emptyAction={hasStartAction() ? startAction : undefined}
+    >
+      {#if suggestion}
+        <NowPlayingPill
+          title={suggestion.name}
+          meta={[
+            suggestion.program?.title ??
+              formatDuration(suggestion.duration_ms, locale.current),
+          ]}
+          thumbnailUrl={suggestion.program_has_cover && suggestion.program_id
+            ? programCoverUrl(suggestion.program_id)
+            : null}
+          artworkSeed={suggestion.id}
+          href={playerHref(suggestion.id)}
+        />
+      {/if}
+    </RegionState>
+  </section>
+  <section
+    aria-labelledby="home-suggestion-article-heading"
+    class="flex flex-col gap-2"
+  >
+    <h3 id="home-suggestion-article-heading" class="text-label text-ink-muted">
+      {t(m.suggestionArticle)}
+    </h3>
+    <DailyArticle headingLevel={4} />
+  </section>
 </Panel>

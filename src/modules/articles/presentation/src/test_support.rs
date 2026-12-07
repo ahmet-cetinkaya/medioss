@@ -60,6 +60,11 @@ pub(super) fn app_with_cap(max_upload_bytes: usize) -> TestApp {
                 repos.clone(),
             )),
         ),
+        get_daily_article: Arc::new(
+            articles_application::queries::get_daily_article::GetDailyArticleQueryHandler::new(
+                Arc::new(repos.clone()),
+            ),
+        ),
         get_article: Arc::new(
             articles_application::queries::get_article::GetArticleQueryHandler::new(
                 Arc::new(repos.clone()),
