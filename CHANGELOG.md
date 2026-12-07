@@ -35,6 +35,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 - **The player no longer goes idle (big clock) while the Soundscape dialog is open**, so the clock does not cover the dialog.
 - **History shows the score's face on mood entries; Home's recent programs sit side by side without wide gaps.**
 - **Admin opens Meditations first**; Users moved to `/admin/users/`.
+- **A missing or removed article shows "Article not found"** with a heading and a way back, like a missing program or meditation, instead of an error with a Retry button that cannot help.
 
 ## [1.1.5] — 2026-10-30
 
