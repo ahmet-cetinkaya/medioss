@@ -3,15 +3,17 @@
   Program content (FR-012, FR-038–FR-042, PB-18, PB-19). The id is parsed on
   mount before any request: missing or invalid → Library (replace). The hero
   is the screen's single featured element: cover (or generated artwork),
-  title, description, overall progress and the one primary action. It and
+  title, its category chip, description, overall progress and the one primary action. It and
   the session list render only once loaded, so no placeholder progress shows.
   A 404 shows not found with a Library link, never Login.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
   import {
+    fetchCategories,
     fetchProgram,
     fetchProgramMembers,
+    type Category,
     type Meditation,
     type Program,
   } from "$lib/api/meditation";
@@ -39,7 +41,11 @@
   import { programPrimaryAction } from "./program-primary-action";
   import { programMessages as m } from "./program.messages";
 
-  type Loaded = { program: Program; members: Meditation[] };
+  type Loaded = {
+    program: Program;
+    members: Meditation[];
+    categoryName: string | null;
+  };
 
   let programId = 0;
   let data = $state<Loaded | null>(null);
@@ -78,11 +84,16 @@
     data = null;
     failure = null;
     try {
-      const [program, members] = await Promise.all([
+      const [program, members, categories] = await Promise.all([
         fetchProgram(id),
         fetchProgramMembers(id),
+        // The chip is secondary: the page still works without it.
+        fetchCategories().catch((): Category[] => []),
       ]);
-      if (current === request) data = { program, members };
+      const categoryName =
+        categories.find((category) => category.id === program.category_id)
+          ?.name ?? null;
+      if (current === request) data = { program, members, categoryName };
     } catch (error) {
       if (current === request) failure = reasonOf(error);
     }
@@ -117,7 +128,7 @@
     </Button>
   {/snippet}
   {#if data && action}
-    {@const { program, members } = data}
+    {@const { program, members, categoryName } = data}
     <div
       class="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start"
     >
@@ -133,6 +144,14 @@
             locale.current,
           ) ?? ""}
         />
+        {#if categoryName}
+          <p
+            class="inline-flex w-fit max-w-full rounded-full border border-chip-outline bg-surface-solid px-3 py-1 text-sm break-words text-ink-strong"
+          >
+            <span class="sr-only">{`${t(m.categoryLabel)}: `}</span
+            >{categoryName}
+          </p>
+        {/if}
         <div class="flex min-w-0 flex-col items-start gap-4">
           <div class="flex min-w-0 flex-1 flex-col gap-2">
             {#if program.description}

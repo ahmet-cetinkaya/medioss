@@ -10,6 +10,7 @@ export const programMessages = defineMessages({
     en: "Nothing to play yet: this program has no sessions.",
     tr: "Henüz oynatılacak bir şey yok: bu programda seans yok.",
   },
+  categoryLabel: { en: "Category", tr: "Kategori" },
   sessionsHeading: { en: "Sessions", tr: "Seanslar" },
   emptyTitle: { en: "No sessions yet", tr: "Henüz seans yok" },
   emptyText: {
