@@ -55,9 +55,11 @@ pub async fn build_state(config: Config, database: Database, protector: Protecto
             Arc::clone(&soundscape.mixes),
             Arc::clone(&mood_tracker_entries),
             config.data_dir.join("media").join("identity"),
+            protector.clone(),
         ));
     let avatar_store = Arc::new(crate::avatar_store::FileAvatarStore::new(
         config.data_dir.join("media").join("identity"),
+        protector,
     ));
     AppState::new(
         Arc::new(config),

@@ -11,6 +11,13 @@ impl CreateNoteCommandValidator {
                 "note text must not be empty",
             ));
         }
+        // A NUL starts the marker the server returns for a note that cannot
+        // be read, so no member may send one.
+        if command.text.contains('\0') {
+            return Err(ApplicationError::InvalidInput(
+                "note text must not contain a NUL character",
+            ));
+        }
         Ok(())
     }
 }

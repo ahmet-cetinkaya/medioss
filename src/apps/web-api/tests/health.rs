@@ -108,6 +108,7 @@ async fn test_state() -> (AppState, TempDir) {
             soundscape.mixes.clone(),
             mood_tracker_entries.clone(),
             std::path::PathBuf::from(&data_dir).join("media"),
+            protector.clone(),
         ));
     let state = AppState::new(
         Arc::new(config),
@@ -124,6 +125,7 @@ async fn test_state() -> (AppState, TempDir) {
         deletion,
         Arc::new(web_api::avatar_store::FileAvatarStore::new(
             std::path::PathBuf::from(data_dir).join("media"),
+            protector,
         )),
     );
 

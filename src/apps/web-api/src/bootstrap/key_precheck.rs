@@ -35,7 +35,9 @@ pub async fn confirm_key(
     let ring = Arc::new(KeyRing::new());
     ring.check_or_init(encryption_key.server_key(), connection)
         .await?;
-    Protector::load(ring, encryption_key.shared(), connection.clone()).await
+    let protector = Protector::load(ring, encryption_key.shared(), connection.clone()).await?;
+    protector.finish_pending_checkpoint().await?;
+    Ok(protector)
 }
 
 #[cfg(test)]

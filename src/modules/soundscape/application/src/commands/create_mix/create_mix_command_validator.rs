@@ -9,6 +9,12 @@ pub struct CreateMixCommandValidator;
 impl CreateMixCommandValidator {
     pub fn validate(&self, command: &CreateMixCommand) -> Result<(), ApplicationError> {
         valid_name(&command.name).map_err(|_| ApplicationError::InvalidInput("mix name"))?;
+        // A NUL starts the marker the server returns for a name that cannot be
+        // read, so no member may send one. `valid_name` stays as it is: it also
+        // runs on the opened name of a stored mix.
+        if command.name.contains('\0') {
+            return Err(ApplicationError::InvalidInput("mix name"));
+        }
         validate_mix_items(&command.items)
     }
 

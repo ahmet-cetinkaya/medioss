@@ -95,6 +95,7 @@ pub(crate) async fn test_state_with_cookie_secure(
             soundscape.mixes.clone(),
             mood_tracker_entries.clone(),
             directory.path().join("media"),
+            protector.clone(),
         ));
     let state = AppState::new(
         Arc::new(config),
@@ -111,6 +112,7 @@ pub(crate) async fn test_state_with_cookie_secure(
         deletion,
         Arc::new(crate::avatar_store::FileAvatarStore::new(
             directory.path().join("media"),
+            protector,
         )),
     );
     (state, directory)
