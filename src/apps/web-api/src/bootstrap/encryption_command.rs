@@ -90,6 +90,7 @@ pub async fn convert_at_startup(
         Ok(report) => tracing::info!(
             rows = report.rows_changed,
             avatars = report.avatars_changed,
+            left_unreadable = report.left_unreadable,
             "sealed the stored user data and wiped the plain copies"
         ),
         Err(err) => super::report::fail(super::report::with_causes(&err)),

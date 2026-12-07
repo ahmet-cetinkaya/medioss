@@ -26,7 +26,29 @@ const PARTIAL_FILE_EXTENSION: &str = "sealing";
 pub struct ConversionReport {
     pub rows_changed: u64,
     pub avatars_changed: u64,
+    /// Sealed-looking values that do not open (a deleted member's leftover, a
+    /// damaged value). They are left as they are and read as unreadable.
+    pub left_unreadable: u64,
     pub already_done: bool,
+}
+
+#[derive(Default)]
+struct ColumnTally {
+    changed: u64,
+    left_unreadable: u64,
+}
+
+impl ColumnTally {
+    fn add(&mut self, other: ColumnTally) {
+        self.changed += other.changed;
+        self.left_unreadable += other.left_unreadable;
+    }
+}
+
+enum RowAction {
+    Keep,
+    LeftUnreadable,
+    Rewrite { plain: String, stored: String },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -56,8 +78,9 @@ pub async fn convert_all(
     }
     let mut report = ConversionReport::default();
     if !protector.is_converted() {
-        report.rows_changed =
-            rewrite_all_columns(&database.connection, protector, Direction::Seal).await?;
+        let tally = rewrite_all_columns(&database.connection, protector, Direction::Seal).await?;
+        report.rows_changed = tally.changed;
+        report.left_unreadable = tally.left_unreadable;
         report.avatars_changed = rewrite_avatars(protector, data_dir, Direction::Seal).await?;
         protector.record_converted().await?;
     }
@@ -77,9 +100,11 @@ pub async fn revert_all(
     refuse_unopenable_values(&database.connection, protector, data_dir).await?;
     protector.clear_conversion_markers().await?;
     Ok(ConversionReport {
-        rows_changed: rewrite_all_columns(&database.connection, protector, Direction::Open).await?,
+        rows_changed: rewrite_all_columns(&database.connection, protector, Direction::Open)
+            .await?
+            .changed,
         avatars_changed: rewrite_avatars(protector, data_dir, Direction::Open).await?,
-        already_done: false,
+        ..ConversionReport::default()
     })
 }
 
@@ -87,12 +112,12 @@ async fn rewrite_all_columns(
     connection: &DatabaseConnection,
     protector: &Protector,
     direction: Direction,
-) -> Result<u64, ConversionError> {
-    let mut changed = 0;
+) -> Result<ColumnTally, ConversionError> {
+    let mut tally = ColumnTally::default();
     for column in &PROTECTED_COLUMNS {
-        changed += rewrite_column(connection, protector, column, direction).await?;
+        tally.add(rewrite_column(connection, protector, column, direction).await?);
     }
-    Ok(changed)
+    Ok(tally)
 }
 
 async fn rewrite_column(
@@ -100,18 +125,34 @@ async fn rewrite_column(
     protector: &Protector,
     column: &ProtectedColumn,
     direction: Direction,
-) -> Result<u64, ConversionError> {
-    let mut changed = 0;
+) -> Result<ColumnTally, ConversionError> {
+    let mut tally = ColumnTally::default();
     let mut after_id = 0;
     loop {
         let batch = fetch_batch(connection, column, after_id).await?;
         let Some(last) = batch.last() else {
-            return Ok(changed);
+            return Ok(tally);
         };
         after_id = last.id;
         for row in &batch {
-            if rewrite_row(connection, protector, column, direction, row).await? {
-                changed += 1;
+            match next_action(protector, column, direction, row).await? {
+                RowAction::Keep => {}
+                RowAction::LeftUnreadable => {
+                    tracing::warn!(
+                        table = column.table,
+                        id = row.id,
+                        user_id = row.user_id,
+                        "a sealed value does not open; left as it is"
+                    );
+                    tally.left_unreadable += 1;
+                }
+                RowAction::Rewrite { plain, stored } => {
+                    rewrite_row(
+                        connection, protector, column, direction, row, &plain, &stored,
+                    )
+                    .await?;
+                    tally.changed += 1;
+                }
             }
         }
     }
@@ -143,17 +184,16 @@ async fn fetch_batch(
     Ok(rows)
 }
 
-/// Rewrites one row in its own transaction. `true` when the row changed.
+/// Rewrites one row in its own transaction, then reads it back and compares.
 async fn rewrite_row(
     connection: &DatabaseConnection,
     protector: &Protector,
     column: &ProtectedColumn,
     direction: Direction,
     row: &StoredRow,
-) -> Result<bool, ConversionError> {
-    let Some((plain, new_value)) = next_value(protector, column, direction, row).await? else {
-        return Ok(false);
-    };
+    plain: &str,
+    new_value: &str,
+) -> Result<(), ConversionError> {
     let transaction = connection.begin().await?;
     let update = Statement::from_sql_and_values(
         DatabaseBackend::Sqlite,
@@ -172,7 +212,7 @@ async fn rewrite_row(
         });
     }
     let stored = read_back(&transaction, column, row.id).await?;
-    if !is_expected(protector, column, direction, row, &plain, &stored).await {
+    if !is_expected(protector, column, direction, row, plain, &stored).await {
         transaction.rollback().await?;
         return Err(ConversionError::RowNotVerified {
             table: column.table,
@@ -180,48 +220,60 @@ async fn rewrite_row(
         });
     }
     transaction.commit().await?;
-    Ok(true)
+    Ok(())
 }
 
-/// The readable value and the value to store, or `None` when the row is
-/// already in the wanted form. The user's key is fetched here, before the
+/// What to do with one row. The user's key is fetched here, before the
 /// transaction, so sealing inside it needs no write to the key table.
-async fn next_value(
+async fn next_action(
     protector: &Protector,
     column: &ProtectedColumn,
     direction: Direction,
     row: &StoredRow,
-) -> Result<Option<(String, String)>, ConversionError> {
+) -> Result<RowAction, ConversionError> {
     let (user, record) = (row.user_id as u64, row.id as u64);
     match direction {
         Direction::Seal => {
-            if row.value.is_empty()
-                || protector
-                    .open_sealed_text(column.purpose, user, record, &row.value)
-                    .await
-                    .is_some()
-            {
-                return Ok(None);
+            if row.value.is_empty() {
+                return Ok(RowAction::Keep);
             }
-            let sealed =
+            let opens = protector
+                .open_sealed_text(column.purpose, user, record, &row.value)
+                .await
+                .is_some();
+            if opens {
+                return Ok(RowAction::Keep);
+            }
+            // A whole envelope that does not open is not plain text: sealing
+            // it again would hide it from the revert and from the marker.
+            if Protector::has_sealed_shape(&row.value) {
+                return Ok(RowAction::LeftUnreadable);
+            }
+            let stored =
                 protector
                     .sealer_for(user)
                     .await?
                     .seal_text(column.purpose, record, &row.value)?;
-            Ok(Some((row.value.clone(), sealed)))
+            Ok(RowAction::Rewrite {
+                plain: row.value.clone(),
+                stored,
+            })
         }
         Direction::Open => {
             if !Protector::is_sealed_text(&row.value) {
-                return Ok(None);
+                return Ok(RowAction::Keep);
             }
             let opened = protector
                 .open_sealed_text(column.purpose, user, record, &row.value)
                 .await;
             match opened {
-                Some(plain) => Ok(Some((plain.clone(), plain))),
+                Some(plain) => Ok(RowAction::Rewrite {
+                    stored: plain.clone(),
+                    plain,
+                }),
                 // Without the marker a value that merely looks sealed is plain
                 // text a member wrote (an earlier reverse run already gave it back).
-                None if !protector.is_converted() => Ok(None),
+                None if !protector.is_converted() => Ok(RowAction::Keep),
                 None => Err(ConversionError::UnopenableRow {
                     table: column.table,
                     id: row.id,
@@ -286,7 +338,7 @@ async fn refuse_unopenable_values(
             let Some(last) = batch.last() else { break };
             after_id = last.id;
             for row in &batch {
-                next_value(protector, column, Direction::Open, row).await?;
+                next_action(protector, column, Direction::Open, row).await?;
             }
         }
     }

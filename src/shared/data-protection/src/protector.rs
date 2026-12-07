@@ -125,6 +125,12 @@ impl Protector {
         stored.starts_with(TEXT_PREFIX)
     }
 
+    /// A stored value that has the shape of a whole sealed envelope, whether
+    /// or not it opens. A plain note that only starts with the prefix is not.
+    pub fn has_sealed_shape(stored: &str) -> bool {
+        Sealer::is_well_formed_text(stored)
+    }
+
     pub fn is_sealed_file(stored: &[u8]) -> bool {
         stored.starts_with(FILE_MAGIC)
     }

@@ -254,6 +254,73 @@ async fn a_failing_row_stops_the_run_and_leaves_its_plain_value_and_the_marker_u
 }
 
 #[tokio::test]
+async fn a_sealed_row_of_a_deleted_member_is_left_alone_and_the_run_still_ends() {
+    let fixture = Fixture::open().await;
+    fixture.insert_plain_rows().await;
+    let leftover = fixture
+        .protector
+        .sealer_for(SECOND_USER as u64)
+        .await
+        .unwrap()
+        .seal_text(Purpose::MoodNote, 2, "left behind")
+        .unwrap();
+    fixture
+        .run(&format!(
+            "UPDATE mood_tracker_entries SET note = '{leftover}' WHERE id = 2"
+        ))
+        .await;
+    fixture
+        .protector
+        .destroy_key(SECOND_USER as u64)
+        .await
+        .unwrap();
+    fixture
+        .run("DELETE FROM meditation_notes WHERE user_id = 8")
+        .await;
+    fixture
+        .run("DELETE FROM soundscape_mixes WHERE user_id = 8")
+        .await;
+
+    let report = fixture.convert().await.unwrap();
+
+    assert_eq!(report.left_unreadable, 1);
+    assert_eq!(
+        fixture
+            .stored("mood_tracker_entries", "note", 2)
+            .await
+            .as_deref(),
+        Some(leftover.as_str())
+    );
+    assert!(fixture.protector.is_wiped().await.unwrap());
+}
+
+#[tokio::test]
+async fn a_sealed_value_that_does_not_open_is_not_sealed_a_second_time() {
+    let fixture = Fixture::open().await;
+    fixture.insert_plain_rows().await;
+    fixture.convert().await.unwrap();
+    let mut damaged = fixture.stored("meditation_notes", "text", 2).await.unwrap();
+    damaged.insert(damaged.len() - 2, 'A');
+    fixture
+        .run(&format!(
+            "UPDATE meditation_notes SET text = '{damaged}' WHERE id = 2"
+        ))
+        .await;
+    fixture.protector.clear_conversion_markers().await.unwrap();
+
+    let report = fixture.convert().await.unwrap();
+
+    assert_eq!(report.left_unreadable, 1);
+    assert_eq!(report.rows_changed, 0);
+    let stored = fixture.stored("meditation_notes", "text", 2).await.unwrap();
+    assert_eq!(stored, damaged);
+    assert!(matches!(
+        fixture.revert().await.unwrap_err(),
+        ConversionError::UnopenableRow { .. }
+    ));
+}
+
+#[tokio::test]
 async fn reverting_gives_back_every_plain_value_and_clears_the_markers() {
     let fixture = Fixture::open().await;
     fixture.insert_plain_rows().await;

@@ -412,7 +412,7 @@ medioss encrypt-data   # seal everything still plain; also converts a plain valu
 medioss decrypt-data   # write every value back as plain and remove the markers; refuses, writing nothing, if any value does not open
 ```
 
-Both print how many values and avatars changed and are safe to run again. Run them on a copy of the data directory first if you want to see the result. After `decrypt-data` the next start of this version seals everything again, so use it to go back to an older release (stop the server, run it, start the older version), or to hand the data to a tool that needs plain text.
+Both print how many values and avatars changed and are safe to run again. A sealed value that does not open (a deleted member's leftover, or a damaged value) is never sealed a second time: `encrypt-data` leaves it as it is, logs its table and row id, and counts it in the summary; the app shows it as unreadable and `decrypt-data` refuses until it is dealt with. `encrypt-data` also clears the conversion markers before it writes, so if you stop it part way, plain values are accepted on read until the next start finishes the conversion. Run them on a copy of the data directory first if you want to see the result. After `decrypt-data` the next start of this version seals everything again, so use it to go back to an older release (stop the server, run it, start the older version), or to hand the data to a tool that needs plain text.
 
 **Rolling back.** Either restore the backup you took before the upgrade, or stop the server, run `medioss decrypt-data`, and start the older version.
 

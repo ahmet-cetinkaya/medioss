@@ -98,3 +98,15 @@ fn a_flipped_bit_in_sealed_text_or_bytes_fails_to_open() {
     let flipped: String = characters.into_iter().collect();
     assert!(Sealer::open_text(&key, Purpose::MoodNote, 1, 2, &flipped).is_err());
 }
+
+#[test]
+fn only_a_whole_envelope_has_the_sealed_shape() {
+    let key = ServerKey::parse(&STANDARD.encode([1u8; 32])).unwrap();
+    let sealed = Sealer::seal_text(&key, Purpose::MoodNote, 1, 1, "secret").unwrap();
+
+    assert!(Sealer::is_well_formed_text(&sealed));
+    assert!(!Sealer::is_well_formed_text("enc1:AAAA not a sealed value"));
+    assert!(!Sealer::is_well_formed_text("enc1:AAAA"));
+    assert!(!Sealer::is_well_formed_text("plain note"));
+    assert!(!Sealer::is_well_formed_text("enc1:"));
+}
