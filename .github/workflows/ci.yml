@@ -99,10 +99,11 @@ jobs:
       - name: Check the size of the Home page
         run: python3 scripts/check-static-size.py src/apps/web-ui/dist
 
-  # Scans every screen and dialog with axe-core in a real browser. The merge is
-  # blocked on any critical or serious WCAG 2.1 AA violation. It builds the
-  # app through `make run`, so it needs its own job instead of the build-only
-  # web-ui job.
+  # Scans every screen and dialog with axe-core in a real browser, then runs
+  # the core end-to-end suite. The merge is blocked on any critical or serious
+  # WCAG 2.1 AA violation and on a failing core flow. It builds the app through
+  # `make run`, so it needs its own job instead of the build-only web-ui job.
+  # The job keeps its name `a11y` because that name is a required check.
   a11y:
     runs-on: ubuntu-latest
     env:
@@ -133,6 +134,12 @@ jobs:
 
       - name: Accessibility scan
         run: bunx playwright test --project=a11y
+        working-directory: src/apps/web-ui
+
+      # A second run on a fresh data dir, so the core flows cannot change the
+      # content the scan above reads. The release build is already cached.
+      - name: Core end-to-end suite
+        run: bunx playwright test --project=core
         working-directory: src/apps/web-ui
 
       - name: Upload scan evidence
