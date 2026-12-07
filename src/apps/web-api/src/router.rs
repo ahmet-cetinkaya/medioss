@@ -140,7 +140,8 @@ fn compression_layer() -> CompressionLayer<impl Predicate> {
     )
 }
 
-/// Content-hashed assets are immutable; everything else is never stored, so a
+/// Content-hashed assets that exist are immutable; everything else, a missing
+/// asset included, is never stored, so a
 /// signed-in page or API answer cannot come back from a cache (or from the
 /// back/forward cache) after sign-out.
 async fn cache_headers(
@@ -150,7 +151,8 @@ async fn cache_headers(
     let immutable = request.uri().path().starts_with("/_astro/");
     let mut response = next.run(request).await;
     if !response.headers().contains_key("cache-control") {
-        let value = if immutable {
+        let found = response.status().is_success() || response.status() == StatusCode::NOT_MODIFIED;
+        let value = if immutable && found {
             "public, max-age=31536000, immutable"
         } else {
             "no-store"

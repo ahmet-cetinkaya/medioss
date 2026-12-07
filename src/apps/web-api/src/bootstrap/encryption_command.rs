@@ -87,13 +87,20 @@ pub async fn convert_at_startup(
 ) {
     match convert_all(database, protector, data_dir).await {
         Ok(report) if report.already_done => {}
-        Ok(report) => tracing::info!(
-            rows = report.rows_changed,
-            avatars = report.avatars_changed,
-            left_unreadable = report.left_unreadable,
-            left_plain = report.left_plain,
-            "sealed the stored user data and wiped the plain copies"
-        ),
+        Ok(report) => {
+            tracing::info!(
+                rows = report.rows_changed,
+                avatars = report.avatars_changed,
+                left_unreadable = report.left_unreadable,
+                "sealed the stored user data and wiped the freed pages"
+            );
+            if report.left_plain > 0 {
+                tracing::warn!(
+                    left_plain = report.left_plain,
+                    "plain values of members without a usable key were left plain; see the earlier log lines for their rows"
+                );
+            }
+        }
         Err(err) => super::report::fail(super::report::with_causes(&err)),
     }
 }

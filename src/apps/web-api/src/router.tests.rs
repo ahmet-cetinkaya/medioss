@@ -142,6 +142,17 @@ async fn astro_assets_are_immutable_and_everything_else_is_never_stored() {
 }
 
 #[tokio::test]
+async fn a_missing_astro_asset_is_never_stored() {
+    let (state, _directory) = test_state().await;
+    let app = router(state);
+
+    let missing = get(&app, "/_astro/gone.js").await;
+
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    assert_eq!(header_value(&missing, "cache-control"), "no-store");
+}
+
+#[tokio::test]
 async fn pages_and_the_sign_out_response_are_never_stored() {
     let (state, directory) = test_state().await;
     write_static(&directory, "index.html", PAGE);
