@@ -127,9 +127,15 @@
     };
     update();
     node.addEventListener("scroll", update, { passive: true });
+    // A resize moves the weekday cover and the names without a scroll.
+    const resizeObserver = new ResizeObserver(update);
+    resizeObserver.observe(node);
     return {
       update: () => requestAnimationFrame(update),
-      destroy: () => node.removeEventListener("scroll", update),
+      destroy: () => {
+        node.removeEventListener("scroll", update);
+        resizeObserver.disconnect();
+      },
     };
   };
   const levelClasses = [

@@ -40,6 +40,18 @@ describe("applyFormat wrap actions", () => {
     expect(result.value).toBe("a ***word*** b");
   });
 
+  test("italic on a bold italic selection leaves the bold marks", () => {
+    const result = applyFormat("italic", select("a ***word*** b", "word"));
+    expect(result.value).toBe("a **word** b");
+    expect(selectedText(result)).toBe("word");
+  });
+
+  test("bold on a bold italic selection leaves the italic marks", () => {
+    const result = applyFormat("bold", select("a ***word*** b", "word"));
+    expect(result.value).toBe("a *word* b");
+    expect(selectedText(result)).toBe("word");
+  });
+
   test("an empty selection inserts the marks around the caret", () => {
     const result = applyFormat("bold", { value: "ab", start: 1, end: 1 });
     expect(result).toEqual({ value: "a****b", start: 3, end: 3 });
