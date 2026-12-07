@@ -29,6 +29,7 @@
   import Dropdown from "$lib/components/dropdown.svelte";
   import { type MoodScore } from "$lib/components/mood/score-selector.svelte";
   import { t } from "$lib/i18n/locale.svelte";
+  import { formatUnreadableEdit } from "$lib/unreadable";
   import MoodEntriesPanel from "./mood-entries-panel.svelte";
   import { entrySource, entryTime } from "./mood-entry-format";
   import MoodFormPanel from "./mood-form-panel.svelte";
@@ -149,7 +150,7 @@
     editing = entry;
     editTrigger = trigger;
     score = entry.score as MoodScore;
-    note = entry.note ?? "";
+    note = formatUnreadableEdit(entry.note);
     saveFailure = null;
     form?.focus();
   }

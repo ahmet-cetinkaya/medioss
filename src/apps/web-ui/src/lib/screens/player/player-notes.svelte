@@ -24,7 +24,9 @@
   import { Panel } from "$lib/components/ui/panel/index.js";
   import { Textarea } from "$lib/components/ui/textarea/index.js";
   import { formatDateTime } from "$lib/i18n/formatting/date-time-format";
+  import { unreadableMessages } from "$lib/i18n/common.messages";
   import { locale, t } from "$lib/i18n/locale.svelte";
+  import { formatUnreadableDisplay } from "$lib/unreadable";
   import { playerMessages as m } from "./player.messages";
 
   type Props = { meditationId: number; refresh?: number };
@@ -150,7 +152,7 @@
         <FeedItem
           as="li"
           source={t(m.noteSource)}
-          body={note.text}
+          body={formatUnreadableDisplay(note.text, t(unreadableMessages.note))}
           meta={formatDateTime(note.created_at, locale.current)}
           align="end"
         >
