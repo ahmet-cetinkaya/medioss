@@ -1,4 +1,4 @@
-/// Lists articles newest first, optionally filtered by category and an
+/// Lists articles by title, optionally filtered by category and an
 /// ASCII case-insensitive title fragment (spec FR-010, US6).
 #[derive(Debug, Clone, Default)]
 pub struct ListArticlesQuery {

@@ -20,7 +20,8 @@ pub trait MeditationRepository: Send + Sync {
     /// Finds a meditation by identifier.
     async fn find_by_id(&self, id: i64) -> Result<Option<Meditation>, String>;
 
-    /// Lists every meditation, newest first (`created_at` DESC, then id DESC).
+    /// Lists every meditation by name (Turkish alphabet order, see `name-order`),
+    /// then by id.
     async fn list_all(&self) -> Result<Vec<Meditation>, String>;
 
     /// Lists every meditation whose storage key starts with the given

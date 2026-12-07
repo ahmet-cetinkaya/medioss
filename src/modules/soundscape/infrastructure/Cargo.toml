@@ -10,6 +10,7 @@ data-protection = { path = "../../../shared/data-protection" }
 kernel = { path = "../../../kernel" }
 libc = "0.2"
 media-store = { path = "../../../shared/media-store" }
+name-order = { path = "../../../shared/name-order" }
 sea-orm.workspace = true
 sea-orm-migration.workspace = true
 serde.workspace = true

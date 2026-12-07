@@ -29,6 +29,8 @@ All source components live under the top-level `src/` directory. There is no top
 
 `src/shared/data-protection` seals and opens the user text that must not sit readable on disk (mood notes, practice notes, mix names) and the avatar files. It depends on no module and not on `kernel`, `axum` or `media-store`; a module may use it only from its `infrastructure` crate, and `web-api` hands each repository a `Protector`. It owns the `data_protection_*` tables and their ledger. `web-api` starts the conversion of stored data (`bootstrap/encryption_conversion*`) and the `encrypt-data` and `decrypt-data` operator commands. The rule is enforced by `scripts/check-boundaries.sh`.
 
+`src/shared/name-order` is the one order content names are listed in: Turkish alphabet rules (CLDR data compiled in through ICU4X, locale `tr`), case after letters, ties broken by id. It depends on no other crate of this workspace. A module's `infrastructure` crate sorts the list it returns with it (SQLite has no such collation, and the mix names are sealed, so the sort runs on the rows once read); `application` and `presentation` keep the order they are given. The order is the same for every viewer, whatever the interface language.
+
 There are six business modules: `articles`, `identity`, `meditation`, `mood-tracker`, `portability` and `soundscape`. `meditation` is used throughout as the single worked example; the same layering applies to every module. New modules follow the same pattern and are added when a feature needs a new boundary.
 
 ---
@@ -123,6 +125,7 @@ medioss/
     │
     ├── shared/                              # reusable technical crates only
     │   ├── data-protection/                 # server key, per-user keys, seal/open, unreadable marker
+    │   ├── name-order/                      # the Turkish-alphabet order of content names
     │   └── media-store/
     │       ├── Cargo.toml
     │       └── src/
@@ -194,6 +197,7 @@ members = [
     "src/modules/*/infrastructure",
     "src/modules/*/presentation",
     "src/shared/media-store",
+    "src/shared/name-order",
     "src/apps/web-api",
 ]
 default-members = ["src/apps/web-api"]

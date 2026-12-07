@@ -58,7 +58,15 @@ fn to_sound(row: &QueryResult) -> Result<Sound, String> {
 #[async_trait]
 impl SoundRepository for SeaOrmSoundRepository {
     async fn list(&self) -> Result<Vec<Sound>, String> {
-        self.db.query_all_raw(Statement::from_string(DatabaseBackend::Sqlite,"SELECT id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type FROM soundscape_sounds ORDER BY category_id,name COLLATE NOCASE,id".to_owned())).await.map_err(|e|e.to_string())?.iter().map(to_sound).collect()
+        let mut sounds = self.db.query_all_raw(Statement::from_string(DatabaseBackend::Sqlite,"SELECT id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type FROM soundscape_sounds".to_owned())).await.map_err(|e|e.to_string())?.iter().map(to_sound).collect::<Result<Vec<Sound>,String>>()?;
+        // Grouped by category (the order within a group is by name).
+        sounds.sort_by(|left, right| {
+            left.category_id
+                .cmp(&right.category_id)
+                .then_with(|| name_order::compare_names(&left.name, &right.name))
+                .then_with(|| left.id.cmp(&right.id))
+        });
+        Ok(sounds)
     }
     async fn find(&self, id: i64) -> Result<Option<Sound>, String> {
         let row=self.db.query_one_raw(Statement::from_sql_and_values(DatabaseBackend::Sqlite,"SELECT id,name,category_id,content_type,size_bytes,storage_key,duration_ms,created_at,builtin_id,icon_key,icon_storage_key,icon_content_type FROM soundscape_sounds WHERE id=?",[id.into()])).await.map_err(|e|e.to_string())?;

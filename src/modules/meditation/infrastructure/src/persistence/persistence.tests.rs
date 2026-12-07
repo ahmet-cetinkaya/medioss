@@ -73,7 +73,7 @@ fn user_b() -> UserId {
 }
 
 #[tokio::test]
-async fn meditation_rows_round_trip_and_list_newest_first() {
+async fn meditation_rows_round_trip_and_list_by_name() {
     let database = TestDatabase::open().await;
     let repository = SeaOrmMeditationRepository::new(database.connection);
 
@@ -104,8 +104,8 @@ async fn meditation_rows_round_trip_and_list_newest_first() {
 
     let listed = repository.list_all().await.unwrap();
     assert_eq!(listed.len(), 2);
-    assert_eq!(listed[0].name(), "Second");
-    assert_eq!(listed[1].name(), "First");
+    assert_eq!(listed[0].name(), "First");
+    assert_eq!(listed[1].name(), "Second");
 
     let found = repository.find_by_id(first.id()).await.unwrap().unwrap();
     assert_eq!(found.name(), "First");

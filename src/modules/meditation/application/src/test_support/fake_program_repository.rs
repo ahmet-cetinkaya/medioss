@@ -67,7 +67,14 @@ impl ProgramRepository for FakeProgramRepository {
     }
 
     async fn list_all(&self) -> Result<Vec<Program>, String> {
-        Ok(self.0.programs.lock().unwrap().clone())
+        let mut rows = self.0.programs.lock().unwrap().clone();
+        rows.sort_by(|left, right| {
+            left.title
+                .to_lowercase()
+                .cmp(&right.title.to_lowercase())
+                .then_with(|| left.id.cmp(&right.id))
+        });
+        Ok(rows)
     }
 
     async fn update(

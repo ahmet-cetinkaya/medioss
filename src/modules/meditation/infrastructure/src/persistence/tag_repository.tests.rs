@@ -54,10 +54,11 @@ async fn rename_keeps_the_row_and_refuses_another_tags_name() {
 }
 
 #[tokio::test]
-async fn list_is_ordered_by_folded_name() {
+async fn list_is_ordered_by_name_in_turkish_alphabet() {
     let tags = repository().await;
-    tags.insert("Sleep".into(), "sleep".into()).await.unwrap();
-    tags.insert("Focus".into(), "focus".into()).await.unwrap();
+    for name in ["Sleep", "Şifa", "Focus", "Çay", "Işık", "ılık"] {
+        tags.insert(name.into(), name.to_lowercase()).await.unwrap();
+    }
     let names: Vec<String> = tags
         .list_all()
         .await
@@ -65,7 +66,7 @@ async fn list_is_ordered_by_folded_name() {
         .into_iter()
         .map(|t| t.name)
         .collect();
-    assert_eq!(names, ["Focus", "Sleep"]);
+    assert_eq!(names, ["Çay", "Focus", "ılık", "Işık", "Sleep", "Şifa"]);
 }
 
 #[tokio::test]

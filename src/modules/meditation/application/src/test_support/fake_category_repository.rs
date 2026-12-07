@@ -44,7 +44,14 @@ impl CategoryRepository for FakeCategoryRepository {
     }
 
     async fn list_all(&self) -> Result<Vec<Category>, String> {
-        Ok(self.0.categories.lock().unwrap().clone())
+        let mut rows = self.0.categories.lock().unwrap().clone();
+        rows.sort_by(|left, right| {
+            left.name
+                .to_lowercase()
+                .cmp(&right.name.to_lowercase())
+                .then_with(|| left.id.cmp(&right.id))
+        });
+        Ok(rows)
     }
 
     async fn rename(

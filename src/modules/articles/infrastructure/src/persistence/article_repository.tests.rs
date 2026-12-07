@@ -15,7 +15,7 @@ fn record(title: &str, category_id: i64) -> ArticleRecord {
 }
 
 #[tokio::test]
-async fn create_update_delete_and_list_newest_first() {
+async fn create_update_delete_and_list() {
     let db = TestDatabase::open().await;
     migrate(&db.connection).await.unwrap();
     let categories = SeaOrmCategoryRepository::new(db.connection.clone());
@@ -180,4 +180,35 @@ async fn concurrent_saves_leave_one_complete_version() {
     let stored = repo.find(article.id).await.unwrap().unwrap();
     let pair = (stored.title.as_str(), stored.body.as_str());
     assert!(pair == ("First", "body one") || pair == ("Second", "body two"));
+}
+
+#[tokio::test]
+async fn list_is_ordered_by_title_in_turkish_alphabet_not_by_age() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+    for title in ["Zeki", "Şifa", "Çay", "Cam", "ılık", "Işık", "İyi", "ağaç"] {
+        repo.create(record(title, category.id)).await.unwrap();
+    }
+    let tie_low = repo.create(record("Cam", category.id)).await.unwrap();
+    let tie_high = repo.create(record("Cam", category.id)).await.unwrap();
+
+    let listed = repo.list(None, None).await.unwrap();
+    let titles: Vec<&str> = listed
+        .iter()
+        .map(|article| article.title.as_str())
+        .collect();
+
+    assert_eq!(
+        titles,
+        ["ağaç", "Cam", "Cam", "Cam", "Çay", "ılık", "Işık", "İyi", "Şifa", "Zeki"]
+    );
+    let tied: Vec<i64> = listed
+        .iter()
+        .filter(|article| article.title == "Cam")
+        .map(|article| article.id)
+        .collect();
+    assert!(tied[1] == tie_low.id && tied[2] == tie_high.id);
 }

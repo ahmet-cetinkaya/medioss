@@ -34,7 +34,7 @@ pub trait TagRepository: Send + Sync {
 
     async fn find_by_id(&self, id: i64) -> Result<Option<Tag>, String>;
 
-    /// Lists every tag, ordered by folded name.
+    /// Lists every tag by name (Turkish alphabet order), then by id.
     async fn list_all(&self) -> Result<Vec<Tag>, String>;
 
     /// Deletes a tag and every link to it in one transaction, so no link

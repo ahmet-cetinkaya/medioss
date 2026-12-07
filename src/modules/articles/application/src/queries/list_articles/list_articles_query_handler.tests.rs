@@ -31,7 +31,7 @@ fn repo_with_articles() -> FakeRepositories {
 }
 
 #[tokio::test]
-async fn newest_first_and_category_filter() {
+async fn title_order_and_category_filter() {
     let handler = ListArticlesQueryHandler::new(Arc::new(repo_with_articles()));
     let all = handler.handle(ListArticlesQuery::default()).await.unwrap();
     assert_eq!(all[0].title, "Breathing primer");

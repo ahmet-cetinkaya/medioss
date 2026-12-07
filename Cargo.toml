@@ -8,6 +8,7 @@ members = [
     "src/modules/*/presentation",
     "src/shared/media-store",
     "src/shared/http-range",
+    "src/shared/name-order",
     "src/shared/data-protection",
     "src/apps/web-api",
 ]

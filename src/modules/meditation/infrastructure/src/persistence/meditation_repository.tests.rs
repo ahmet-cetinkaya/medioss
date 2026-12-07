@@ -98,22 +98,42 @@ async fn insert_rejects_values_the_domain_refuses() {
 }
 
 #[tokio::test]
-async fn list_all_orders_by_created_at_then_id_descending() {
+async fn list_all_orders_by_name_in_turkish_alphabet_then_id() {
     let repository = SeaOrmMeditationRepository::new(open().await);
     let now = Utc::now();
-    let oldest = add(&repository, "Oldest", "k1", now - Duration::seconds(10)).await;
-    let tie_low = add(&repository, "TieLow", "k2", now).await;
-    let tie_high = add(&repository, "TieHigh", "k3", now).await;
+    let names = [
+        "Zeki", "Şifa", "Sakin", "Çay", "Cam", "ılık", "Işık", "İyi", "ağaç",
+    ];
+    for (index, name) in names.iter().enumerate() {
+        add(
+            &repository,
+            name,
+            &format!("k{index}"),
+            now + Duration::seconds(index as i64),
+        )
+        .await;
+    }
+    let tie_low = add(&repository, "Cam", "tie-1", now).await;
+    let tie_high = add(&repository, "Cam", "tie-2", now).await;
 
-    let ids: Vec<i64> = repository
-        .list_all()
-        .await
-        .unwrap()
+    let listed = repository.list_all().await.unwrap();
+    let order: Vec<&str> = listed.iter().map(|meditation| meditation.name()).collect();
+
+    assert_eq!(
+        order,
+        [
+            "ağaç", "Cam", "Cam", "Cam", "Çay", "ılık", "Işık", "İyi", "Sakin", "Şifa", "Zeki"
+        ]
+    );
+    let cams: Vec<i64> = listed
         .iter()
+        .filter(|meditation| meditation.name() == "Cam")
         .map(|meditation| meditation.id())
         .collect();
-
-    assert_eq!(ids, vec![tie_high, tie_low, oldest]);
+    assert!(
+        cams[1] == tie_low && cams[2] == tie_high,
+        "equal names keep id order"
+    );
 }
 
 #[tokio::test]

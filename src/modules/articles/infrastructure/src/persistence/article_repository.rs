@@ -216,27 +216,25 @@ impl ArticleRepository for SeaOrmArticleRepository {
         category_id: Option<i64>,
         search: Option<&str>,
     ) -> Result<Vec<Article>, String> {
-        // Newest first (spec FR-010); LIKE folds ASCII case only, which the
-        // spec's search story accepts.
+        // LIKE folds ASCII case only, which the spec's search story accepts.
+        // The order is by title, applied below.
         let (sql, values) = match (category_id, search) {
             (Some(category), Some(fragment)) => (
-                format!("{SELECT_SUMMARY} WHERE category_id=? AND title LIKE ? ESCAPE '\\' ORDER BY created_at DESC,id DESC"),
+                format!("{SELECT_SUMMARY} WHERE category_id=? AND title LIKE ? ESCAPE '\\'"),
                 vec![category.into(), like_pattern(fragment).into()],
             ),
             (Some(category), None) => (
-                format!("{SELECT_SUMMARY} WHERE category_id=? ORDER BY created_at DESC,id DESC"),
+                format!("{SELECT_SUMMARY} WHERE category_id=?"),
                 vec![category.into()],
             ),
             (None, Some(fragment)) => (
-                format!("{SELECT_SUMMARY} WHERE title LIKE ? ESCAPE '\\' ORDER BY created_at DESC,id DESC"),
+                format!("{SELECT_SUMMARY} WHERE title LIKE ? ESCAPE '\\'"),
                 vec![like_pattern(fragment).into()],
             ),
-            (None, None) => (
-                format!("{SELECT_SUMMARY} ORDER BY created_at DESC,id DESC"),
-                vec![],
-            ),
+            (None, None) => (SELECT_SUMMARY.to_owned(), vec![]),
         };
-        self.db
+        let mut articles = self
+            .db
             .query_all_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
                 &sql,
@@ -246,7 +244,13 @@ impl ArticleRepository for SeaOrmArticleRepository {
             .map_err(|e| e.to_string())?
             .iter()
             .map(row)
-            .collect()
+            .collect::<Result<Vec<Article>, String>>()?;
+        name_order::sort_by_name(
+            &mut articles,
+            |article| &article.title,
+            |article| article.id,
+        );
+        Ok(articles)
     }
 }
 

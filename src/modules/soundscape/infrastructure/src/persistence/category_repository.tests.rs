@@ -67,12 +67,14 @@ async fn create_rejects_a_duplicate_slug() {
 }
 
 #[tokio::test]
-async fn list_is_ordered_by_name_ignoring_case() {
+async fn list_is_ordered_by_name_in_turkish_alphabet() {
     let (_dir, db) = open().await;
     let repo = SeaOrmCategoryRepository::new(db);
-    repo.create("zebra").await.unwrap();
-    repo.create("Apple").await.unwrap();
-    repo.create("mango").await.unwrap();
+    for name in [
+        "zebra", "Apple", "mango", "Şifa", "Çay", "Işık", "ılık", "İyi",
+    ] {
+        repo.create(name).await.unwrap();
+    }
 
     let names: Vec<String> = repo
         .list()
@@ -85,12 +87,17 @@ async fn list_is_ordered_by_name_ignoring_case() {
     let added: Vec<&str> = names
         .iter()
         .map(String::as_str)
-        .filter(|name| ["Apple", "mango", "zebra"].contains(name))
+        .filter(|name| {
+            [
+                "Apple", "mango", "zebra", "Şifa", "Çay", "Işık", "ılık", "İyi",
+            ]
+            .contains(name)
+        })
         .collect();
-    assert_eq!(added, ["Apple", "mango", "zebra"]);
-    assert!(names
-        .windows(2)
-        .all(|pair| pair[0].to_lowercase() <= pair[1].to_lowercase()));
+    assert_eq!(
+        added,
+        ["Apple", "Çay", "ılık", "Işık", "İyi", "mango", "Şifa", "zebra"]
+    );
 }
 
 #[tokio::test]

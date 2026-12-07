@@ -242,3 +242,43 @@ async fn clear_cover_key_removes_the_key_or_reports_missing() {
         None
     );
 }
+
+#[tokio::test]
+async fn list_all_orders_by_title_in_turkish_alphabet_then_id() {
+    let repository = SeaOrmProgramRepository::new(open().await);
+    for title in [
+        "Zeki", "Şifa", "Sakin", "Çay", "Cam", "ılık", "Işık", "İyi", "ağaç",
+    ] {
+        repository
+            .insert(title.to_owned(), None, Utc::now())
+            .await
+            .unwrap();
+    }
+    let tie_low = repository
+        .insert("Cam".to_owned(), None, Utc::now())
+        .await
+        .unwrap();
+    let tie_high = repository
+        .insert("Cam".to_owned(), None, Utc::now())
+        .await
+        .unwrap();
+
+    let listed = repository.list_all().await.unwrap();
+    let titles: Vec<&str> = listed
+        .iter()
+        .map(|program| program.title.as_str())
+        .collect();
+
+    assert_eq!(
+        titles,
+        [
+            "ağaç", "Cam", "Cam", "Cam", "Çay", "ılık", "Işık", "İyi", "Sakin", "Şifa", "Zeki"
+        ]
+    );
+    let tied: Vec<i64> = listed
+        .iter()
+        .filter(|program| program.title == "Cam")
+        .map(|program| program.id)
+        .collect();
+    assert!(tied[1] == tie_low.id && tied[2] == tie_high.id);
+}
