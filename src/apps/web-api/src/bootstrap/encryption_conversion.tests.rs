@@ -230,7 +230,7 @@ async fn a_run_stopped_half_way_continues_and_keeps_every_value() {
 }
 
 #[tokio::test]
-async fn a_plain_row_of_a_deleted_member_is_left_plain_and_the_run_still_ends() {
+async fn a_plain_row_of_a_deleted_member_is_blanked_and_the_run_still_ends() {
     let fixture = Fixture::open().await;
     fixture.insert_plain_rows().await;
     fixture
@@ -241,26 +241,55 @@ async fn a_plain_row_of_a_deleted_member_is_left_plain_and_the_run_still_ends() 
 
     let report = fixture.convert().await.unwrap();
 
-    assert!(report.left_plain >= 1, "{report:?}");
-    let left = fixture
-        .stored("mood_tracker_entries", "note", 2)
-        .await
-        .unwrap();
-    assert_eq!(left, format!("{MARKER} mood 2"));
+    assert!(report.blanked >= 1, "{report:?}");
+    assert_eq!(report.left_plain, 0);
+    assert_eq!(
+        fixture
+            .stored("mood_tracker_entries", "note", 2)
+            .await
+            .as_deref(),
+        Some("")
+    );
     let sealed = fixture
         .stored("mood_tracker_entries", "note", 1)
         .await
         .unwrap();
-    assert!(Protector::is_sealed_text(&sealed));
-    assert!(fixture.protector.is_wiped().await.unwrap());
-    assert_ne!(
-        fixture
-            .protector
-            .open_text(Purpose::MoodNote, SECOND_USER as u64, 2, &left)
-            .await,
-        left,
-        "once converted, a plain value is never served"
+    assert!(
+        Protector::is_sealed_text(&sealed),
+        "a live member is sealed"
     );
+    assert!(fixture.protector.is_wiped().await.unwrap());
+    assert!(
+        !fixture
+            .database_files()
+            .iter()
+            .any(|bytes| contains(bytes, &format!("{MARKER} mood 2"))),
+        "no plain copy of the blanked value stays in the database files"
+    );
+}
+
+#[tokio::test]
+async fn a_plain_row_of_a_member_whose_key_does_not_open_stays_plain() {
+    let fixture = Fixture::open().await;
+    fixture.insert_plain_rows().await;
+    let other = crate::test_support::test_protector(&fixture.database.connection).await;
+    other.sealer_for(SECOND_USER as u64).await.unwrap();
+    fixture
+        .run("UPDATE data_protection_user_keys SET sealed = x'00' WHERE user_id = 8")
+        .await;
+
+    let report = fixture.convert().await.unwrap();
+
+    assert!(report.left_plain >= 1, "{report:?}");
+    assert_eq!(report.blanked, 0);
+    assert_eq!(
+        fixture
+            .stored("mood_tracker_entries", "note", 2)
+            .await
+            .unwrap(),
+        format!("{MARKER} mood 2")
+    );
+    assert!(fixture.protector.is_wiped().await.unwrap());
 }
 
 #[tokio::test]

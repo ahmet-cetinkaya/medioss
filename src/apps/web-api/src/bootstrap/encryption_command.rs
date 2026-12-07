@@ -94,6 +94,12 @@ pub async fn convert_at_startup(
                 left_unreadable = report.left_unreadable,
                 "sealed the stored user data and wiped the freed pages"
             );
+            if report.blanked > 0 {
+                tracing::warn!(
+                    blanked = report.blanked,
+                    "plain values of deleted members were blanked"
+                );
+            }
             if report.left_plain > 0 {
                 tracing::warn!(
                     left_plain = report.left_plain,
