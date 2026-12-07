@@ -28,6 +28,7 @@ use portability_application::ports::practice_sink::PracticeSink as _;
 struct TestDatabase {
     _directory: tempfile::TempDir,
     connection: DatabaseConnection,
+    protector: data_protection::Protector,
 }
 
 impl TestDatabase {
@@ -50,16 +51,21 @@ impl TestDatabase {
         mood_tracker_infrastructure::migrations::migrate(&connection)
             .await
             .unwrap();
+        let protector = crate::test_support::test_protector(&connection).await;
         Self {
             _directory: directory,
             connection,
+            protector,
         }
     }
 }
 
 fn mood_records(database: &TestDatabase) -> MoodRecords {
     MoodRecords {
-        entries: SeaOrmMoodEntryRepository::new(database.connection.clone()),
+        entries: SeaOrmMoodEntryRepository::new(
+            database.connection.clone(),
+            database.protector.clone(),
+        ),
     }
 }
 
@@ -67,7 +73,7 @@ fn practice_records(database: &TestDatabase) -> PracticeRecords {
     PracticeRecords {
         meditations: SeaOrmMeditationRepository::new(database.connection.clone()),
         sessions: SeaOrmSessionRepository::new(database.connection.clone()),
-        notes: SeaOrmNoteRepository::new(database.connection.clone()),
+        notes: SeaOrmNoteRepository::new(database.connection.clone(), database.protector.clone()),
         playback: SeaOrmPlaybackRepository::new(database.connection.clone()),
     }
 }

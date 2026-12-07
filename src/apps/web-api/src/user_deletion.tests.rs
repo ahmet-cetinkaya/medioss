@@ -28,6 +28,7 @@ use super::CrossModuleUserDeletion;
 struct TestDatabase {
     _directory: tempfile::TempDir,
     connection: DatabaseConnection,
+    protector: data_protection::Protector,
 }
 
 impl TestDatabase {
@@ -52,9 +53,11 @@ impl TestDatabase {
         mood_tracker_infrastructure::migrations::migrate(&connection)
             .await
             .unwrap();
+        let protector = crate::test_support::test_protector(&connection).await;
         Self {
             _directory: directory,
             connection,
+            protector,
         }
     }
 }
@@ -71,7 +74,7 @@ async fn unmigrated_connection() -> DatabaseConnection {
 }
 
 fn notes(database: &TestDatabase) -> SeaOrmNoteRepository {
-    SeaOrmNoteRepository::new(database.connection.clone())
+    SeaOrmNoteRepository::new(database.connection.clone(), database.protector.clone())
 }
 
 fn favorites(database: &TestDatabase) -> SeaOrmFavoriteRepository {
@@ -87,11 +90,11 @@ fn sessions(database: &TestDatabase) -> SeaOrmSessionRepository {
 }
 
 fn mixes(database: &TestDatabase) -> SeaOrmMixRepository {
-    SeaOrmMixRepository::new(database.connection.clone())
+    SeaOrmMixRepository::new(database.connection.clone(), database.protector.clone())
 }
 
 fn moods(database: &TestDatabase) -> SeaOrmMoodEntryRepository {
-    SeaOrmMoodEntryRepository::new(database.connection.clone())
+    SeaOrmMoodEntryRepository::new(database.connection.clone(), database.protector.clone())
 }
 
 fn listener(
@@ -302,7 +305,10 @@ async fn on_user_deleted_reports_the_failing_store_and_keeps_media() {
 
     let deletion = listener(
         &database,
-        Arc::new(SeaOrmNoteRepository::new(unmigrated_connection().await)),
+        Arc::new(SeaOrmNoteRepository::new(
+            unmigrated_connection().await,
+            database.protector.clone(),
+        )),
         &media_root,
     );
     let error = deletion.on_user_deleted(gone).await.unwrap_err();

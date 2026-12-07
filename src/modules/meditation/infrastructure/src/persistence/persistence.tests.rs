@@ -43,11 +43,25 @@ impl TestDatabase {
             .unwrap();
         let connection = SqlxSqliteConnector::from_sqlx_sqlite_pool(pool);
         migrate(&connection).await.unwrap();
+        data_protection::migrate_data_protection(&connection)
+            .await
+            .unwrap();
         Self {
             _directory: directory,
             connection,
         }
     }
+}
+
+async fn test_protector(connection: &DatabaseConnection) -> data_protection::Protector {
+    let server_key = data_protection::ServerKey::parse(&"01".repeat(32)).unwrap();
+    data_protection::Protector::load(
+        std::sync::Arc::new(data_protection::KeyRing::new()),
+        std::sync::Arc::new(server_key),
+        connection.clone(),
+    )
+    .await
+    .unwrap()
 }
 
 fn user_a() -> UserId {
@@ -307,7 +321,8 @@ async fn playback_upserts_are_per_user() {
 async fn notes_stay_author_scoped_and_newest_first() {
     let database = TestDatabase::open().await;
     let meditations = SeaOrmMeditationRepository::new(database.connection.clone());
-    let notes = SeaOrmNoteRepository::new(database.connection);
+    let protector = test_protector(&database.connection).await;
+    let notes = SeaOrmNoteRepository::new(database.connection, protector);
 
     let meditation = meditations
         .insert(

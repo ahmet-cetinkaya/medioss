@@ -20,6 +20,7 @@ use super::{MeditationTimelineAdapter, SystemClock};
 struct TestDatabase {
     _directory: tempfile::TempDir,
     connection: DatabaseConnection,
+    protector: data_protection::Protector,
 }
 
 impl TestDatabase {
@@ -38,9 +39,11 @@ impl TestDatabase {
         meditation_infrastructure::migrations::migrate(&connection)
             .await
             .unwrap();
+        let protector = crate::test_support::test_protector(&connection).await;
         Self {
             _directory: directory,
             connection,
+            protector,
         }
     }
 }
@@ -48,7 +51,7 @@ impl TestDatabase {
 fn adapter(database: &TestDatabase) -> MeditationTimelineAdapter {
     MeditationTimelineAdapter {
         meditations: SeaOrmMeditationRepository::new(database.connection.clone()),
-        notes: SeaOrmNoteRepository::new(database.connection.clone()),
+        notes: SeaOrmNoteRepository::new(database.connection.clone(), database.protector.clone()),
         sessions: SeaOrmSessionRepository::new(database.connection.clone()),
     }
 }

@@ -6,6 +6,7 @@ license.workspace = true
 [dependencies]
 async-trait.workspace = true
 chrono.workspace = true
+data-protection = { path = "../../../shared/data-protection" }
 kernel = { path = "../../../kernel" }
 libc = "0.2"
 media-store = { path = "../../../shared/media-store" }

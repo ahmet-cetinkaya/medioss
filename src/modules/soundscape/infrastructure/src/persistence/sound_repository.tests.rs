@@ -39,11 +39,37 @@ impl TestDatabase {
             .unwrap();
         let connection = SqlxSqliteConnector::from_sqlx_sqlite_pool(pool.clone());
         migrate(&connection).await.unwrap();
+        data_protection::migrate_data_protection(&connection)
+            .await
+            .unwrap();
+        data_protection::migrate_data_protection(&connection)
+            .await
+            .unwrap();
         Self {
             _directory: directory,
             connection,
         }
     }
+}
+
+async fn protector_for(
+    connection: &DatabaseConnection,
+    key_byte: u8,
+) -> data_protection::Protector {
+    let server_key =
+        data_protection::ServerKey::parse(&format!("{key_byte:02x}").repeat(32)).unwrap();
+    data_protection::Protector::load(
+        std::sync::Arc::new(data_protection::KeyRing::new()),
+        std::sync::Arc::new(server_key),
+        connection.clone(),
+    )
+    .await
+    .unwrap()
+}
+
+async fn repository_on(connection: DatabaseConnection) -> SeaOrmMixRepository {
+    let protector = protector_for(&connection, 1).await;
+    SeaOrmMixRepository::new(connection, protector)
 }
 
 fn sound(name: &str, storage_key: &str) -> NewSound {
@@ -63,7 +89,7 @@ fn sound(name: &str, storage_key: &str) -> NewSound {
 async fn deleting_a_sound_compacts_remaining_mix_positions() {
     let database = TestDatabase::open().await;
     let sounds = SeaOrmSoundRepository::new(database.connection.clone());
-    let mixes = SeaOrmMixRepository::new(database.connection.clone());
+    let mixes = repository_on(database.connection.clone()).await;
     let now = Utc::now();
 
     let kept = sounds
@@ -118,7 +144,7 @@ async fn deleting_a_sound_compacts_remaining_mix_positions() {
 async fn deleting_a_sound_from_many_mixes_compacts_each_independently() {
     let database = TestDatabase::open().await;
     let sounds = SeaOrmSoundRepository::new(database.connection.clone());
-    let mixes = SeaOrmMixRepository::new(database.connection.clone());
+    let mixes = repository_on(database.connection.clone()).await;
     let now = Utc::now();
 
     let first = sounds
@@ -181,7 +207,7 @@ async fn deleting_a_sound_from_many_mixes_compacts_each_independently() {
 async fn mixes_are_not_limited_to_three_sounds() {
     let database = TestDatabase::open().await;
     let sounds = SeaOrmSoundRepository::new(database.connection.clone());
-    let mixes = SeaOrmMixRepository::new(database.connection.clone());
+    let mixes = repository_on(database.connection.clone()).await;
 
     let mut items = Vec::new();
     for (index, name) in ["Rain", "Wind", "Waves", "Birds", "Fire"]

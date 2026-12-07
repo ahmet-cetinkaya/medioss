@@ -1,22 +1,48 @@
 //! `NoteRepository` over SeaORM/SQLite, author-scoped.
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use data_protection::{Protector, Purpose};
 use kernel::UserId;
 use meditation_application::ports::{Note, NoteRepository};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    TransactionTrait,
 };
 
 use crate::persistence::entities::notes as table;
 
 pub struct SeaOrmNoteRepository {
     db: DatabaseConnection,
+    protector: Protector,
 }
 
 impl SeaOrmNoteRepository {
-    /// Wraps a shared connection.
-    pub fn new(db: DatabaseConnection) -> Self {
-        Self { db }
+    /// Wraps a shared connection and the handle that seals note text.
+    pub fn new(db: DatabaseConnection, protector: Protector) -> Self {
+        Self { db, protector }
+    }
+
+    /// Opens the stored text; text that does not open reads as the unreadable
+    /// marker, so one bad row never fails a whole list.
+    async fn to_note(&self, mut model: table::Model) -> Result<Note, String> {
+        model.text = self
+            .protector
+            .open_text(
+                Purpose::PracticeNote,
+                model.user_id as u64,
+                model.id as u64,
+                &model.text,
+            )
+            .await;
+        to_domain(model)
+    }
+
+    async fn to_notes(&self, models: Vec<table::Model>) -> Result<Vec<Note>, String> {
+        let mut notes = Vec::with_capacity(models.len());
+        for model in models {
+            notes.push(self.to_note(model).await?);
+        }
+        Ok(notes)
     }
 }
 
@@ -47,43 +73,58 @@ impl NoteRepository for SeaOrmNoteRepository {
         created_at: DateTime<Utc>,
     ) -> Result<Note, String> {
         let stamp = created_at.to_rfc3339();
-        let row = table::ActiveModel {
+        // The key is fetched before the transaction starts, so sealing inside
+        // it needs no key table write.
+        let sealer = self
+            .protector
+            .sealer_for(user_id.value() as u64)
+            .await
+            .map_err(|e| e.to_string())?;
+        let transaction = self.db.begin().await.map_err(|e| e.to_string())?;
+        // The row is created with empty text: the id decides the seal, and the
+        // plain text is never bound to a statement.
+        let created = table::ActiveModel {
             user_id: Set(user_id.value()),
             meditation_id: Set(meditation_id),
-            text: Set(text),
+            text: Set(String::new()),
             created_at: Set(stamp.clone()),
             updated_at: Set(stamp),
             ..Default::default()
-        };
-        let model = row.insert(&self.db).await.map_err(|e| e.to_string())?;
-        to_domain(model)
+        }
+        .insert(&transaction)
+        .await
+        .map_err(|e| e.to_string())?;
+        let sealed = sealer
+            .seal_text(Purpose::PracticeNote, created.id as u64, &text)
+            .map_err(|e| e.to_string())?;
+        let mut row: table::ActiveModel = created.into();
+        row.text = Set(sealed);
+        let stored = row.update(&transaction).await.map_err(|e| e.to_string())?;
+        transaction.commit().await.map_err(|e| e.to_string())?;
+        self.to_note(stored).await
     }
 
     async fn list_for(&self, user_id: UserId, meditation_id: i64) -> Result<Vec<Note>, String> {
-        table::Entity::find()
+        let models = table::Entity::find()
             .filter(table::Column::UserId.eq(user_id.value()))
             .filter(table::Column::MeditationId.eq(meditation_id))
             // Newest first: highest id first (AUTOINCREMENT monotonic).
             .order_by_desc(table::Column::Id)
             .all(&self.db)
             .await
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .map(to_domain)
-            .collect()
+            .map_err(|e| e.to_string())?;
+        self.to_notes(models).await
     }
 
     async fn list_for_user(&self, user_id: UserId) -> Result<Vec<Note>, String> {
-        table::Entity::find()
+        let models = table::Entity::find()
             .filter(table::Column::UserId.eq(user_id.value()))
             .order_by_desc(table::Column::CreatedAt)
             .order_by_desc(table::Column::Id)
             .all(&self.db)
             .await
-            .map_err(|error| error.to_string())?
-            .into_iter()
-            .map(to_domain)
-            .collect()
+            .map_err(|error| error.to_string())?;
+        self.to_notes(models).await
     }
 
     async fn update(
@@ -106,8 +147,15 @@ impl NoteRepository for SeaOrmNoteRepository {
         else {
             return Ok(false);
         };
+        let sealed = self
+            .protector
+            .sealer_for(user_id.value() as u64)
+            .await
+            .map_err(|e| e.to_string())?
+            .seal_text(Purpose::PracticeNote, model.id as u64, &text)
+            .map_err(|e| e.to_string())?;
         let mut row: table::ActiveModel = model.into();
-        row.text = Set(text);
+        row.text = Set(sealed);
         row.updated_at = Set(updated_at.to_rfc3339());
         row.update(&self.db).await.map_err(|e| e.to_string())?;
         Ok(true)

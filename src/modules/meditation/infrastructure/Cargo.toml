@@ -6,6 +6,7 @@ license.workspace = true
 [dependencies]
 async-trait.workspace = true
 chrono.workspace = true
+data-protection = { path = "../../../shared/data-protection" }
 meditation-application = { path = "../application" }
 meditation-domain = { path = "../domain" }
 kernel = { path = "../../../kernel" }

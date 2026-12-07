@@ -90,6 +90,28 @@ impl KeyRing {
         Ok(data_key)
     }
 
+    /// The user's key when one is stored; never creates one, so a read does
+    /// not write.
+    pub async fn existing_key_for(
+        &self,
+        user_id: u64,
+        db: &DatabaseConnection,
+        server_key: &ServerKey,
+    ) -> Result<Option<Zeroizing<[u8; KEY_LENGTH]>>, KeyRingError> {
+        {
+            let guard = self.cache.read().unwrap();
+            if let Some(key) = guard.keys.get(&user_id) {
+                return Ok(Some(Zeroizing::new(**key)));
+            }
+        }
+        let Some(sealed) = Self::stored_user_key(db, user_id).await? else {
+            return Ok(None);
+        };
+        let data_key = Self::open_user_key(server_key, user_id, &sealed)?;
+        self.remember(user_id, &data_key)?;
+        Ok(Some(data_key))
+    }
+
     fn remember(
         &self,
         user_id: u64,

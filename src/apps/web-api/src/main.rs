@@ -81,12 +81,12 @@ async fn run(cli: Cli, server_config: Option<Config>) {
         .await
         .unwrap_or_else(|err| fail(with_causes(&err)));
     migrate_all(&database).await;
-    key_precheck::confirm_key(&database.connection, config.encryption_key.server_key())
+    let protector = key_precheck::confirm_key(&database.connection, &config.encryption_key)
         .await
         .unwrap_or_else(|err| exit_before_logging(&err));
     seed_builtin_soundscapes(&database, &config).await;
 
-    let state = build_state(config, database).await;
+    let state = build_state(config, database, protector).await;
     web_api::articles::spawn_media_sweeper(state.articles.clone());
     if let Err(err) = axum::serve(listener, router(state)).await {
         fail(format!("server error: {err}"));
