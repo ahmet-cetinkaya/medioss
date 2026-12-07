@@ -44,6 +44,7 @@ export const screenTitleMessages = defineMessages({
   login: { en: "Sign in", tr: "Giriş yap" },
   setup: { en: "Setup", tr: "Kurulum" },
   changePassword: { en: "Change password", tr: "Şifreyi değiştir" },
+  notFound: { en: "Page not found", tr: "Sayfa bulunamadı" },
 });
 
 export const actionMessages = defineMessages({

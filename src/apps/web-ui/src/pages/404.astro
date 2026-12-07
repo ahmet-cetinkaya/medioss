@@ -1,0 +1,12 @@
+---
+import AuthLayout from "../layouts/AuthLayout.astro";
+import AuthSkeleton from "../layouts/AuthSkeleton.astro";
+import NotFoundPage from "$lib/screens/not-found/not-found-page.svelte";
+import { screenTitleMessages } from "$lib/i18n/common.messages";
+---
+
+<AuthLayout title={screenTitleMessages.notFound}>
+  <NotFoundPage client:only="svelte"
+    ><AuthSkeleton slot="fallback" /></NotFoundPage
+  >
+</AuthLayout>

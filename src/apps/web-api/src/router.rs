@@ -13,7 +13,7 @@ use tower_http::{
         predicate::{DefaultPredicate, NotForContentType, Predicate},
         CompressionLayer,
     },
-    services::ServeDir,
+    services::{ServeDir, ServeFile},
 };
 use tower_sessions::{Expiry, SessionManagerLayer};
 
@@ -25,8 +25,13 @@ use crate::{
     state::AppState,
 };
 
+/// The UI build's page for an unknown address, served with status 404.
+const NOT_FOUND_PAGE: &str = "404.html";
+
 pub fn router(state: AppState) -> Router {
-    let static_files = ServeDir::new(&state.config.static_dir);
+    // Without the page (dev, before the UI build) a miss stays a bare 404.
+    let static_files = ServeDir::new(&state.config.static_dir)
+        .not_found_service(ServeFile::new(state.config.static_dir.join(NOT_FOUND_PAGE)));
     let identity = identity_presentation::identity_router().with_state(state.identity.clone());
 
     let meditation = meditation_presentation::meditation_router(
