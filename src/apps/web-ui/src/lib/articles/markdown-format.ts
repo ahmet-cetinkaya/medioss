@@ -124,17 +124,24 @@ function insertLink(text: TextSelection): TextSelection {
   };
 }
 
-/** Adds `prefix` to every line the selection touches, or removes it. */
+/** Adds `prefix` to every line the selection touches, or removes it. Blank
+ *  lines inside a multi-line selection are left alone. */
 function toggleLinePrefix(text: TextSelection, prefix: string): TextSelection {
   const { value, start, end } = text;
+  // A selection that ends right after a line break does not touch the next line.
+  const lastTouched = end > start && value[end - 1] === "\n" ? end - 1 : end;
   const blockStart = value.lastIndexOf("\n", start - 1) + 1;
-  const lineEnd = value.indexOf("\n", end);
+  const lineEnd = value.indexOf("\n", lastTouched);
   const blockEnd = lineEnd === -1 ? value.length : lineEnd;
   const lines = value.slice(blockStart, blockEnd).split("\n");
-  const allPrefixed = lines.every((line) => line.startsWith(prefix));
-  const changedLines = lines.map((line) =>
-    allPrefixed ? line.slice(prefix.length) : addPrefix(line, prefix),
-  );
+  const skipBlank = lines.length > 1;
+  const counted = lines.filter((line) => !(skipBlank && line === ""));
+  const allPrefixed =
+    counted.length > 0 && counted.every((line) => line.startsWith(prefix));
+  const changedLines = lines.map((line) => {
+    if (skipBlank && line === "") return line;
+    return allPrefixed ? line.slice(prefix.length) : addPrefix(line, prefix);
+  });
   const changed = changedLines.join("\n");
   const firstLineDelta = changedLines[0].length - lines[0].length;
   return {
@@ -185,12 +192,13 @@ export const ariaKeyShortcuts = (action: FormatAction): string => {
 
 type KeyEvent = Pick<
   KeyboardEvent,
-  "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey"
+  "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey" | "isComposing"
 >;
 
 /** The formatting action a key press asks for, if any. */
 export function actionForKey(event: KeyEvent): FormatAction | null {
-  if (!event.ctrlKey && !event.metaKey) return null;
+  // A key that belongs to an IME composition is not a shortcut.
+  if (event.isComposing || (!event.ctrlKey && !event.metaKey)) return null;
   return (
     FORMAT_ACTIONS.find((action) => {
       const { code, shift, alt } = FORMAT_SHORTCUTS[action];
@@ -199,4 +207,28 @@ export function actionForKey(event: KeyEvent): FormatAction | null {
       );
     }) ?? null
   );
+}
+
+/** The smallest edit that turns `before` into `after`: replace
+ *  `before[from, to)` with `insert`. Lets the editor change only that span, so
+ *  the browser keeps the change on its undo stack. `null` when nothing changed. */
+export function changedSpan(
+  before: string,
+  after: string,
+): { from: number; to: number; insert: string } | null {
+  if (before === after) return null;
+  let from = 0;
+  const shortest = Math.min(before.length, after.length);
+  while (from < shortest && before[from] === after[from]) from++;
+  let tail = 0;
+  while (
+    tail < shortest - from &&
+    before[before.length - 1 - tail] === after[after.length - 1 - tail]
+  )
+    tail++;
+  return {
+    from,
+    to: before.length - tail,
+    insert: after.slice(from, after.length - tail),
+  };
 }

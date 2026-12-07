@@ -67,7 +67,9 @@
   let editTarget = $state<Program | null>(null);
   let editTitle = $state("");
   let editDescription = $state("");
-  let editCategory = $state("");
+  // Not "": bits-ui reads an empty value as "nothing chosen" and shows the placeholder.
+  const NO_CATEGORY = "none";
+  let editCategory = $state(NO_CATEGORY);
   let editCover = $state<File | null>(null);
   let editRemoveCover = $state(false);
 
@@ -76,7 +78,7 @@
     editTitle = program.title;
     editDescription = program.description ?? "";
     editCategory =
-      program.category_id === null ? "" : String(program.category_id);
+      program.category_id === null ? NO_CATEGORY : String(program.category_id);
     editCover = null;
     editRemoveCover = false;
     editOpen = true;
@@ -90,7 +92,8 @@
       editTitle.trim(),
       editDescription.trim() || null,
     );
-    const categoryId = editCategory === "" ? null : Number(editCategory);
+    const categoryId =
+      editCategory === NO_CATEGORY ? null : Number(editCategory);
     if (categoryId !== program.category_id)
       await assignCategory(program.id, categoryId);
     if (editCover) {
@@ -177,7 +180,7 @@
     <Dropdown
       id="{id}-edit-category"
       options={[
-        { value: "", label: t(m.uncategorized) },
+        { value: NO_CATEGORY, label: t(m.uncategorized) },
         ...categories.map((category) => ({
           value: String(category.id),
           label: category.name,
