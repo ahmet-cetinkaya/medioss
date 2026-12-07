@@ -29,11 +29,14 @@ pub struct ConversionReport {
     /// Sealed-looking values that do not open (a deleted member's leftover, a
     /// damaged value). They are left as they are and read as unreadable.
     pub left_unreadable: u64,
-    /// Plain values whose member has no usable key (deleted, or a key that
-    /// does not open). They stay plain, read as unreadable once the data is
-    /// converted, and never stop the start. `encrypt-data` tries them again;
-    /// a start does not, because it skips a conversion that is done.
+    /// Plain values whose member's key does not open. They stay plain, read as
+    /// unreadable once the data is converted, and never stop the start.
+    /// `encrypt-data` tries them again; a start does not, because it skips a
+    /// conversion that is done.
     pub left_plain: u64,
+    /// Plain values of a deleted member, blanked: the member asked for erasure
+    /// and the value was never sealed, so it is cleared and not kept.
+    pub blanked: u64,
     pub already_done: bool,
 }
 
@@ -42,6 +45,7 @@ struct ColumnTally {
     changed: u64,
     left_unreadable: u64,
     left_plain: u64,
+    blanked: u64,
 }
 
 impl ColumnTally {
@@ -49,6 +53,7 @@ impl ColumnTally {
         self.changed += other.changed;
         self.left_unreadable += other.left_unreadable;
         self.left_plain += other.left_plain;
+        self.blanked += other.blanked;
     }
 }
 
@@ -56,6 +61,7 @@ enum RowAction {
     Keep,
     LeftUnreadable,
     LeftPlain,
+    Blank,
     Rewrite { plain: String, stored: String },
 }
 
@@ -90,6 +96,7 @@ pub async fn convert_all(
         report.rows_changed = tally.changed;
         report.left_unreadable = tally.left_unreadable;
         report.left_plain = tally.left_plain;
+        report.blanked = tally.blanked;
         report.avatars_changed = rewrite_avatars(protector, data_dir, Direction::Seal).await?;
         protector.record_converted().await?;
     }
@@ -163,6 +170,16 @@ async fn rewrite_column(
                         "a plain value has no usable key; left as it is"
                     );
                     tally.left_plain += 1;
+                }
+                RowAction::Blank => {
+                    tracing::warn!(
+                        table = column.table,
+                        id = row.id,
+                        user_id = row.user_id,
+                        "a plain value of a deleted member was blanked"
+                    );
+                    blank_row(connection, column, row).await?;
+                    tally.blanked += 1;
                 }
                 RowAction::Rewrite { plain, stored } => {
                     rewrite_row(
@@ -241,6 +258,40 @@ async fn rewrite_row(
     Ok(())
 }
 
+/// Clears a deleted member's value in its own transaction and reads it back.
+async fn blank_row(
+    connection: &DatabaseConnection,
+    column: &ProtectedColumn,
+    row: &StoredRow,
+) -> Result<(), ConversionError> {
+    let transaction = connection.begin().await?;
+    let update = Statement::from_sql_and_values(
+        DatabaseBackend::Sqlite,
+        format!(
+            "UPDATE {table} SET {col} = '' WHERE id = ? AND {col} = ?",
+            col = column.column,
+            table = column.table
+        ),
+        vec![row.id.into(), row.value.clone().into()],
+    );
+    if transaction.execute_raw(update).await?.rows_affected() != 1 {
+        transaction.rollback().await?;
+        return Err(ConversionError::RowChanged {
+            table: column.table,
+            id: row.id,
+        });
+    }
+    if !read_back(&transaction, column, row.id).await?.is_empty() {
+        transaction.rollback().await?;
+        return Err(ConversionError::RowNotVerified {
+            table: column.table,
+            id: row.id,
+        });
+    }
+    transaction.commit().await?;
+    Ok(())
+}
+
 /// What to do with one row. The user's key is fetched here, before the
 /// transaction, so sealing inside it needs no write to the key table.
 async fn next_action(
@@ -269,9 +320,8 @@ async fn next_action(
             }
             let sealer = match protector.sealer_for(user).await {
                 Ok(sealer) => sealer,
-                Err(KeyRingError::UserDeleted | KeyRingError::KeyUnreadable) => {
-                    return Ok(RowAction::LeftPlain)
-                }
+                Err(KeyRingError::UserDeleted) => return Ok(RowAction::Blank),
+                Err(KeyRingError::KeyUnreadable) => return Ok(RowAction::LeftPlain),
                 Err(error) => return Err(error.into()),
             };
             let stored = sealer.seal_text(column.purpose, record, &row.value)?;

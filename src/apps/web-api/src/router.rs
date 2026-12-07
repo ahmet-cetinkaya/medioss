@@ -141,9 +141,8 @@ fn compression_layer() -> CompressionLayer<impl Predicate> {
 }
 
 /// Content-hashed assets that exist are immutable; everything else, a missing
-/// asset included, is never stored, so a
-/// signed-in page or API answer cannot come back from a cache (or from the
-/// back/forward cache) after sign-out.
+/// asset included, is never stored, so a signed-in page or API answer cannot
+/// come back from a cache (or from the back/forward cache) after sign-out.
 async fn cache_headers(
     request: axum::extract::Request,
     next: axum::middleware::Next,

@@ -132,8 +132,12 @@ pub(crate) async fn run_encryption(command: EncryptionCommand) {
         .unwrap_or_else(|err| exit_with_message(&with_causes(&err)));
     match run_encryption_command(command, &data_dir, &encryption_key).await {
         Ok(report) => eprintln!(
-            "done: {} values and {} avatars changed; left as they were: {} sealed values that do not open, {} plain values without a usable key",
-            report.rows_changed, report.avatars_changed, report.left_unreadable, report.left_plain
+            "done: {} values and {} avatars changed; left as they were: {} sealed values that do not open, {} plain values without a usable key; blanked: {} plain values of deleted members",
+            report.rows_changed,
+            report.avatars_changed,
+            report.left_unreadable,
+            report.left_plain,
+            report.blanked
         ),
         Err(err) => exit_with_message(&with_causes(&err)),
     }
