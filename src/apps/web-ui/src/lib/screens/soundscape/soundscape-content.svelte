@@ -83,7 +83,7 @@
   </div>
 
   <div
-    class="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"
+    class="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(18rem,1fr)_minmax(0,3fr)]"
   >
     <SavedMixes
       {mix}
