@@ -12,7 +12,7 @@ use meditation_infrastructure::persistence::{
     SeaOrmMeditationRepository, SeaOrmNoteRepository, SeaOrmPlaybackRepository,
     SeaOrmSessionRepository,
 };
-use sea_orm::{ConnectionTrait, DatabaseConnection, SqlxSqliteConnector};
+use sea_orm::{ConnectionTrait, DatabaseConnection, SqlxSqliteConnector, Statement};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
 use super::{Library, MoodRecords, PracticeRecords, ProfileNames};
@@ -285,4 +285,50 @@ async fn library_maps_meditations_to_refs() {
     assert_eq!(references[0].duration_ms, 6_000);
     assert_eq!(references[1].name, "Evening Calm");
     assert_eq!(references[1].duration_ms, 7_500);
+}
+
+#[tokio::test]
+async fn export_leaves_out_unreadable_notes_instead_of_the_marker() {
+    let database = TestDatabase::open().await;
+    let user = UserId::new(4);
+    let meditation =
+        seed_meditation(&database, "Evening Calm", "media/evening-calm.opus", 7_500).await;
+    let moods = mood_records(&database);
+    let practice = practice_records(&database);
+    moods
+        .insert(
+            user,
+            MoodRecord {
+                score: 3,
+                note: Some("steady".to_owned()),
+                recorded_at: Utc::now() - Duration::days(1),
+            },
+        )
+        .await
+        .unwrap();
+    practice
+        .insert_note(user, meditation, "kept note", Utc::now())
+        .await
+        .unwrap();
+    database.protector.mark_converted();
+    for statement in [
+        "UPDATE mood_tracker_entries SET note = 'planted'",
+        "UPDATE meditation_notes SET text = 'planted'",
+    ] {
+        database
+            .connection
+            .execute_raw(Statement::from_string(
+                database.connection.get_database_backend(),
+                statement,
+            ))
+            .await
+            .unwrap();
+    }
+
+    let mood = moods.list_for_user(user).await.unwrap();
+    let snapshot = practice.list_for_user(user).await.unwrap();
+
+    assert_eq!(mood.len(), 1, "the entry and its score are still exported");
+    assert_eq!(mood[0].note, None);
+    assert!(snapshot.notes.is_empty(), "the unreadable note is skipped");
 }

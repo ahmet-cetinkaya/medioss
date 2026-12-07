@@ -45,6 +45,11 @@ fn validate_document(document: &ExportDocument) -> Result<(), ImportError> {
             ));
         }
         if let Some(note) = &e.note {
+            if note.contains('\0') {
+                return Err(ImportError::InvalidRecord(
+                    "mood note must not contain a NUL character".into(),
+                ));
+            }
             if note.chars().count() > 10_000 {
                 return Err(ImportError::InvalidRecord(
                     "mood note must be at most 10000 characters".into(),
@@ -56,6 +61,11 @@ fn validate_document(document: &ExportDocument) -> Result<(), ImportError> {
         if n.text.trim().is_empty() {
             return Err(ImportError::InvalidRecord(
                 "note text must not be empty".into(),
+            ));
+        }
+        if n.text.contains('\0') {
+            return Err(ImportError::InvalidRecord(
+                "note text must not contain a NUL character".into(),
             ));
         }
     }

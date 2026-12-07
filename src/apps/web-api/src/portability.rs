@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use data_protection::Protector;
+use data_protection::{Protector, Unreadable};
 use identity_application::ports::UserRepository;
 use kernel::UserId;
 use meditation_application::ports::{
@@ -42,7 +42,11 @@ impl OwnMoodRecords for MoodRecords {
             .into_iter()
             .map(|e| MoodRecord {
                 score: e.score().value(),
-                note: e.note().map(str::to_owned),
+                // An unreadable note leaves the entry without text instead of exporting the marker.
+                note: e
+                    .note()
+                    .filter(|note| !Unreadable::is_unreadable(note))
+                    .map(str::to_owned),
                 recorded_at: e.recorded_at(),
             })
             .collect())
@@ -92,6 +96,9 @@ impl OwnPracticeRecords for PracticeRecords {
         }
         let mut notes = Vec::new();
         for n in self.notes.list_for_user(user_id).await? {
+            if Unreadable::is_unreadable(&n.text) {
+                continue;
+            }
             if let Some((name, duration_ms)) = lookup(n.meditation_id) {
                 notes.push(NoteRecord {
                     meditation_name: name,
