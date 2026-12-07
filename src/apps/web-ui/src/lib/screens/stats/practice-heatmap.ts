@@ -94,18 +94,34 @@ export function buildHeatmap(
   return grid;
 }
 
-export type MonthMark = { column: number; date: string };
+export type MonthMark = { column: number; span: number; date: string };
 
-/** The first week column of each calendar month, for labels above the grid. */
+/** A month at either edge gets no label below this many week columns: its name would not fit. */
+const MIN_LABELED_COLUMNS = 2;
+
+/**
+ * The first week column of each calendar month and the columns it spans, for
+ * labels above the grid. The oldest and the newest month are skipped when
+ * they are too narrow for their name.
+ */
 export function monthMarks(grid: readonly HeatmapWeek[]): MonthMark[] {
-  const marks: MonthMark[] = [];
+  const starts: { column: number; date: string }[] = [];
   let previousMonth = "";
   grid.forEach((week, column) => {
     const first = week.find((cell) => cell !== null);
     if (!first) return;
     const month = first.date.slice(0, 7);
-    if (month !== previousMonth) marks.push({ column, date: first.date });
+    if (month !== previousMonth) starts.push({ column, date: first.date });
     previousMonth = month;
   });
-  return marks;
+  const marks = starts.map((start, index) => ({
+    ...start,
+    span: (starts[index + 1]?.column ?? grid.length) - start.column,
+  }));
+  if (marks.length < 2) return marks;
+  const lastIndex = marks.length - 1;
+  return marks.filter(
+    (mark, index) =>
+      mark.span >= MIN_LABELED_COLUMNS || (index !== 0 && index !== lastIndex),
+  );
 }

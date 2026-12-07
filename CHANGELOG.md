@@ -32,6 +32,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 - **The Categories heading in Admin → Meditations and Admin → Articles no longer breaks mid-word.** The Add category button moves below the heading when the panel is narrow. The Meditations heading is now translated in Turkish ("Kategoriler").
 - **Pressing Play in the player by keyboard no longer drops focus to the page**, so Space pauses and Tab continues from the control you used.
 - **The sticky day header on Mood no longer blurs the page when the system asks for reduced transparency.**
+- **Statistics: the first month name above the practice heatmap is no longer cut off on a phone.** Month names stay beside the weekday column while the heatmap scrolls, and a first month too narrow for its name is not labelled.
 - **The player no longer goes idle (big clock) while the Soundscape dialog is open**, so the clock does not cover the dialog.
 - **Admin: on a phone the section chips sit in two even rows** instead of leaving Users alone on a second row.
 - **History shows the score's face on mood entries; Home's recent programs sit side by side without wide gaps.**

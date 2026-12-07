@@ -97,6 +97,31 @@ describe("buildHeatmap", () => {
     ]);
   });
 
+  test("each month mark spans its columns up to the next month", () => {
+    const marks = monthMarks(buildHeatmap([], "last30", today));
+    expect(marks.map((m) => m.span)).toEqual([3, 2]);
+  });
+
+  test("the newest month is not labelled when it shows under two weeks", () => {
+    // 2026-11-02 is a Monday: the last column holds only November 2.
+    const grid = buildHeatmap(
+      [],
+      { from: "2026-10-12", to: "2026-11-02" },
+      "2026-11-02",
+    );
+    expect(monthMarks(grid).map((m) => m.date.slice(0, 7))).toEqual([
+      "2026-10",
+    ]);
+  });
+
+  test("the oldest month is not labelled when it shows under two weeks", () => {
+    // 2026-09-28 is a Monday: the first column holds only September days.
+    const grid = buildHeatmap([], { from: "2026-09-28", to: today }, today);
+    expect(monthMarks(grid).map((m) => m.date.slice(0, 7))).toEqual([
+      "2026-10",
+    ]);
+  });
+
   test("minutes land on their day and scale by the busiest day", () => {
     const found = cells(
       buildHeatmap(

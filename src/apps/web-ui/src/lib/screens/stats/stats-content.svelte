@@ -106,6 +106,32 @@
   const scrollToNewest = (node: HTMLElement) => {
     node.scrollLeft = node.scrollWidth;
   };
+  // A month name sits one grid gap right of the weekday cover; a name left of
+  // that is being pushed out by the next month and would show cut.
+  const MONTH_NAME_GAP_PX = 4;
+  const SUBPIXEL_TOLERANCE_PX = 1;
+  // `_marks` is only there so the names are checked again when they change.
+  const hideCutMonthNames = (node: HTMLElement, _marks: unknown) => {
+    const update = () => {
+      const cover = node.querySelector("[data-month-cover]");
+      if (!cover) return;
+      const edge =
+        cover.getBoundingClientRect().right +
+        MONTH_NAME_GAP_PX -
+        SUBPIXEL_TOLERANCE_PX;
+      for (const name of node.querySelectorAll<HTMLElement>(
+        "[data-month-name]",
+      ))
+        name.style.visibility =
+          name.getBoundingClientRect().left < edge ? "hidden" : "";
+    };
+    update();
+    node.addEventListener("scroll", update, { passive: true });
+    return {
+      update: () => requestAnimationFrame(update),
+      destroy: () => node.removeEventListener("scroll", update),
+    };
+  };
   const levelClasses = [
     "bg-surface-solid/50 ring-1 ring-inset ring-ink-muted/25",
     "bg-accent-fill/25",
@@ -201,6 +227,7 @@
               tabindex="0"
               bind:clientWidth={heatmapWidth}
               use:scrollToNewest
+              use:hideCutMonthNames={marks}
               class="overflow-x-auto rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-accent-strong"
             >
               <div class="flex w-max flex-col gap-3">
@@ -208,14 +235,26 @@
                   class="grid gap-1 text-xs text-ink-body"
                   style="grid-template-columns: 2.5rem repeat({weeks.length}, 1.25rem); grid-template-rows: 1rem repeat(7, 1.25rem);"
                 >
+                  <!-- Covers month names that scroll under the weekday column. -->
+                  <span
+                    aria-hidden="true"
+                    data-month-cover
+                    class="sticky left-0 z-10 col-start-1 row-start-1 bg-surface-solid"
+                  ></span>
+                  <!-- The wrapper spans the month, so its name sticks beside the weekday column only while that month is in view. -->
                   {#each marks as mark (mark.column)}
-                    <span
+                    <div
                       aria-hidden="true"
-                      class="row-start-1 whitespace-nowrap"
-                      style="grid-column-start: {mark.column + 2};"
+                      class="row-start-1"
+                      style="grid-column: {mark.column + 2} / span {mark.span};"
                     >
-                      {monthName(mark.date)}
-                    </span>
+                      <span
+                        data-month-name
+                        class="sticky left-11 whitespace-nowrap"
+                      >
+                        {monthName(mark.date)}
+                      </span>
+                    </div>
                   {/each}
                   {#each WEEKDAY_LABEL_ROWS as row (row)}
                     <span
