@@ -18,6 +18,7 @@ import {
   ensureDemoFiles,
   moodCsv,
 } from "./demo-content";
+import { seedDemoArticles } from "./seed-articles";
 
 type Id = { id: number; name?: string };
 type Sound = { id: number; name: string; builtin: boolean };
@@ -85,6 +86,8 @@ async function main(): Promise<void> {
       }
     }
   }
+
+  await seedDemoArticles(admin, files);
 
   const soundCategory = await postJson<Id>(
     admin,
