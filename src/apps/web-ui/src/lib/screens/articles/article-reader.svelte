@@ -1,6 +1,6 @@
 <!--
   @component
-  One article in a glass panel (like the other detail screens): title, cover, and the body rendered from sanitized Markdown
+  One article in a full-width glass panel (like the other detail screens): title, cover, and the body rendered from sanitized Markdown
   (renderArticleHtml; embeds resolve through the article's media index). A 404 shows not found, like Program and Player:
   Retry cannot bring back a removed article.
 -->
@@ -73,9 +73,6 @@
 </script>
 
 <div class="flex flex-col gap-6">
-  <div>
-    <Button variant="secondary" onclick={onBack}>{t(m.backToArticles)}</Button>
-  </div>
   <RegionState
     {status}
     {errorMessage}
@@ -84,8 +81,13 @@
     emptyTitle={t(m.articleNotFoundTitle)}
     emptyText={t(m.articleNotFoundText)}
   >
+    {#snippet emptyAction()}
+      <Button variant="secondary" onclick={onBack}>
+        {t(m.backToArticles)}
+      </Button>
+    {/snippet}
     {#if article}
-      <Panel as="article" aria-labelledby="article-heading" class="max-w-3xl">
+      <Panel as="article" aria-labelledby="article-heading">
         {#snippet heading()}
           <h2
             id="article-heading"

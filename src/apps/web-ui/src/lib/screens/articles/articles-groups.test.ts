@@ -12,6 +12,7 @@ const article = (id: number, categoryId: number): ArticleSummary => ({
   title: `Article ${id}`,
   category_id: categoryId,
   cover_media_id: null,
+  excerpt: "",
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 });

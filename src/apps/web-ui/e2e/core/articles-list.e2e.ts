@@ -154,3 +154,46 @@ test("the list is grouped by category and never scrolls sideways", async ({
     expect(scrollsSideways).toBe(false);
   }
 });
+
+test("a card shows a short excerpt, and the article page is full width without a Back button", async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const admin = await newApi(storageStatePath("admin"));
+  const category = await postJson<Id>(admin, "/api/articles/categories", {
+    name: `Excerpt ${stamp}`,
+  });
+  const title = `Excerpt article ${stamp}`;
+  await postJson(admin, "/api/articles/articles", {
+    title,
+    category_id: category.id,
+    body: `# Heading\n\nSome **bold** words about calm, with [a link](https://example.test).\n\n${"More text. ".repeat(60)}`,
+  });
+  await admin.dispose();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/articles/");
+  const group = page.getByRole("region", { name: `Excerpt ${stamp}` });
+  const card = group.getByRole("link", { name: new RegExp(title) });
+  await expect(card).toContainText(
+    "Heading Some bold words about calm, with a link",
+  );
+  // Plain text only, and cut short.
+  const text = (await card.innerText()).replace(title, "");
+  expect(text).not.toMatch(/[*#\[\]]/);
+  expect(text.length).toBeLessThan(200);
+  const box = await card.boundingBox();
+  expect(box?.width).toBeLessThan(300);
+
+  await card.click();
+  await expect(page).toHaveURL(/\/articles\/\d+\/$/);
+  const panel = page.getByRole("article");
+  await expect(panel).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Back to Articles" }),
+  ).toHaveCount(0);
+  const panelBox = await panel.boundingBox();
+  const mainBox = await page.getByRole("main").boundingBox();
+  // Fills the content area: no max width halves it.
+  expect(panelBox!.width).toBeGreaterThan(mainBox!.width * 0.9);
+});

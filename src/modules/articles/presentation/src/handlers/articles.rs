@@ -39,6 +39,23 @@ impl From<Article> for ArticleDto {
     }
 }
 
+/// A list entry: the article plus a short plain-text excerpt of its body.
+#[derive(Serialize)]
+pub(crate) struct ArticleSummaryDto {
+    #[serde(flatten)]
+    article: ArticleDto,
+    excerpt: String,
+}
+impl From<Article> for ArticleSummaryDto {
+    fn from(value: Article) -> Self {
+        let excerpt = articles_domain::excerpt(&value.body);
+        Self {
+            article: value.into(),
+            excerpt,
+        }
+    }
+}
+
 #[derive(Serialize)]
 pub(crate) struct MediaDto {
     id: i64,
@@ -86,7 +103,7 @@ async fn list_articles(
     CurrentActor(_actor): CurrentActor,
     State(deps): State<SharedDependencies>,
     Query(filter): Query<ListFilter>,
-) -> Result<Json<Vec<ArticleDto>>, StatusCode> {
+) -> Result<Json<Vec<ArticleSummaryDto>>, StatusCode> {
     deps.list_articles
         .handle(ListArticlesQuery {
             category_id: filter.category_id,

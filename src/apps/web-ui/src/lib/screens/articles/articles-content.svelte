@@ -1,7 +1,8 @@
 <!--
   @component
   Articles reading surface: the list at /articles/, grouped by category like
-  the Library, with the same small cards in a wrapping grid (no sideways scroll), and one article at
+  the Library, with medium cards (cover, title, short excerpt) in a wrapping grid (no
+  sideways scroll), and one article at
   /articles/<id>/. The search and the category dropdown live in the shell
   header (see ArticlesPage); this shows the matching articles. Signed-in users
   only (the AppShell gate); admins author in Admin → Articles.
@@ -15,10 +16,10 @@
   } from "$lib/api/articles";
   import { failureMessage, reasonOf } from "$lib/api/failure";
   import type { ServerReason } from "$lib/api/server-reason";
-  import ContentCard from "$lib/components/content/content-card.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/translate";
+  import ArticleCard from "./article-card.svelte";
   import ArticleReader from "./article-reader.svelte";
   import { parseArticleId } from "./article-id";
   import {
@@ -121,15 +122,13 @@
             <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
             <ul class="flex flex-wrap gap-4" onclick={openFromList}>
               {#each group.articles as article (article.id)}
-                <li class="w-48 min-w-0">
-                  <ContentCard
-                    overlay
-                    aspect="4/3"
+                <li class="w-full min-w-0 sm:w-64">
+                  <ArticleCard
                     href="/articles/{article.id}/"
                     title={article.title}
+                    excerpt={article.excerpt}
                     coverUrl={coverUrl(article)}
                     artworkSeed={article.id}
-                    artworkCategory="library"
                   />
                 </li>
               {/each}
