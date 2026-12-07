@@ -34,7 +34,7 @@ def crate_index: members
 readonly LAYER_NEUTRAL_DEPS='["serde","thiserror","async-trait","chrono","uuid","futures-io","unicode-normalization"]'
 readonly PRESENTATION_FORBIDDEN='["sea-orm","sqlx","rusqlite","diesel","walkdir","fs_extra","fs-err","tempfile"]'
 # `kernel` and `media-store` sit beside the module graph and beside each other.
-readonly SHARED_FORBIDDEN='["kernel","media-store","web-api","axum","sea-orm"]'
+readonly SHARED_FORBIDDEN='["kernel","media-store","data-protection","name-order","web-api","axum","sea-orm"]'
 
 # Prints a headed violation block and returns 1 when $1 is non-empty; prints
 # nothing and returns 0 otherwise.
@@ -116,7 +116,7 @@ check_workspace() {
     crate_index as $crates
     | members[]
     | . as $pkg
-    | select($pkg.name == "kernel" or $pkg.name == "media-store" or $pkg.name == "data-protection")
+    | select($pkg.name == "kernel" or $pkg.name == "media-store" or $pkg.name == "data-protection" or $pkg.name == "name-order")
     | .dependencies[]
     | '"$NORMAL_DEP_FILTER"'
     | . as $dep
@@ -129,7 +129,7 @@ check_workspace() {
     | "  \($pkg.name) -> \($dep.name)"
   ) // empty' "$metadata")"
   report_violations "$violations" \
-    "kernel, media-store, and data-protection must not depend on any module, on each other, or on a framework (data-protection keeps its own tables, so it may use sea-orm)" ||
+    "kernel, media-store, data-protection, and name-order must not depend on any module, on each other, or on a framework (data-protection keeps its own tables, so it may use sea-orm)" ||
     failed=1
 
   violations="$(jq -r "$JQ_PRELUDE"'(
@@ -141,11 +141,11 @@ check_workspace() {
     | select($module != null and $layer != "infrastructure")
     | .dependencies[]
     | '"$NORMAL_DEP_FILTER"'
-    | select(.name == "data-protection")
-    | "  \($pkg.name) [\($layer)] -> data-protection"
+    | select(.name == "data-protection" or .name == "name-order")
+    | "  \($pkg.name) [\($layer)] -> \(.name)"
   ) // empty' "$metadata")"
   report_violations "$violations" \
-    "module crates may depend on data-protection only from infrastructure (domain, application, presentation must fail)" ||
+    "module crates may depend on data-protection or name-order only from infrastructure (domain, application, presentation must fail)" ||
     failed=1
 
   # Inside a module dependencies point strictly downward. infrastructure and
@@ -603,6 +603,7 @@ members = [
   "src/kernel",
   "src/shared/media-store",
   "src/shared/data-protection",
+  "src/shared/name-order",
   "src/modules/meditation/domain",
   "src/modules/meditation/application",
   "src/modules/identity/domain",
@@ -628,6 +629,13 @@ EOF
 kernel = { path = "$root/src/kernel" }
 EOF
 
+  # name-order must not depend on kernel.
+  write_crate name-order "$root/src/shared/name-order" <<EOF
+
+[dependencies]
+kernel = { path = "$root/src/kernel" }
+EOF
+
   # Cases 2, 4 and 5: a domain crate reaching for runtime/database crates, for
   # its own application layer, for media-store, across module lines, and depending on data-protection.
   write_crate meditation-domain "$root/src/modules/meditation/domain" <<EOF
@@ -639,6 +647,7 @@ rusqlite = { path = "$root/stubs/rusqlite" }
 meditation-application = { path = "$root/src/modules/meditation/application" }
 media-store = { path = "$root/src/shared/media-store" }
 data-protection = { path = "$root/src/shared/data-protection" }
+name-order = { path = "$root/src/shared/name-order" }
 EOF
 
   write_crate meditation-application "$root/src/modules/meditation/application" <<EOF
@@ -662,6 +671,7 @@ EOF
 
 [dependencies]
 identity-infrastructure = { path = "$root/src/modules/identity/infrastructure" }
+name-order = { path = "$root/src/shared/name-order" }
 EOF
 
   # Historic case: forbidden normal dependency plus a harmless dev-dependency.
@@ -694,6 +704,7 @@ members = [
   "src/kernel",
   "src/shared/media-store",
   "src/shared/data-protection",
+  "src/shared/name-order",
   "src/modules/meditation/domain",
   "src/modules/meditation/application",
   "src/modules/meditation/infrastructure",
@@ -714,6 +725,8 @@ tokio = { path = "$root/stubs/tokio" }
 EOF
 
   write_crate data-protection "$root/src/shared/data-protection" </dev/null
+
+  write_crate name-order "$root/src/shared/name-order" </dev/null
 
   write_crate meditation-domain "$root/src/modules/meditation/domain" <<EOF
 
@@ -739,6 +752,7 @@ meditation-domain = { path = "$root/src/modules/meditation/domain" }
 meditation-application = { path = "$root/src/modules/meditation/application" }
 media-store = { path = "$root/src/shared/media-store" }
 data-protection = { path = "$root/src/shared/data-protection" }
+name-order = { path = "$root/src/shared/name-order" }
 sea-orm = { path = "$root/stubs/sea-orm" }
 EOF
 
@@ -1218,6 +1232,12 @@ self_test() {
     "8b. data-protection depends on kernel" || failed=1
   expect_reported "$output" "meditation-domain [domain] -> data-protection" \
     "8c. domain depends on data-protection" || failed=1
+  expect_reported "$output" "name-order -> kernel" \
+    "8d. name-order depends on kernel" || failed=1
+  expect_reported "$output" "meditation-domain [domain] -> name-order" \
+    "8e. domain depends on name-order" || failed=1
+  expect_reported "$output" "identity-presentation [presentation] -> name-order" \
+    "8f. presentation depends on name-order" || failed=1
   expect_absent "$output" "tempfile" \
     "9. dev-dependency on tempfile is not a violation" || failed=1
 

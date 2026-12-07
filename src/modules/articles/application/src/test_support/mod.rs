@@ -265,12 +265,7 @@ impl ArticleRepository for FakeRepositories {
             })
             .cloned()
             .collect::<Vec<_>>();
-        articles.sort_by(|left, right| {
-            left.title
-                .to_lowercase()
-                .cmp(&right.title.to_lowercase())
-                .then_with(|| left.id.cmp(&right.id))
-        });
+        articles.sort_by_key(|article| std::cmp::Reverse(article.created_at));
         Ok(articles)
     }
 }

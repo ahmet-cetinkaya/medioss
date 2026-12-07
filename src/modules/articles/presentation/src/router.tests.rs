@@ -360,7 +360,7 @@ async fn unknown_category_on_save_is_not_found() {
 }
 
 #[tokio::test]
-async fn list_orders_by_title_and_filters() {
+async fn list_orders_newest_first_and_filters() {
     let app = app();
     let (headers, body) = json(r#"{"name":"Uyku"}"#);
     call(
