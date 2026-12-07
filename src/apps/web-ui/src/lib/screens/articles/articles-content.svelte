@@ -1,7 +1,7 @@
 <!--
   @component
   Articles reading surface: the list at /articles/, grouped by category like
-  the Library (wrapping grids, no sideways scroll), and one article at
+  the Library, with the same small cards in a wrapping grid (no sideways scroll), and one article at
   /articles/<id>/. The search and the category dropdown live in the shell
   header (see ArticlesPage); this shows the matching articles. Signed-in users
   only (the AppShell gate); admins author in Admin → Articles.
@@ -15,10 +15,12 @@
   } from "$lib/api/articles";
   import { failureMessage, reasonOf } from "$lib/api/failure";
   import type { ServerReason } from "$lib/api/server-reason";
+  import ContentCard from "$lib/components/content/content-card.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/translate";
   import ArticleReader from "./article-reader.svelte";
+  import { parseArticleId } from "./article-id";
   import {
     ALL_CATEGORIES,
     articlesBrowse as browse,
@@ -72,7 +74,15 @@
     t(failureMessage(failure, m.loadFailed).message),
   );
 
-  function open(event: MouseEvent, id: number) {
+  // One handler for every card link: a plain click opens the article in
+  // place; a modified click or a middle click keeps the browser's own
+  // behavior (new tab, new window).
+  function openFromList(event: MouseEvent) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+      return;
+    const href = (event.target as Element).closest("a")?.getAttribute("href");
+    const id = href ? parseArticleId(href) : null;
+    if (id === null) return;
     event.preventDefault();
     browse.open(id);
   }
@@ -108,28 +118,19 @@
             >
               {group.category?.name ?? t(m.uncategorized)}
             </h2>
-            <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+            <ul class="flex flex-wrap gap-4" onclick={openFromList}>
               {#each group.articles as article (article.id)}
-                <li class="overflow-hidden rounded-panel bg-surface-solid/50">
-                  <a
+                <li class="w-48 min-w-0">
+                  <ContentCard
+                    overlay
+                    aspect="4/3"
                     href="/articles/{article.id}/"
-                    class="focus-ring flex h-full flex-col"
-                    onclick={(event) => open(event, article.id)}
-                  >
-                    {#if coverUrl(article)}
-                      <img
-                        src={coverUrl(article)}
-                        alt=""
-                        loading="lazy"
-                        class="aspect-video w-full object-cover"
-                      />
-                    {/if}
-                    <span class="p-4">
-                      <span class="font-medium break-words text-ink-strong"
-                        >{article.title}</span
-                      >
-                    </span>
-                  </a>
+                    title={article.title}
+                    coverUrl={coverUrl(article)}
+                    artworkSeed={article.id}
+                    artworkCategory="library"
+                  />
                 </li>
               {/each}
             </ul>
