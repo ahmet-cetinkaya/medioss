@@ -1,6 +1,6 @@
 <!--
   @component
-  One article in a full-width glass panel (like the other detail screens): title, cover, and the body rendered from sanitized Markdown
+  One article in a full-width glass panel (like the other detail screens): title, cover, and the body rendered from sanitized Markdown, in a centered column of limited width so lines stay readable on large screens
   (renderArticleHtml; embeds resolve through the article's media index). A 404 shows not found, like Program and Player:
   Retry cannot bring back a removed article.
 -->
@@ -96,7 +96,7 @@
             {article?.title}
           </h2>
         {/snippet}
-        <div class="flex flex-col gap-4">
+        <div class="mx-auto flex w-full max-w-3xl flex-col gap-4">
           {#if categoryName}
             <p class="text-sm text-ink-muted">
               {t(m.categoryPrefix, { name: categoryName })}

@@ -197,3 +197,33 @@ test("a card shows a short excerpt, and the article page is full width without a
   // Fills the content area: no max width halves it.
   expect(panelBox!.width).toBeGreaterThan(mainBox!.width * 0.9);
 });
+
+test("the article text stays in a centered, readable column on a large screen", async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const admin = await newApi(storageStatePath("admin"));
+  const category = await postJson<Id>(admin, "/api/articles/categories", {
+    name: `Wide ${stamp}`,
+  });
+  await postJson(admin, "/api/articles/articles", {
+    title: `Wide article ${stamp}`,
+    category_id: category.id,
+    body: "A long line of text. ".repeat(200),
+  });
+  await admin.dispose();
+
+  await page.setViewportSize({ width: 2400, height: 1200 });
+  await page.goto("/articles/");
+  await page
+    .getByRole("link", { name: new RegExp(`Wide article ${stamp}`) })
+    .click();
+  const panelBox = await page.getByRole("article").boundingBox();
+  const bodyBox = await page.locator(".article-body").boundingBox();
+  const maxReadableWidth = 768;
+  expect(bodyBox!.width).toBeLessThanOrEqual(maxReadableWidth);
+  // Centered in the panel: equal space left and right.
+  const left = bodyBox!.x - panelBox!.x;
+  const right = panelBox!.x + panelBox!.width - (bodyBox!.x + bodyBox!.width);
+  expect(Math.abs(left - right)).toBeLessThan(2);
+});
