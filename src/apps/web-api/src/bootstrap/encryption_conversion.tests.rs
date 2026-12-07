@@ -335,3 +335,131 @@ async fn a_revert_refuses_before_it_writes_when_one_value_does_not_open() {
         "markers stay when nothing was written"
     );
 }
+
+#[tokio::test]
+async fn a_plain_note_that_starts_with_the_sealed_prefix_is_still_converted_and_reads_back() {
+    let fixture = Fixture::open().await;
+    fixture.insert_plain_rows().await;
+    fixture
+        .run("UPDATE meditation_notes SET text = 'enc1:AAAA not a sealed value' WHERE id = 1")
+        .await;
+
+    let report = fixture.convert().await.unwrap();
+
+    assert_eq!(report.rows_changed, 6, "the look-alike counts as plain");
+    let stored = fixture.stored("meditation_notes", "text", 1).await.unwrap();
+    assert_eq!(
+        fixture
+            .protector
+            .open_text(Purpose::PracticeNote, FIRST_USER as u64, 1, &stored)
+            .await,
+        "enc1:AAAA not a sealed value"
+    );
+    fixture.revert().await.unwrap();
+    assert_eq!(
+        fixture
+            .stored("meditation_notes", "text", 1)
+            .await
+            .as_deref(),
+        Some("enc1:AAAA not a sealed value")
+    );
+}
+
+#[tokio::test]
+async fn a_second_revert_leaves_a_plain_look_alike_alone() {
+    let fixture = Fixture::open().await;
+    fixture.insert_plain_rows().await;
+    fixture
+        .run("UPDATE meditation_notes SET text = 'enc1:AAAA not a sealed value' WHERE id = 1")
+        .await;
+    fixture.convert().await.unwrap();
+    fixture.revert().await.unwrap();
+
+    let report = fixture.revert().await.unwrap();
+
+    assert_eq!(report.rows_changed, 0);
+    assert_eq!(
+        fixture
+            .stored("meditation_notes", "text", 1)
+            .await
+            .as_deref(),
+        Some("enc1:AAAA not a sealed value")
+    );
+}
+
+#[tokio::test]
+async fn the_reference_data_set_converts_well_inside_the_time_budget() {
+    const BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
+    let fixture = Fixture::open().await;
+    // 1000 mood entries and 500 notes as in the performance reference set, with
+    // room to spare: 4000 and 2000, spread over four members.
+    fixture
+        .run(&format!(
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 4000)
+             INSERT INTO mood_tracker_entries (user_id, score, note, recorded_at, updated_at)
+             SELECT i % 4 + 1, 3, '{MARKER} mood ' || i, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM n"
+        ))
+        .await;
+    fixture
+        .run(&format!(
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+             INSERT INTO meditation_notes (user_id, meditation_id, text, created_at, updated_at)
+             SELECT i % 4 + 1, 1, '{MARKER} note ' || i, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM n"
+        ))
+        .await;
+
+    let started = std::time::Instant::now();
+    let report = fixture.convert().await.unwrap();
+    let elapsed = started.elapsed();
+
+    eprintln!("converted {} values in {elapsed:?}", report.rows_changed);
+    assert_eq!(report.rows_changed, 6000);
+    assert!(elapsed < BUDGET, "conversion took {elapsed:?}");
+    for bytes in fixture.database_files() {
+        assert!(!contains(&bytes, MARKER));
+    }
+}
+
+#[tokio::test]
+#[ignore = "measurement for docs/PERFORMANCE.md, run with --ignored --nocapture"]
+async fn measure_the_cost_of_opening_one_hundred_notes() {
+    use mood_tracker_application::ports::MoodEntryRepository;
+    use mood_tracker_infrastructure::persistence::SeaOrmMoodEntryRepository;
+
+    let fixture = Fixture::open().await;
+    let repository = SeaOrmMoodEntryRepository::new(
+        fixture.database.connection.clone(),
+        fixture.protector.clone(),
+    );
+    let user = kernel::UserId::new(FIRST_USER);
+    for index in 0..100 {
+        repository
+            .insert(
+                user,
+                mood_tracker_domain::MoodScore::new(3).unwrap(),
+                Some(format!(
+                    "a note of about eighty characters, number {index}, to read back later...."
+                )),
+                chrono::Utc::now(),
+            )
+            .await
+            .unwrap();
+    }
+    let time_list = || async {
+        let mut samples = Vec::new();
+        for _ in 0..200 {
+            let started = std::time::Instant::now();
+            let listed = repository.list_all_for_user(user).await.unwrap();
+            assert_eq!(listed.len(), 100);
+            samples.push(started.elapsed());
+        }
+        samples.sort();
+        samples[samples.len() * 95 / 100]
+    };
+    let sealed = time_list().await;
+    fixture.run("UPDATE mood_tracker_entries SET note = 'plain note of about eighty characters, number 1, to read back later....'").await;
+    let plain = time_list().await;
+    eprintln!(
+        "100 sealed notes p95 {sealed:?}, plain p95 {plain:?} (plain read before the marker)"
+    );
+}

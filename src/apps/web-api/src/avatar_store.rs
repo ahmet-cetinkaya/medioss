@@ -36,18 +36,31 @@ impl FileAvatarStore {
 }
 
 /// Writes next to the final name, flushes it, renames it into place and
-/// flushes the folder, so a crash leaves the whole file or none of it.
+/// flushes the folder, so a crash leaves the whole file or none of it. A
+/// failed write removes its partial file, so no half file stays behind.
 pub(crate) async fn write_durably(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
-    use tokio::io::AsyncWriteExt;
     let folder = path.parent().unwrap_or(std::path::Path::new("."));
     tokio::fs::create_dir_all(folder).await?;
     let partial = path.with_extension("sealing");
-    let mut file = tokio::fs::File::create(&partial).await?;
+    let written = write_partial_then_rename(&partial, path, bytes).await;
+    if written.is_err() {
+        let _ = tokio::fs::remove_file(&partial).await;
+        return written;
+    }
+    tokio::fs::File::open(folder).await?.sync_all().await
+}
+
+async fn write_partial_then_rename(
+    partial: &std::path::Path,
+    path: &std::path::Path,
+    bytes: &[u8],
+) -> std::io::Result<()> {
+    use tokio::io::AsyncWriteExt;
+    let mut file = tokio::fs::File::create(partial).await?;
     file.write_all(bytes).await?;
     file.sync_all().await?;
     drop(file);
-    tokio::fs::rename(&partial, path).await?;
-    tokio::fs::File::open(folder).await?.sync_all().await
+    tokio::fs::rename(partial, path).await
 }
 
 #[async_trait]

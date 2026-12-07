@@ -214,14 +214,19 @@ async fn next_value(
             if !Protector::is_sealed_text(&row.value) {
                 return Ok(None);
             }
-            let plain = protector
+            let opened = protector
                 .open_sealed_text(column.purpose, user, record, &row.value)
-                .await
-                .ok_or(ConversionError::UnopenableRow {
+                .await;
+            match opened {
+                Some(plain) => Ok(Some((plain.clone(), plain))),
+                // Without the marker a value that merely looks sealed is plain
+                // text a member wrote (an earlier reverse run already gave it back).
+                None if !protector.is_converted() => Ok(None),
+                None => Err(ConversionError::UnopenableRow {
                     table: column.table,
                     id: row.id,
-                })?;
-            Ok(Some((plain.clone(), plain)))
+                }),
+            }
         }
     }
 }

@@ -2,7 +2,7 @@ use web_api::{
     bootstrap::{
         app_state::build_state,
         builtin_sounds::seed_builtin_soundscapes,
-        encryption_command::{convert_at_startup, EncryptionCommand},
+        encryption_command::convert_at_startup,
         ensure_data_dir, key_precheck,
         listener::bind_listener,
         logging::init_tracing,
@@ -62,20 +62,8 @@ fn main() {
 }
 
 async fn run(cli: Cli, server_config: Option<Config>) {
-    match cli.command {
-        Some(Commands::ResetPassword { email }) => {
-            return operator::run_reset_password(&email).await;
-        }
-        Some(Commands::ClearThrottle { identifier }) => {
-            return operator::run_clear_throttle(&identifier).await;
-        }
-        Some(Commands::EncryptData) => {
-            return operator::run_encryption(EncryptionCommand::Encrypt).await;
-        }
-        Some(Commands::DecryptData) => {
-            return operator::run_encryption(EncryptionCommand::Decrypt).await;
-        }
-        None => {}
+    if let Some(command) = cli.command {
+        return operator::run_command(command).await;
     }
     let Some(config) = server_config else { return };
 

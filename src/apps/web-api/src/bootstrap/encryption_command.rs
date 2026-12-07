@@ -54,7 +54,13 @@ pub async fn run_encryption_command(
         ));
     }
     let _instance_lock = try_acquire(data_dir)?;
-    key_precheck::refuse_wrong_key(data_dir, encryption_key.server_key())?;
+    // The pre-check runs its own small runtime, so it cannot run on this one.
+    let (checked_dir, checked_key) = (data_dir.to_path_buf(), encryption_key.clone());
+    tokio::task::spawn_blocking(move || {
+        key_precheck::refuse_wrong_key(&checked_dir, checked_key.server_key())
+    })
+    .await
+    .map_err(|_| KeyRingError::KeyUnreadable)??;
     let database = database::open(&database_path).await?;
     migrate_all(&database).await;
     let protector = key_precheck::confirm_key(&database.connection, encryption_key).await?;

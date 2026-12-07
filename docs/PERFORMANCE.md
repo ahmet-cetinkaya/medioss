@@ -74,6 +74,12 @@ Before the change, only the Home transfer size and the largest script missed the
 
 `scripts/check-static-size.py` runs in the `web-ui` job after the build. It adds up the gzip size of the scripts and styles the Home page loads and fails when the total is over 350 KB or the largest script is over 150 KB (fonts are left out; `make perf` measures the real transfer). Run it by hand with `python3 scripts/check-static-size.py src/apps/web-ui/dist`.
 
+## Cost of encrypting stored notes (spec 0015)
+
+Mood notes, practice notes and mix names are sealed and opened on every read and write. Measured with `cargo test --release -p web-api --lib measure_the_cost -- --include-ignored --nocapture`, which lists 100 mood entries with a note of about 80 characters 200 times in a release build (95th percentile): 0.46 ms with sealed notes against 0.25 ms with plain ones, so about 0.2 ms more. The target is at most 5 ms more (SC-009). A debug build shows about 10 ms because the code runs unoptimized; judge only the release figure. The cipher is not the cost: the key of a member is kept in memory after the first read, so each note costs one decryption.
+
+The one-time conversion on the first start of the release seals every note, mix name and avatar, then compacts the database file. The test `the_reference_data_set_converts_well_inside_the_time_budget` converts 6000 values (four times the notes of the reference set) in about 45 seconds in a debug build and fails above 60 seconds. An instance that is already converted pays nothing: the start only reads two markers.
+
 ## Notes on the guards
 
 - The router tests in `src/apps/web-api/src/router.tests.rs` are the real guard for `Cache-Control: no-store` on pages. The sign-out Back e2e flow also passes when pages are cacheable, so it is not a guard for that header.

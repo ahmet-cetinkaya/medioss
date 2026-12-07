@@ -1217,3 +1217,88 @@ async fn secure_delete_pragma_on_pooled_connections() {
     drop(conn2);
     database.pool.close().await;
 }
+
+const PLAIN_MARKER: &str = "ZXQV-plain-before-conversion-3308";
+
+#[tokio::test]
+async fn sc005_the_server_seals_plain_data_before_it_serves_and_wipes_the_copies() {
+    let data_dir = tempfile::tempdir().unwrap();
+    let server = E2eServer::spawn(ENCRYPTION_KEY_1, data_dir.path().to_path_buf()).await;
+    let admin_cookie = setup_admin(&server).await;
+    let member_cookie = create_member(&server, &admin_cookie, "plain@example.com").await;
+    server.stop();
+
+    // The state of an instance that never converted: a plain note, no marker.
+    let db_path = data_dir.path().join("medioss.db");
+    let pool = open_db(&db_path).await;
+    let user_id: i64 = sqlx::query_scalar("SELECT id FROM users WHERE email = 'plain@example.com'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM data_protection_state WHERE key IN ('converted', 'wiped')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO mood_tracker_entries (user_id, score, note, recorded_at, updated_at)
+         VALUES (?, 3, ?, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+    )
+    .bind(user_id)
+    .bind(PLAIN_MARKER)
+    .execute(&pool)
+    .await
+    .unwrap();
+    pool.close().await;
+    assert!(walkdir_simple(data_dir.path())
+        .iter()
+        .any(|path| contains_utf8_or_utf16(
+            &std::fs::read(path).unwrap_or_default(),
+            PLAIN_MARKER
+        )));
+
+    let server = E2eServer::spawn(ENCRYPTION_KEY_1, data_dir.path().to_path_buf()).await;
+    let listed = server
+        .request(
+            "GET",
+            "/api/mood",
+            &[("cookie".to_owned(), member_cookie)],
+            None,
+        )
+        .await;
+    assert!(listed.text().contains(PLAIN_MARKER), "{}", listed.text());
+    server.stop();
+
+    for path in walkdir_simple(data_dir.path()) {
+        let bytes = std::fs::read(&path).unwrap_or_default();
+        assert!(
+            !contains_utf8_or_utf16(&bytes, PLAIN_MARKER),
+            "plain copy left in {path:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn the_conversion_commands_refuse_while_the_server_runs() {
+    let data_dir = tempfile::tempdir().unwrap();
+    let server = E2eServer::spawn(ENCRYPTION_KEY_1, data_dir.path().to_path_buf()).await;
+
+    for command in ["encrypt-data", "decrypt-data"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_medioss"))
+            .arg(command)
+            .env("MEDIOSS_DATA_DIR", data_dir.path())
+            .env("MEDIOSS_ENCRYPTION_KEY", ENCRYPTION_KEY_1)
+            .output()
+            .expect("run the conversion command");
+        assert!(
+            !output.status.success(),
+            "{command} ran against a live server"
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("already running"),
+            "{command}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    server.stop();
+}

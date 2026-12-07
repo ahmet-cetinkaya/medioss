@@ -3,6 +3,16 @@ use web_api::config;
 use web_api::bootstrap::encryption_command::{run_encryption_command, EncryptionCommand};
 use web_api::bootstrap::report::{fail, with_causes};
 
+/// Runs the operator command the host asked for, without a server.
+pub(crate) async fn run_command(command: crate::Commands) {
+    match command {
+        crate::Commands::ResetPassword { email } => run_reset_password(&email).await,
+        crate::Commands::ClearThrottle { identifier } => run_clear_throttle(&identifier).await,
+        crate::Commands::EncryptData => run_encryption(EncryptionCommand::Encrypt).await,
+        crate::Commands::DecryptData => run_encryption(EncryptionCommand::Decrypt).await,
+    }
+}
+
 pub(crate) async fn run_reset_password(email: &str) {
     #[cfg(unix)]
     set_umask(0o077);
