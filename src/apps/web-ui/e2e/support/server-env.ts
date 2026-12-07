@@ -84,6 +84,17 @@ export function sessionSecret(): string {
   return secret;
 }
 
+/** The encryption key; read from the caller's environment and never logged. */
+export function encryptionKey(): string {
+  const key = process.env.MEDIOSS_ENCRYPTION_KEY?.trim();
+  if (!key) {
+    throw new Error(
+      'MEDIOSS_ENCRYPTION_KEY is not set. Export a test-only encryption key first, e.g. export MEDIOSS_ENCRYPTION_KEY="$(openssl rand -base64 32)"',
+    );
+  }
+  return key;
+}
+
 type WebServer = {
   command: string;
   cwd: string;
@@ -98,12 +109,14 @@ const quote = (value: string): string => `'${value.replace(/'/g, `'\\''`)}'`;
 
 export function webServer(): WebServer {
   sessionSecret();
+  encryptionKey();
   const port = e2ePort();
   const dataDir = e2eDataDir();
   const env = {
     MEDIOSS_ORIGIN: baseURL(),
     SESSION_COOKIE_SECURE: "false",
     MEDIOSS_BUILTIN_SOUNDS_DIR: builtinSoundsDir,
+    MEDIOSS_ENCRYPTION_KEY: encryptionKey(),
     // SESSION_SECRET is inherited from the caller's environment unchanged.
   };
   const common = {

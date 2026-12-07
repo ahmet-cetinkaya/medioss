@@ -5,10 +5,16 @@
 
 use std::path::Path;
 
+use data_protection::KeyRingError;
+
+use crate::config::{self, Config};
+
 pub mod app_state;
 pub mod builtin_sounds;
 pub mod database;
 pub mod error;
+pub mod instance_lock;
+pub mod key_precheck;
 pub mod listener;
 pub mod logging;
 pub mod media_layout;
@@ -17,6 +23,19 @@ pub mod report;
 pub mod scratch_dir;
 
 pub use error::BootstrapError;
+pub use instance_lock::{try_acquire, InstanceLock, LockError};
+
+/// Prepares the process for serving, before the async runtime starts any
+/// thread: key settings leave the environment so child processes never inherit
+/// them, temp files go to the scratch folder, and a wrong server key is
+/// refused before anything writes to the data directory.
+pub fn prepare_server(config: Config) -> Result<Config, KeyRingError> {
+    config::scrub_key_settings();
+    config::publish_dev_origin(&config);
+    scratch_dir::point_temp_dir_at_scratch(&config.data_dir);
+    key_precheck::refuse_wrong_key(&config.data_dir, config.encryption_key.server_key())?;
+    Ok(config)
+}
 
 const WRITE_CHECK_FILE: &str = ".medioss-write-check";
 

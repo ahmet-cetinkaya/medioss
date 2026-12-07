@@ -32,6 +32,12 @@ pub fn prepare_scratch_dir(data_dir: &Path) -> Result<PathBuf, BootstrapError> {
     Ok(scratch)
 }
 
+/// Points `TMPDIR` at the scratch dir path without creating or wiping it yet.
+pub fn point_temp_dir_at_scratch(data_dir: &Path) {
+    let scratch = data_dir.join(SCRATCH_DIR_NAME);
+    std::env::set_var(TEMP_DIR_VAR, scratch);
+}
+
 /// Prepares the scratch folder and points `TMPDIR` at it, so every temp file,
 /// and every ffmpeg or ffprobe child, uses it. Mutates the process
 /// environment, so call it before the async runtime starts any thread.

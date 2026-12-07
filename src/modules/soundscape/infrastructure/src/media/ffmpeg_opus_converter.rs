@@ -14,6 +14,13 @@ const FFMPEG: &str = "ffmpeg";
 const FFPROBE: &str = "ffprobe";
 const FLAC_MAGIC: &[u8] = b"fLaC";
 const CONVERTED_FILE_PREFIX: &str = "converted-";
+const ENCRYPTION_KEY_VAR: &str = "MEDIOSS_ENCRYPTION_KEY";
+const ENCRYPTION_KEY_FILE_VAR: &str = "MEDIOSS_ENCRYPTION_KEY_FILE";
+
+fn without_key_settings(cmd: &mut Command) -> &mut Command {
+    cmd.env_remove(ENCRYPTION_KEY_VAR)
+        .env_remove(ENCRYPTION_KEY_FILE_VAR)
+}
 
 /// Converts accepted uploads to their stored form: compressed inputs
 /// (MP3, Ogg Opus) pass through byte-identical and PCM inputs (WAV,
@@ -41,7 +48,9 @@ impl FfmpegOpusConverter {
             .into_temp_path();
         // FLAC stream durations are only written when the muxer sees a
         // seekable output, which a file is and a pipe is not.
-        let encoded = Command::new(FFMPEG)
+        let mut cmd = Command::new(FFMPEG);
+        without_key_settings(&mut cmd);
+        let encoded = cmd
             .args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
             .arg(input)
             .args(["-c:a", "flac", "-compression_level", "8", "-f", "flac"])
@@ -89,7 +98,9 @@ async fn starts_with_flac_magic(path: &Path) -> bool {
 /// Probes the staged file for its duration in milliseconds. `container` names
 /// the ffprobe demuxer because staged files carry no extension to sniff from.
 async fn probe_duration_ms(path: &Path, container: &str) -> Result<i64, String> {
-    let result = Command::new(FFPROBE)
+    let mut cmd = Command::new(FFPROBE);
+    without_key_settings(&mut cmd);
+    let result = cmd
         .args([
             "-v",
             "error",

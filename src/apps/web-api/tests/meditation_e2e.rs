@@ -57,6 +57,10 @@ impl E2eServer {
         command
             .env("MEDIOSS_DATA_DIR", data_dir.path())
             .env("SESSION_SECRET", "e2e-m2-secret-not-real")
+            .env(
+                "MEDIOSS_ENCRYPTION_KEY",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            )
             .env("MEDIOSS_ORIGIN", "http://localhost")
             .env("SESSION_COOKIE_SECURE", "false")
             .env("PORT", port.to_string())

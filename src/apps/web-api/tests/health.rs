@@ -16,6 +16,9 @@ use web_api::{
     state::AppState,
 };
 
+const TEST_ENCRYPTION_KEY: &str =
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
 /// Returns state pointing at an empty temp static dir; the guard must outlive
 /// the request or the directory is removed mid-test.
 async fn test_state() -> (AppState, TempDir) {
@@ -26,6 +29,7 @@ async fn test_state() -> (AppState, TempDir) {
         "MEDIOSS_DATA_DIR" => Some(data_dir.clone()),
         "MEDIOSS_STATIC_DIR" => Some(data_dir.clone()),
         "SESSION_SECRET" => Some("test-setup-secret".to_owned()),
+        "MEDIOSS_ENCRYPTION_KEY" => Some(TEST_ENCRYPTION_KEY.to_owned()),
         "MEDIOSS_ORIGIN" => Some("http://localhost".to_owned()),
         _ => None,
     })

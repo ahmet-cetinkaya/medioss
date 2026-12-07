@@ -116,7 +116,7 @@ check_workspace() {
     crate_index as $crates
     | members[]
     | . as $pkg
-    | select($pkg.name == "kernel" or $pkg.name == "media-store")
+    | select($pkg.name == "kernel" or $pkg.name == "media-store" or $pkg.name == "data-protection")
     | .dependencies[]
     | '"$NORMAL_DEP_FILTER"'
     | . as $dep
@@ -124,11 +124,28 @@ check_workspace() {
         ((($crates[$dep.name].path // "") | contains("/src/modules/"))
          or (($forbidden | index($dep.name)) != null))
         and $dep.name != $pkg.name
+        and ($pkg.name != "data-protection" or $dep.name != "sea-orm")
       )
     | "  \($pkg.name) -> \($dep.name)"
   ) // empty' "$metadata")"
   report_violations "$violations" \
-    "kernel and media-store must not depend on any module, on each other, or on a framework" ||
+    "kernel, media-store, and data-protection must not depend on any module, on each other, or on a framework (data-protection keeps its own tables, so it may use sea-orm)" ||
+    failed=1
+
+  violations="$(jq -r "$JQ_PRELUDE"'(
+    crate_index as $crates
+    | members[]
+    | . as $pkg
+    | ($pkg.manifest_path | module_of) as $module
+    | ($pkg | layer_of) as $layer
+    | select($module != null and $layer != "infrastructure")
+    | .dependencies[]
+    | '"$NORMAL_DEP_FILTER"'
+    | select(.name == "data-protection")
+    | "  \($pkg.name) [\($layer)] -> data-protection"
+  ) // empty' "$metadata")"
+  report_violations "$violations" \
+    "module crates may depend on data-protection only from infrastructure (domain, application, presentation must fail)" ||
     failed=1
 
   # Inside a module dependencies point strictly downward. infrastructure and
@@ -585,6 +602,7 @@ resolver = "2"
 members = [
   "src/kernel",
   "src/shared/media-store",
+  "src/shared/data-protection",
   "src/modules/meditation/domain",
   "src/modules/meditation/application",
   "src/modules/identity/domain",
@@ -603,8 +621,15 @@ EOF
 kernel = { path = "$root/src/kernel" }
 EOF
 
+  # data-protection must not depend on kernel.
+  write_crate data-protection "$root/src/shared/data-protection" <<EOF
+
+[dependencies]
+kernel = { path = "$root/src/kernel" }
+EOF
+
   # Cases 2, 4 and 5: a domain crate reaching for runtime/database crates, for
-  # its own application layer, for media-store, and across module lines.
+  # its own application layer, for media-store, across module lines, and depending on data-protection.
   write_crate meditation-domain "$root/src/modules/meditation/domain" <<EOF
 
 [dependencies]
@@ -613,6 +638,7 @@ sqlx = { path = "$root/stubs/sqlx" }
 rusqlite = { path = "$root/stubs/rusqlite" }
 meditation-application = { path = "$root/src/modules/meditation/application" }
 media-store = { path = "$root/src/shared/media-store" }
+data-protection = { path = "$root/src/shared/data-protection" }
 EOF
 
   write_crate meditation-application "$root/src/modules/meditation/application" <<EOF
@@ -647,6 +673,12 @@ axum = { path = "$root/stubs/axum" }
 [dev-dependencies]
 tempfile = { path = "$root/stubs/tempfile" }
 EOF
+
+  write_crate data-protection "$root/src/shared/data-protection" <<EOF
+
+[dependencies]
+kernel = { path = "$root/src/kernel" }
+EOF
 }
 
 # Builds a workspace that exercises every layer legally, so the self-test also
@@ -661,6 +693,7 @@ resolver = "2"
 members = [
   "src/kernel",
   "src/shared/media-store",
+  "src/shared/data-protection",
   "src/modules/meditation/domain",
   "src/modules/meditation/application",
   "src/modules/meditation/infrastructure",
@@ -679,6 +712,8 @@ EOF
 [dependencies]
 tokio = { path = "$root/stubs/tokio" }
 EOF
+
+  write_crate data-protection "$root/src/shared/data-protection" </dev/null
 
   write_crate meditation-domain "$root/src/modules/meditation/domain" <<EOF
 
@@ -703,6 +738,7 @@ kernel = { path = "$root/src/kernel" }
 meditation-domain = { path = "$root/src/modules/meditation/domain" }
 meditation-application = { path = "$root/src/modules/meditation/application" }
 media-store = { path = "$root/src/shared/media-store" }
+data-protection = { path = "$root/src/shared/data-protection" }
 sea-orm = { path = "$root/stubs/sea-orm" }
 EOF
 
@@ -1178,6 +1214,10 @@ self_test() {
     "7. module depends on another module" || failed=1
   expect_reported "$output" "foo-domain [domain] -> axum" \
     "8. domain depends on axum" || failed=1
+  expect_reported "$output" "data-protection -> kernel" \
+    "8b. data-protection depends on kernel" || failed=1
+  expect_reported "$output" "meditation-domain [domain] -> data-protection" \
+    "8c. domain depends on data-protection" || failed=1
   expect_absent "$output" "tempfile" \
     "9. dev-dependency on tempfile is not a violation" || failed=1
 

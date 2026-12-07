@@ -177,16 +177,21 @@ impl meditation_application::ports::BlobStore for MediaStoreBlobs {
     }
 }
 
+fn without_key_settings(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    cmd.env_remove("MEDIOSS_ENCRYPTION_KEY")
+        .env_remove("MEDIOSS_ENCRYPTION_KEY_FILE")
+}
+
 /// True when the ffmpeg binary answers `-version`: the converter depends on
 /// it, and a missing encoder must be an operator-visible warning, not a
 /// per-upload surprise (plan D2).
 pub fn ffmpeg_available() -> bool {
-    std::process::Command::new("ffmpeg")
-        .arg("-version")
+    let mut cmd = std::process::Command::new("ffmpeg");
+    cmd.arg("-version")
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
+        .stderr(std::process::Stdio::null());
+    without_key_settings(&mut cmd);
+    cmd.status().is_ok_and(|status| status.success())
 }
 
 /// Builds the meditation dependencies over the shared connection and data

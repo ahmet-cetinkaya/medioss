@@ -1,0 +1,25 @@
+[package]
+name = "data-protection"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+thiserror = { workspace = true }
+base64 = "0.23"
+chacha20poly1305 = { workspace = true }
+zeroize = { workspace = true }
+rand = { workspace = true }
+getrandom = "0.2"
+hex = { workspace = true }
+sea-orm = { workspace = true, features = ["sqlx-sqlite", "runtime-tokio", "macros"] }
+sea-orm-migration.workspace = true
+sqlx = { workspace = true, features = ["runtime-tokio", "sqlite"] }
+chrono = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["full"] }
+tempfile.workspace = true
+sqlx = { workspace = true, features = ["runtime-tokio", "sqlite"] }
+sea-orm = { workspace = true, features = ["sqlx-sqlite", "runtime-tokio", "macros"] }

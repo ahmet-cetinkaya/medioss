@@ -9,6 +9,8 @@ services:
       - MEDIOSS_DATA_DIR=/data
       # Required for constant-time first-run setup possession; not cookie signing.
       - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET must be set}
+      - MEDIOSS_ENCRYPTION_KEY=${MEDIOSS_ENCRYPTION_KEY:-}
+      - MEDIOSS_ENCRYPTION_KEY_FILE=${MEDIOSS_ENCRYPTION_KEY_FILE:-}
       - MEDIOSS_ORIGIN=${MEDIOSS_ORIGIN:?MEDIOSS_ORIGIN must be set}
       - SESSION_TIMEOUT=${SESSION_TIMEOUT:-7d}
       - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-true}

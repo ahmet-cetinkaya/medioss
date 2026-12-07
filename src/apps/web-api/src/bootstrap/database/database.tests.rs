@@ -16,6 +16,7 @@ struct Pragmas {
     journal_mode: String,
     foreign_keys: i64,
     busy_timeout: i64,
+    secure_delete: i64,
 }
 
 async fn read_pragmas(connection: &mut PoolConnection<Sqlite>) -> Pragmas {
@@ -29,6 +30,10 @@ async fn read_pragmas(connection: &mut PoolConnection<Sqlite>) -> Pragmas {
             .await
             .unwrap(),
         busy_timeout: sqlx::query_scalar("PRAGMA busy_timeout")
+            .fetch_one(&mut **connection)
+            .await
+            .unwrap(),
+        secure_delete: sqlx::query_scalar("PRAGMA secure_delete")
             .fetch_one(&mut **connection)
             .await
             .unwrap(),
@@ -62,6 +67,7 @@ async fn every_pool_connection_uses_required_pragmas() {
             journal_mode: "wal".to_owned(),
             foreign_keys: 1,
             busy_timeout: 5_000,
+            secure_delete: 1,
         }
     );
     assert_eq!(first_pragmas, second_pragmas);

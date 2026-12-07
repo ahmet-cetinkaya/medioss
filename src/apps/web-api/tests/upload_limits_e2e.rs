@@ -225,6 +225,10 @@ fn server_command(data_dir: &std::path::Path, port: u16, extra_env: &[(&str, &st
     command
         .env("MEDIOSS_DATA_DIR", data_dir)
         .env("SESSION_SECRET", SETUP_SECRET)
+        .env(
+            "MEDIOSS_ENCRYPTION_KEY",
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        )
         .env("MEDIOSS_ORIGIN", "http://localhost")
         .env("SESSION_COOKIE_SECURE", "false")
         .env("PORT", port.to_string())

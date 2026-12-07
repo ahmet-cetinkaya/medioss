@@ -8,6 +8,7 @@ members = [
     "src/modules/*/presentation",
     "src/shared/media-store",
     "src/shared/http-range",
+    "src/shared/data-protection",
     "src/apps/web-api",
 ]
 default-members = ["src/apps/web-api"]
@@ -44,3 +45,6 @@ futures-io = "0.3"
 chrono = { version = "0.4", features = ["serde"] }
 csv = "1"
 subtle = "2"
+chacha20poly1305 = "0.11"
+zeroize = { version = "1", features = ["derive"] }
+hex = "0.4"

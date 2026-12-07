@@ -3,10 +3,14 @@ use std::time::Duration;
 use super::*;
 
 const MISSING_DATA_DIR_MESSAGE: &str = "MEDIOSS_DATA_DIR is required: set it to the writable directory that will hold medioss.db and media/";
-const REQUIRED_VARS: [(&str, &str); 3] = [
+const REQUIRED_VARS: [(&str, &str); 4] = [
     ("MEDIOSS_DATA_DIR", "/data"),
     ("SESSION_SECRET", "setup-possession-secret"),
     ("MEDIOSS_ORIGIN", "https://medioss.example"),
+    (
+        "MEDIOSS_ENCRYPTION_KEY",
+        "QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=",
+    ),
 ];
 
 fn vars(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
@@ -118,6 +122,10 @@ fn missing_session_secret_names_the_variable() {
     let error = from_vars(&vars(&[
         ("MEDIOSS_DATA_DIR", "/data"),
         ("MEDIOSS_ORIGIN", "https://medioss.example"),
+        (
+            "MEDIOSS_ENCRYPTION_KEY",
+            "QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=",
+        ),
     ]))
     .unwrap_err();
 
@@ -182,6 +190,10 @@ fn missing_origin_names_the_variable() {
     let error = from_vars(&vars(&[
         ("MEDIOSS_DATA_DIR", "/data"),
         ("SESSION_SECRET", "setup-possession-secret"),
+        (
+            "MEDIOSS_ENCRYPTION_KEY",
+            "QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=",
+        ),
     ]))
     .unwrap_err();
 

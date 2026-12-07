@@ -50,4 +50,22 @@ pub enum ConfigError {
 
     #[error("MEDIOSS_BIND must be an IP address such as 0.0.0.0 or 127.0.0.1, got `{value}`")]
     InvalidBindHost { value: String },
+
+    #[error("MEDIOSS_ENCRYPTION_KEY or MEDIOSS_ENCRYPTION_KEY_FILE is required")]
+    MissingEncryptionKey,
+
+    #[error("Both MEDIOSS_ENCRYPTION_KEY and MEDIOSS_ENCRYPTION_KEY_FILE are set: set only one")]
+    EncryptionKeyConflict,
+
+    #[error("{setting} is invalid: must be 32 bytes encoded in hex or base64")]
+    InvalidEncryptionKey { setting: &'static str },
+
+    #[error("MEDIOSS_ENCRYPTION_KEY_FILE at `{path}` is unreadable")]
+    EncryptionKeyFileUnreadable { path: std::path::PathBuf },
+
+    #[error("MEDIOSS_ENCRYPTION_KEY_FILE at `{path}` must not reside inside the data directory")]
+    EncryptionKeyFileInsideDataDir { path: std::path::PathBuf },
+
+    #[error("MEDIOSS_ENCRYPTION_KEY_FILE at `{path}` has multiple hard links")]
+    EncryptionKeyFileLinked { path: std::path::PathBuf },
 }
