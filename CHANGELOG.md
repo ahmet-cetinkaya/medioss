@@ -33,6 +33,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 - **Pressing Play in the player by keyboard no longer drops focus to the page**, so Space pauses and Tab continues from the control you used.
 - **The sticky day header on Mood no longer blurs the page when the system asks for reduced transparency.**
 - **The player no longer goes idle (big clock) while the Soundscape dialog is open**, so the clock does not cover the dialog.
+- **Admin: on a phone the section chips sit in two even rows** instead of leaving Users alone on a second row.
 - **History shows the score's face on mood entries; Home's recent programs sit side by side without wide gaps.**
 - **Admin opens Meditations first**; Users moved to `/admin/users/`.
 - **A missing or removed article shows "Article not found"** with a heading and a way back, like a missing program or meditation, instead of an error with a Retry button that cannot help.

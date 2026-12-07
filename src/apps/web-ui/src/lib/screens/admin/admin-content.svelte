@@ -52,6 +52,7 @@
     legend={t(m.sectionLegend)}
     legendHidden
     showCheck={false}
+    rowClass="grid grid-cols-2 sm:flex"
   />
 
   {#if section === "users"}

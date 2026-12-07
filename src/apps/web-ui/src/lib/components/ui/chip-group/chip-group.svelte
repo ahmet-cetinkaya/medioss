@@ -8,7 +8,7 @@
   Props: `options` ({ value, label }[] with translated labels), `bind:value`,
   `name` (radio group name, unique per page), `legend` (translated),
   `legendHidden` (visually hide the legend; it stays the group's name),
-  `class`.
+  `class`, `rowClass` (layout of the chip row, e.g. a grid on small screens).
 -->
 <script lang="ts" generics="T extends string">
   import { cn } from "$lib/utils.js";
@@ -21,6 +21,7 @@
     legendHidden?: boolean;
     showCheck?: boolean;
     class?: string;
+    rowClass?: string;
   };
 
   let {
@@ -31,6 +32,7 @@
     legendHidden = false,
     showCheck = true,
     class: className,
+    rowClass,
   }: Props = $props();
 </script>
 
@@ -40,7 +42,7 @@
   >
     {legend}
   </legend>
-  <div class="flex flex-wrap gap-2">
+  <div class={cn("flex flex-wrap gap-2", rowClass)}>
     {#each options as option (option.value)}
       {@const selected = value === option.value}
       <label
