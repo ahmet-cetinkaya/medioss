@@ -3,6 +3,22 @@ use sea_orm::Database;
 
 use super::{refuse_wrong_key, DATABASE_FILE_NAME};
 
+/// Every file in the folder with its bytes, to prove a refusal wrote nothing.
+fn folder_snapshot(folder: &std::path::Path) -> Vec<(std::ffi::OsString, Vec<u8>)> {
+    let mut files: Vec<_> = std::fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| {
+            let path = entry.unwrap().path();
+            (
+                path.file_name().unwrap().to_owned(),
+                std::fs::read(&path).unwrap(),
+            )
+        })
+        .collect();
+    files.sort();
+    files
+}
+
 fn key(byte: u8) -> ServerKey {
     ServerKey::parse(&format!("{byte:02x}").repeat(32)).unwrap()
 }
@@ -32,6 +48,7 @@ async fn passes_with_the_key_that_made_the_check_and_refuses_another() {
     database.close().await.unwrap();
 
     let dir = data.path().to_path_buf();
+    let before = folder_snapshot(&dir);
     let verdicts = tokio::task::spawn_blocking(move || {
         (
             refuse_wrong_key(&dir, &key(1)),
@@ -43,6 +60,7 @@ async fn passes_with_the_key_that_made_the_check_and_refuses_another() {
 
     assert!(verdicts.0.is_ok());
     assert!(matches!(verdicts.1, Err(KeyRingError::KeyMismatch)));
+    assert_eq!(folder_snapshot(data.path()), before);
 }
 
 #[test]
@@ -54,7 +72,36 @@ fn refuses_a_database_file_that_cannot_be_read() {
     )
     .unwrap();
 
+    let before = folder_snapshot(data.path());
+
     assert!(refuse_wrong_key(data.path(), &key(1)).is_err());
+    assert_eq!(folder_snapshot(data.path()), before);
+}
+
+#[tokio::test]
+async fn refuses_a_database_with_only_one_of_the_key_tables() {
+    let data = tempfile::tempdir().unwrap();
+    let url = format!(
+        "sqlite://{}?mode=rwc",
+        data.path().join(DATABASE_FILE_NAME).display()
+    );
+    let database = Database::connect(&url).await.unwrap();
+    data_protection::migrate_data_protection(&database)
+        .await
+        .unwrap();
+    sea_orm::ConnectionTrait::execute_unprepared(&database, "DROP TABLE data_protection_user_keys")
+        .await
+        .unwrap();
+    database.close().await.unwrap();
+    let dir = data.path().to_path_buf();
+    let before = folder_snapshot(&dir);
+
+    let refused = tokio::task::spawn_blocking(move || refuse_wrong_key(&dir, &key(1)))
+        .await
+        .unwrap();
+
+    assert!(refused.is_err());
+    assert_eq!(folder_snapshot(data.path()), before);
 }
 
 #[test]

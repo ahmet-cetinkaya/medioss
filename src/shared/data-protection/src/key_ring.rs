@@ -36,6 +36,7 @@ struct CacheState {
 }
 
 const MAX_CACHE_SIZE: usize = 1024;
+const KEY_TABLE_COUNT: i64 = 2;
 
 impl KeyRing {
     pub fn new() -> Self {
@@ -332,14 +333,17 @@ impl KeyRing {
                 .await
                 .map_err(|error| DbErr::Conn(RuntimeErr::SqlxError(error.into())))?;
             let database = SqlxSqliteConnector::from_sqlx_sqlite_pool(pool);
-            if !Self::has_key_tables(&database).await? {
-                return Ok(KeyCheckVerdict::Fresh);
+            match Self::count_key_tables(&database).await? {
+                0 => return Ok(KeyCheckVerdict::Fresh),
+                KEY_TABLE_COUNT => {}
+                _ => return Err(KeyRingError::KeyUnreadable),
             }
             Self::evaluate_key_check_db(&database, server_key).await
         })
     }
 
-    async fn has_key_tables(db: &DatabaseConnection) -> Result<bool, KeyRingError> {
+    /// How many of the key tables exist. Half of them is a damaged database.
+    async fn count_key_tables(db: &DatabaseConnection) -> Result<i64, KeyRingError> {
         let statement = Statement::from_string(
             DatabaseBackend::Sqlite,
             "SELECT COUNT(*) AS found FROM sqlite_master WHERE type = 'table' \
@@ -350,7 +354,7 @@ impl KeyRing {
             Some(row) => row.try_get("", "found")?,
             None => 0,
         };
-        Ok(found == 2)
+        Ok(found)
     }
 }
 
