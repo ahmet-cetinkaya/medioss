@@ -96,3 +96,61 @@ test("a failed category load shows the list error and Retry recovers", async ({
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("the list is grouped by category and never scrolls sideways", async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const admin = await newApi(storageStatePath("admin"));
+  const sleep = await postJson<Id>(admin, "/api/articles/categories", {
+    name: `Sleep ${stamp}`,
+  });
+  const focus = await postJson<Id>(admin, "/api/articles/categories", {
+    name: `Focus ${stamp}`,
+  });
+  // Many articles in one category and a long name, to stress the width.
+  const titles = Array.from(
+    { length: 7 },
+    (_, index) => `Sleep article ${index} ${"long ".repeat(8)}${stamp}`,
+  );
+  for (const title of titles) {
+    await postJson(admin, "/api/articles/articles", {
+      title,
+      category_id: sleep.id,
+      body: "Body",
+    });
+  }
+  await postJson(admin, "/api/articles/articles", {
+    title: `Focus article ${stamp}`,
+    category_id: focus.id,
+    body: "Body",
+  });
+  await admin.dispose();
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/articles/");
+    const sleepGroup = page.getByRole("region", { name: `Sleep ${stamp}` });
+    const focusGroup = page.getByRole("region", { name: `Focus ${stamp}` });
+    await expect(
+      sleepGroup.getByRole("heading", { name: `Sleep ${stamp}` }),
+    ).toBeVisible();
+    await expect(sleepGroup.getByRole("listitem")).toHaveCount(titles.length);
+    await expect(focusGroup.getByRole("listitem")).toHaveCount(1);
+
+    // Every group wraps its cards: nothing scrolls sideways, and the page
+    // itself does not either.
+    const scrollsSideways = await page.evaluate(() => {
+      const wide = (element: Element) =>
+        element.scrollWidth > element.clientWidth;
+      return (
+        wide(document.documentElement) ||
+        [...document.querySelectorAll("main section ul")].some(wide)
+      );
+    });
+    expect(scrollsSideways).toBe(false);
+  }
+});
