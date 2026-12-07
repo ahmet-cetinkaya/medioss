@@ -37,7 +37,7 @@ impl FileAvatarStore {
 
 /// Writes next to the final name, flushes it, renames it into place and
 /// flushes the folder, so a crash leaves the whole file or none of it.
-async fn write_durably(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) async fn write_durably(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     use tokio::io::AsyncWriteExt;
     let folder = path.parent().unwrap_or(std::path::Path::new("."));
     tokio::fs::create_dir_all(folder).await?;

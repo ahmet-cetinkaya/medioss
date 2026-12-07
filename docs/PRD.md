@@ -522,7 +522,7 @@ All content in MediOSS is user-owned: users upload their own meditation audio an
 
 ### Open Questions
 
-- **Diary encryption at rest:** Should journal text be encrypted at rest (for example SQLCipher or per-field encryption)? Deferred until the threat model justifies the key-management complexity; disk-level encryption of the host is the current recommendation.
+- **Diary encryption at rest:** Resolved (spec 0015). Mood notes, practice notes, mix names and avatar files are sealed per member with a key wrapped by a server key (`MEDIOSS_ENCRYPTION_KEY`), and `encrypt-data` and `decrypt-data` convert in both directions. It protects a copy of the database or a backup, not against an administrator. Rotation of the server key is a later spec (0016); disk encryption of the host is still recommended. See `docs/DEPLOYMENT.md`.
 
 ### Mitigation Strategies
 

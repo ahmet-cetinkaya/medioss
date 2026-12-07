@@ -2,6 +2,7 @@ use web_api::{
     bootstrap::{
         app_state::build_state,
         builtin_sounds::seed_builtin_soundscapes,
+        encryption_command::{convert_at_startup, EncryptionCommand},
         ensure_data_dir, key_precheck,
         listener::bind_listener,
         logging::init_tracing,
@@ -30,6 +31,12 @@ enum Commands {
     /// Clear the login throttle for an identifier from the host.
     #[command(name = "clear-throttle")]
     ClearThrottle { identifier: String },
+    /// Seal every stored note, mix name and avatar, from the host, without a running server.
+    #[command(name = "encrypt-data")]
+    EncryptData,
+    /// Write every stored note, mix name and avatar back as plain data, from the host.
+    #[command(name = "decrypt-data")]
+    DecryptData,
 }
 
 fn main() {
@@ -62,6 +69,12 @@ async fn run(cli: Cli, server_config: Option<Config>) {
         Some(Commands::ClearThrottle { identifier }) => {
             return operator::run_clear_throttle(&identifier).await;
         }
+        Some(Commands::EncryptData) => {
+            return operator::run_encryption(EncryptionCommand::Encrypt).await;
+        }
+        Some(Commands::DecryptData) => {
+            return operator::run_encryption(EncryptionCommand::Decrypt).await;
+        }
         None => {}
     }
     let Some(config) = server_config else { return };
@@ -84,6 +97,7 @@ async fn run(cli: Cli, server_config: Option<Config>) {
     let protector = key_precheck::confirm_key(&database.connection, &config.encryption_key)
         .await
         .unwrap_or_else(|err| exit_before_logging(&err));
+    convert_at_startup(&database, &protector, &config.data_dir).await;
     seed_builtin_soundscapes(&database, &config).await;
 
     let state = build_state(config, database, protector).await;

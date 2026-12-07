@@ -14,6 +14,7 @@ use crate::{
 const TEXT_PREFIX: &str = "enc1:";
 const FILE_MAGIC: &[u8] = b"MOSSENC1";
 const CONVERTED_STATE_KEY: &str = "converted";
+const WIPED_STATE_KEY: &str = "wiped";
 const CHECKPOINT_PENDING_STATE_KEY: &str = "checkpoint_pending";
 const CHECKPOINT_ATTEMPTS: u32 = 5;
 const CHECKPOINT_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(100);
@@ -83,6 +84,89 @@ impl Protector {
     /// Called by the conversion after it wrote the marker.
     pub fn mark_converted(&self) {
         self.converted.store(true, Ordering::SeqCst);
+    }
+
+    pub fn is_converted(&self) -> bool {
+        self.converted.load(Ordering::SeqCst)
+    }
+
+    /// Stores the conversion marker. From now on a value that is not sealed
+    /// is never accepted as plain (FR-020).
+    pub async fn record_converted(&self) -> Result<(), KeyRingError> {
+        self.set_state(CONVERTED_STATE_KEY).await?;
+        self.mark_converted();
+        Ok(())
+    }
+
+    /// `true` once the conversion also wiped the free pages and the journal.
+    pub async fn is_wiped(&self) -> Result<bool, KeyRingError> {
+        self.has_state(WIPED_STATE_KEY).await
+    }
+
+    pub async fn record_wiped(&self) -> Result<(), KeyRingError> {
+        self.set_state(WIPED_STATE_KEY).await
+    }
+
+    /// Removes both markers, so plain values are accepted again. The reverse
+    /// conversion calls this before it writes the first plain value: a run
+    /// that stops part way then leaves every value readable in its own form.
+    pub async fn clear_conversion_markers(&self) -> Result<(), KeyRingError> {
+        let statement = Statement::from_sql_and_values(
+            DatabaseBackend::Sqlite,
+            "DELETE FROM data_protection_state WHERE key IN (?, ?)",
+            vec![CONVERTED_STATE_KEY.into(), WIPED_STATE_KEY.into()],
+        );
+        self.database.execute_raw(statement).await?;
+        self.converted.store(false, Ordering::SeqCst);
+        Ok(())
+    }
+
+    pub fn is_sealed_text(stored: &str) -> bool {
+        stored.starts_with(TEXT_PREFIX)
+    }
+
+    pub fn is_sealed_file(stored: &[u8]) -> bool {
+        stored.starts_with(FILE_MAGIC)
+    }
+
+    /// The readable text of a sealed value, or `None` when it is not sealed or
+    /// does not open. Unlike `open_text` it never accepts a plain value and
+    /// logs nothing: the conversion uses it to tell the two forms apart.
+    pub async fn open_sealed_text(
+        &self,
+        purpose: Purpose,
+        user_id: u64,
+        record_id: u64,
+        stored: &str,
+    ) -> Option<String> {
+        if !Self::is_sealed_text(stored) {
+            return None;
+        }
+        let key = self.existing_key(user_id).await?;
+        Sealer::open_text(&key, purpose, user_id, record_id, stored).ok()
+    }
+
+    /// The readable bytes of a sealed file; see `open_sealed_text`.
+    pub async fn open_sealed_file(
+        &self,
+        purpose: Purpose,
+        user_id: u64,
+        record_id: u64,
+        stored: &[u8],
+    ) -> Option<Vec<u8>> {
+        if !Self::is_sealed_file(stored) {
+            return None;
+        }
+        let key = self.existing_key(user_id).await?;
+        Sealer::open_file(&key, purpose, user_id, record_id, stored).ok()
+    }
+
+    async fn existing_key(&self, user_id: u64) -> Option<Zeroizing<[u8; KEY_LENGTH]>> {
+        self.ring
+            .existing_key_for(user_id, &self.database, &self.server_key)
+            .await
+            .ok()
+            .flatten()
     }
 
     /// The user's key for sealing, created on the first write. Refuses for a
@@ -166,7 +250,7 @@ impl Protector {
     }
 
     /// `true` once `wal_checkpoint(TRUNCATE)` reports that nothing blocked it.
-    async fn truncate_journal(&self) -> Result<bool, KeyRingError> {
+    pub async fn truncate_journal(&self) -> Result<bool, KeyRingError> {
         for attempt in 0..CHECKPOINT_ATTEMPTS {
             let statement =
                 Statement::from_string(DatabaseBackend::Sqlite, "PRAGMA wal_checkpoint(TRUNCATE)");
@@ -182,6 +266,15 @@ impl Protector {
             }
         }
         Ok(false)
+    }
+
+    async fn has_state(&self, key: &str) -> Result<bool, KeyRingError> {
+        let statement = Statement::from_sql_and_values(
+            DatabaseBackend::Sqlite,
+            "SELECT 1 FROM data_protection_state WHERE key = ? LIMIT 1",
+            vec![key.into()],
+        );
+        Ok(self.database.query_one_raw(statement).await?.is_some())
     }
 
     async fn set_state(&self, key: &str) -> Result<(), KeyRingError> {

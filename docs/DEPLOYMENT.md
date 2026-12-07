@@ -393,6 +393,38 @@ networks:
     internal: true
 ```
 
+## Encrypting stored user data
+
+From this release the server seals members' mood notes, practice notes, mix names and avatar pictures before it stores them (XChaCha20-Poly1305, one random key per member, wrapped by the server key). Scores, times and every other field stay readable, so statistics and filters work as before.
+
+**Before the first start of this release**
+
+1. Set `MEDIOSS_ENCRYPTION_KEY` or `MEDIOSS_ENCRYPTION_KEY_FILE` (see _Environment Variables_). `scripts/setup.sh` generates a key into `.env` when none exists. A key file must lie outside the data directory.
+2. Store a copy of the key outside the backup set, for example in a password manager. **Losing the key makes every sealed value unreadable, with no recovery.**
+3. Take a backup copy of the whole data directory. A backup made now holds plain text and stays readable by anyone who gets it: destroy it, or keep it as secure as the live data.
+
+**What the first start does.** Before it answers a request, the server seals every plain note, mix name and avatar, one value at a time. Each value is read back and compared before the plain form is dropped, so a run that is stopped (power loss, `kill`) can start again and finish; nothing is lost. It then compacts the database file (`VACUUM`) and truncates the journal, so the database files keep no plain copy of a value. Expect a short wait on a large instance; the conversion of the 0013 reference data set takes well under a minute. A server that cannot finish refuses to serve.
+
+**Operator commands** (run on the host, with `MEDIOSS_DATA_DIR` and the key setting; the server must be stopped, because both commands refuse while it holds the lock on `$MEDIOSS_DATA_DIR/.medioss.lock`):
+
+```bash
+medioss encrypt-data   # seal everything still plain; also converts a plain value that was written into the database later
+medioss decrypt-data   # write every value back as plain and remove the markers; refuses, writing nothing, if any value does not open
+```
+
+Both print how many values and avatars changed and are safe to run again. Run them on a copy of the data directory first if you want to see the result. After `decrypt-data` the next start of this version seals everything again, so use it to go back to an older release (stop the server, run it, start the older version), or to hand the data to a tool that needs plain text.
+
+**Rolling back.** Either restore the backup you took before the upgrade, or stop the server, run `medioss decrypt-data`, and start the older version.
+
+**What this protects, and what it does not**
+
+- It protects against someone who gets a copy of the database or a backup without the server key. It does not protect against an administrator: an administrator who resets a member's password signs in as that member and reads the notes through the app, and anyone who can write to the database can take over an account the same way.
+- A key kept next to the data (for example `.env` beside `./.data` in one backup) removes the protection of that backup. Keep the key somewhere else. With Docker, prefer `MEDIOSS_ENCRYPTION_KEY_FILE` over a plain variable, which shows in `docker inspect`.
+- The wiping is file level. Old copies kept by snapshots, copy-on-write file systems, SSD remapping or earlier backups are not wiped, and the blocks that held plain avatar files before the conversion are only freed, not overwritten. Disk encryption on the host stays recommended.
+- Backups made before the conversion hold plain text. Backups made after it, or before a member was deleted, still open with the server key; deleting a member destroys their key in the live database only.
+- A note that cannot be opened (a wrong key, a damaged row, a value moved in the database) shows as "This note cannot be read" and is left out of a data export. Re-importing an older export over such a note adds the note again.
+- A request that races the deletion of a member can leave one sealed row behind. Nobody can open it, because the member's key is gone and a new one is refused.
+
 ## Upgrading
 
 Back up first (see _Backup Strategy_).
@@ -408,6 +440,8 @@ docker compose -f docker-compose.dev.yml up -d --build   # or: make docker-up
 # Database migrations (automatic)
 # The Rust app handles migrations on startup
 ```
+
+The release that adds encryption of stored user data needs a server key before it starts; read _Encrypting stored user data_ first.
 
 ### Rollbacks
 

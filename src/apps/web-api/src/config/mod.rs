@@ -68,6 +68,12 @@ pub fn from_env() -> Result<Config, ConfigError> {
     from_vars(&|key| std::env::var(key).ok())
 }
 
+/// The server key alone, for the operator commands that convert stored data
+/// and need no other server setting. Applies the same checks as the server.
+pub fn encryption_key_from_env(data_dir: &std::path::Path) -> Result<EncryptionKey, ConfigError> {
+    EncryptionKey::parse(&|key| std::env::var(key).ok(), &data_dir.to_path_buf())
+}
+
 /// Publishes the validated dev origin for the module routers, which read the
 /// variable per request and cannot depend on web-api. Mutates the process
 /// environment, so call it before the async runtime starts any thread.
