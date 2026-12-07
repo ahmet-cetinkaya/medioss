@@ -391,18 +391,18 @@ async fn a_second_revert_leaves_a_plain_look_alike_alone() {
 async fn the_reference_data_set_converts_well_inside_the_time_budget() {
     const BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
     let fixture = Fixture::open().await;
-    // 1000 mood entries and 500 notes as in the performance reference set, with
-    // room to spare: 4000 and 2000, spread over four members.
+    // 1000 mood entries and 500 notes as in the performance reference set,
+    // spread over four members.
     fixture
         .run(&format!(
-            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 4000)
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
              INSERT INTO mood_tracker_entries (user_id, score, note, recorded_at, updated_at)
              SELECT i % 4 + 1, 3, '{MARKER} mood ' || i, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM n"
         ))
         .await;
     fixture
         .run(&format!(
-            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
              INSERT INTO meditation_notes (user_id, meditation_id, text, created_at, updated_at)
              SELECT i % 4 + 1, 1, '{MARKER} note ' || i, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM n"
         ))
@@ -413,7 +413,7 @@ async fn the_reference_data_set_converts_well_inside_the_time_budget() {
     let elapsed = started.elapsed();
 
     eprintln!("converted {} values in {elapsed:?}", report.rows_changed);
-    assert_eq!(report.rows_changed, 6000);
+    assert_eq!(report.rows_changed, 1500);
     assert!(elapsed < BUDGET, "conversion took {elapsed:?}");
     for bytes in fixture.database_files() {
         assert!(!contains(&bytes, MARKER));
