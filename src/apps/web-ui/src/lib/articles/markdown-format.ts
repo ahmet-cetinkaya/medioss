@@ -69,29 +69,15 @@ function toggleWrap(text: TextSelection, mark: string): TextSelection {
   const before = value.slice(0, start);
   const after = value.slice(end);
   // Italic inside a bold italic run (`***x***`) leaves the bold pair behind.
-  if (
+  const insideBoldItalic =
     mark === ITALIC_MARK &&
     before.endsWith(BOLD_ITALIC_MARK) &&
-    after.startsWith(BOLD_ITALIC_MARK)
-  ) {
-    return {
-      value: splice(
-        text,
-        start - mark.length,
-        end + mark.length,
-        value.slice(start, end),
-      ),
-      start: start - mark.length,
-      end: end - mark.length,
-    };
-  }
+    after.startsWith(BOLD_ITALIC_MARK);
   // Bold is also an italic run (`***x***`), so the italic mark alone must not
   // read the stars of a bold pair as its own.
-  if (
-    before.endsWith(mark) &&
-    after.startsWith(mark) &&
-    isOwnMark(text, mark)
-  ) {
+  const wrappedByOwnMark =
+    before.endsWith(mark) && after.startsWith(mark) && isOwnMark(text, mark);
+  if (insideBoldItalic || wrappedByOwnMark) {
     return {
       value: splice(
         text,

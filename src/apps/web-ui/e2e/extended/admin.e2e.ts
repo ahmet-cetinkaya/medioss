@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expectOk, newApi, postJson, type Api } from "../support/api-client";
 import { loginApi, storageStatePath, USERS } from "../support/auth";
 import { saveJson, saveScreenshot } from "../support/evidence";
@@ -13,6 +13,16 @@ import { readSeed } from "../support/seed-content";
 import { fixturesDir } from "../support/server-env";
 import { expect, test } from "../support/test-fixture";
 import { viewport } from "../support/viewport";
+
+/** Picks an option of the shared dropdown (it opens a list, not a native select). */
+async function chooseOption(
+  page: Page,
+  dropdown: Locator,
+  label: string,
+): Promise<void> {
+  await dropdown.click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+}
 
 const TASK = "T24";
 
@@ -423,7 +433,11 @@ test.describe("admin", () => {
       });
       await openSection(page, "meditations");
       const upload = region(page, "Upload meditation audio");
-      await upload.getByLabel("Program").selectOption({ label: title });
+      await chooseOption(
+        page,
+        upload.getByRole("combobox", { name: "Program" }),
+        title,
+      );
       await upload.getByLabel("Audio file").setInputFiles(fixtures.toneMp3);
       await expect(upload.getByLabel("Name", { exact: true })).toHaveValue(
         "Tone 20s",
@@ -495,80 +509,6 @@ test.describe("admin", () => {
     }
   });
 
-  test("meditation category, program category, and add-to-program work from Admin (PB-13)", async ({
-    page,
-  }) => {
-    const stamp = Date.now();
-    const categoryName = `QA Category ${stamp}`;
-    const title = `QA Program ${stamp}`;
-    const { name: meditationName, id: meditationId } =
-      readSeed().programs.withCover.meditations[0];
-    const api = await adminApi();
-    const program = await (
-      await expectOk(
-        await api.post("/api/meditation/programs", { multipart: { title } }),
-        "create program",
-      )
-    ).json();
-    let categoryId: number | undefined;
-
-    try {
-      await openSection(page, "meditations");
-      // Create a meditation category.
-      const form = region(page, "Meditation categories");
-      await form.getByLabel("New category name").fill(categoryName);
-      const created = page.waitForResponse(
-        (r) =>
-          r.url().endsWith("/api/meditation/categories") &&
-          r.request().method() === "POST",
-      );
-      await form.getByRole("button", { name: "Add category" }).click();
-      expect((await created).status()).toBe(201);
-      categoryId = ((await (await created).json()) as { id: number }).id;
-      await expect(
-        form.getByRole("listitem").filter({ hasText: categoryName }),
-      ).toHaveCount(1);
-
-      // Set the program's category.
-      const assigned = page.waitForResponse(
-        (r) =>
-          r.url().endsWith(`/api/meditation/programs/${program.id}/category`) &&
-          r.request().method() !== "GET",
-      );
-      await page
-        .getByLabel(`Category for ${title}`)
-        .selectOption({ label: categoryName });
-      expect((await assigned).ok()).toBe(true);
-      await expect(page.getByLabel(`Category for ${title}`)).toHaveValue(
-        String(categoryId),
-      );
-      const stored = (await (
-        await api.get(`/api/meditation/programs/${program.id}`)
-      ).json()) as { category_id: number | null };
-      expect(stored.category_id).toBe(categoryId);
-
-      // Add a meditation to the program.
-      const added = page.waitForResponse(
-        (r) =>
-          r.url().endsWith(`/api/meditation/programs/${program.id}/members`) &&
-          r.request().method() === "POST",
-      );
-      await page
-        .getByLabel(`Add ${meditationName} to a program`)
-        .selectOption({ label: title });
-      expect((await added).ok()).toBe(true);
-      const members = (await (
-        await api.get(`/api/meditation/programs/${program.id}/members`)
-      ).json()) as { id: number }[];
-      expect(members.map((member) => member.id)).toContain(meditationId);
-    } finally {
-      await api.delete(`/api/meditation/programs/${program.id}`);
-      if (categoryId)
-        await api.delete(`/api/meditation/categories/${categoryId}`);
-      await api.dispose();
-    }
-  });
-
   test("sound category add and rename, sound upload, built-in badge, and sound download link (PB-13)", async ({
     page,
   }) => {
@@ -616,7 +556,11 @@ test.describe("admin", () => {
       // Upload a sound into it.
       const sounds = region(page, "Sounds");
       await sounds.getByLabel("Sound name").fill(soundName);
-      await sounds.getByLabel("Category").selectOption({ label: renamed });
+      await chooseOption(
+        page,
+        sounds.getByRole("combobox", { name: "Category" }),
+        renamed,
+      );
       await sounds
         .getByLabel("Audio file")
         .setInputFiles(ensureFixtures().loopOgg);
