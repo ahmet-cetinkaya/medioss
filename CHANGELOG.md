@@ -30,6 +30,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Fixed
 
+- **A missing script or style file is no longer cached for a year.** A request for an `/_astro/` file that does not exist now answers 404 with `no-store`, so a browser asks again after the next deploy.
 - **The Categories heading in Admin → Meditations and Admin → Articles no longer breaks mid-word.** The Add category button moves below the heading when the panel is narrow. The Meditations heading is now translated in Turkish ("Kategoriler").
 - **An unknown address shows a "Page not found" page** with a way back Home, in English or Turkish, instead of the browser's bare error page. The server still answers with status 404.
 - **Pressing Play in the player by keyboard no longer drops focus to the page**, so Space pauses and Tab continues from the control you used.

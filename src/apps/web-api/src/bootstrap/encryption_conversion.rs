@@ -30,8 +30,9 @@ pub struct ConversionReport {
     /// damaged value). They are left as they are and read as unreadable.
     pub left_unreadable: u64,
     /// Plain values whose member has no usable key (deleted, or a key that
-    /// does not open). They stay plain, read as unreadable, and never stop the
-    /// start; the next run tries them again.
+    /// does not open). They stay plain, read as unreadable once the data is
+    /// converted, and never stop the start. `encrypt-data` tries them again;
+    /// a start does not, because it skips a conversion that is done.
     pub left_plain: u64,
     pub already_done: bool,
 }
