@@ -1,8 +1,6 @@
-// Deterministic seed names, the seed record shape, and the SC-019 exclusions.
+// Deterministic seed names and the seed record shape.
 import fs from "node:fs";
-import path from "node:path";
-import { USERS } from "./auth";
-import { builtinSoundsDir, e2eDataDir, seedFile } from "./server-env";
+import { e2eDataDir, seedFile } from "./server-env";
 
 export const SEED = {
   meditationCategories: { a: "Category A", b: "Category B", c: "Category C" },
@@ -108,43 +106,4 @@ export function readSeed(): SeedRecord {
     );
   }
   return record;
-}
-
-type ManifestEntry = { category_name: string; name: string };
-
-/** Built-in sound and category names (shown as shipped, never translated). */
-export function builtinSoundNames(): string[] {
-  const manifest = path.join(builtinSoundsDir, "manifest.json");
-  if (!fs.existsSync(manifest)) return [];
-  const entries = JSON.parse(
-    fs.readFileSync(manifest, "utf8"),
-  ) as ManifestEntry[];
-  return [
-    ...new Set(entries.flatMap((entry) => [entry.name, entry.category_name])),
-  ];
-}
-
-/** SC-019 exclusions: user- or host-entered content and built-in sound names. */
-export function textSweepExclusions(): string[] {
-  const p = SEED.programs;
-  return [
-    ...Object.values(SEED.meditationCategories),
-    ...[p.withCover, p.noCover, p.empty].flatMap((program) => [
-      program.title,
-      program.description,
-      ...program.meditations,
-    ]),
-    ...Object.values(SEED.soundCategories),
-    ...Object.values(SEED.sounds),
-    ...Object.values(SEED.mixes),
-    ...SEED.meditationNotes,
-    ...Array.from({ length: SEED.moodEntryCount }, (_, index) =>
-      moodNote(index),
-    ),
-    USERS.admin.email,
-    USERS.admin.displayName,
-    USERS.member.email,
-    USERS.flagged.email,
-    ...builtinSoundNames(),
-  ].filter(Boolean);
 }

@@ -1,6 +1,4 @@
 // Minimal e2e core: the flows most likely to break, one suite, fast feedback.
-// Full historical suites live in e2e/extended/ (excluded from testMatch) and
-// can be restored by moving files back into e2e/seeded/ etc.
 import { expect, test } from "../support/test-fixture";
 import { storageStatePath } from "../support/auth";
 
