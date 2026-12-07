@@ -1,6 +1,17 @@
 use web_api::config;
 
+use web_api::bootstrap::encryption_command::{run_encryption_command, EncryptionCommand};
 use web_api::bootstrap::report::{fail, with_causes};
+
+/// Runs the operator command the host asked for, without a server.
+pub(crate) async fn run_command(command: crate::Commands) {
+    match command {
+        crate::Commands::ResetPassword { email } => run_reset_password(&email).await,
+        crate::Commands::ClearThrottle { identifier } => run_clear_throttle(&identifier).await,
+        crate::Commands::EncryptData => run_encryption(EncryptionCommand::Encrypt).await,
+        crate::Commands::DecryptData => run_encryption(EncryptionCommand::Decrypt).await,
+    }
+}
 
 pub(crate) async fn run_reset_password(email: &str) {
     #[cfg(unix)]
@@ -108,6 +119,31 @@ fn generate_temporary_password() -> String {
             TEMP_PASSWORD_ALPHABET[index] as char
         })
         .collect()
+}
+
+pub(crate) async fn run_encryption(command: EncryptionCommand) {
+    #[cfg(unix)]
+    set_umask(0o077);
+    let data_dir = match std::env::var("MEDIOSS_DATA_DIR") {
+        Ok(value) if !value.trim().is_empty() => std::path::PathBuf::from(value),
+        _ => exit_with_message("MEDIOSS_DATA_DIR is required"),
+    };
+    let encryption_key = config::encryption_key_from_env(&data_dir)
+        .unwrap_or_else(|err| exit_with_message(&with_causes(&err)));
+    match run_encryption_command(command, &data_dir, &encryption_key).await {
+        Ok(report) => eprintln!(
+            "done: {} values and {} avatars changed; left as they were: {} sealed values that do not open, {} plain values without a usable key",
+            report.rows_changed, report.avatars_changed, report.left_unreadable, report.left_plain
+        ),
+        Err(err) => exit_with_message(&with_causes(&err)),
+    }
+}
+
+/// These commands run before any log subscriber exists, so the message goes
+/// to the terminal.
+fn exit_with_message(message: &str) -> ! {
+    eprintln!("{message}");
+    std::process::exit(1)
 }
 
 pub(crate) async fn run_clear_throttle(identifier: &str) {

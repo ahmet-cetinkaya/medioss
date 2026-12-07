@@ -183,3 +183,16 @@ async fn a_plain_file_planted_after_the_conversion_does_not_read() {
 
     assert!(store.read(id, &avatar).await.is_err());
 }
+
+#[tokio::test]
+async fn a_failed_write_leaves_no_partial_file() {
+    let folder = tempfile::tempdir().unwrap();
+    // The final name is a folder, so the rename fails after the partial file was written.
+    let target = folder.path().join("avatar-0000000000000001.webp");
+    tokio::fs::create_dir(&target).await.unwrap();
+
+    let result = super::write_durably(&target, b"bytes").await;
+
+    assert!(result.is_err());
+    assert!(!target.with_extension("sealing").exists());
+}

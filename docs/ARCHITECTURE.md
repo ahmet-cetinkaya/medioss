@@ -21,10 +21,13 @@ All source components live under the top-level `src/` directory. There is no top
    ├──────────────┴──────────────┤  infrastructure only, when it stores blobs
    │    media-store (shared)     │
    └──────────────────────────────┘
+   infrastructure only, for protected text: data-protection (shared)
                 kernel
    (every domain/application/infrastructure/presentation crate depends on it;
     media-store does not)
 ```
+
+`src/shared/data-protection` seals and opens the user text that must not sit readable on disk (mood notes, practice notes, mix names) and the avatar files. It depends on no module and not on `kernel`, `axum` or `media-store`; a module may use it only from its `infrastructure` crate, and `web-api` hands each repository a `Protector`. It owns the `data_protection_*` tables and their ledger. `web-api` starts the conversion of stored data (`bootstrap/encryption_conversion*`) and the `encrypt-data` and `decrypt-data` operator commands. The rule is enforced by `scripts/check-boundaries.sh`.
 
 There are six business modules: `articles`, `identity`, `meditation`, `mood-tracker`, `portability` and `soundscape`. `meditation` is used throughout as the single worked example; the same layering applies to every module. New modules follow the same pattern and are added when a feature needs a new boundary.
 
@@ -119,6 +122,7 @@ medioss/
     │       └── presentation/
     │
     ├── shared/                              # reusable technical crates only
+    │   ├── data-protection/                 # server key, per-user keys, seal/open, unreadable marker
     │   └── media-store/
     │       ├── Cargo.toml
     │       └── src/

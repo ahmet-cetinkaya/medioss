@@ -55,6 +55,18 @@ impl Sealer {
         Ok(text)
     }
 
+    /// Whether the text is a whole sealed envelope: the prefix, a base64 body
+    /// long enough for the version, nonce and tag, and the known version. It
+    /// checks the shape only and never opens the value.
+    pub fn is_well_formed_text(stored: &str) -> bool {
+        let Some(body) = stored.strip_prefix(TEXT_PREFIX) else {
+            return false;
+        };
+        STANDARD_NO_PAD.decode(body).is_ok_and(|bytes| {
+            bytes.len() >= 1 + NONCE_LENGTH + TAG_LENGTH && bytes[0] == FORMAT_VERSION
+        })
+    }
+
     pub fn seal_bytes(
         key: &impl KeyMaterial,
         purpose: Purpose,
