@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use data_protection::Protector;
 use kernel::UserId;
 use meditation_application::ports::{
     FavoriteRepository, NoteRepository, PlaybackStateRepository, SessionRepository,
@@ -21,6 +22,7 @@ pub struct CrossModuleUserDeletion {
     soundscape_mixes: Arc<dyn MixRepository>,
     mood_entries: Arc<dyn MoodEntryRepository>,
     media_root: std::path::PathBuf,
+    protector: Protector,
 }
 
 impl CrossModuleUserDeletion {
@@ -33,6 +35,7 @@ impl CrossModuleUserDeletion {
         soundscape_mixes: Arc<dyn MixRepository>,
         mood_entries: Arc<dyn MoodEntryRepository>,
         media_root: std::path::PathBuf,
+        protector: Protector,
     ) -> Self {
         Self {
             meditation_notes,
@@ -42,6 +45,7 @@ impl CrossModuleUserDeletion {
             soundscape_mixes,
             mood_entries,
             media_root,
+            protector,
         }
     }
 
@@ -95,6 +99,12 @@ impl identity_presentation::UserDeletionListener for CrossModuleUserDeletion {
                 .await
                 .map_err(|e| format!("media wipe failed: {e}"))?;
         }
+        // Last: with the key gone, any copy of the user's sealed values made
+        // before this point can no longer be opened.
+        self.protector
+            .destroy_key(user_id.value() as u64)
+            .await
+            .map_err(|e| format!("key destruction failed: {e}"))?;
         Ok(())
     }
 }

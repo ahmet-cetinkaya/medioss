@@ -15,8 +15,12 @@
   import * as Dialog from "$lib/components/ui/dialog/index.js";
   import { IconButton } from "$lib/components/ui/icon-button/index.js";
   import { Slider } from "$lib/components/ui/slider/index.js";
-  import { actionMessages } from "$lib/i18n/common.messages";
+  import {
+    actionMessages,
+    unreadableMessages,
+  } from "$lib/i18n/common.messages";
   import { t } from "$lib/i18n/translate";
+  import { formatUnreadableDisplay } from "$lib/unreadable";
   import { categoryTitle, soundTitle } from "../soundscape/builtin-titles";
   import MasterVolumeControl from "../soundscape/master-volume-control.svelte";
   import { groupAddableSounds } from "./mix-add-groups";
@@ -139,10 +143,20 @@
                   variant="secondary"
                   onclick={() => {
                     state.load(saved, mix.sounds);
-                    announce(t(m.mixLoaded, { name: saved.name }));
+                    announce(
+                      t(m.mixLoaded, {
+                        name: formatUnreadableDisplay(
+                          saved.name,
+                          t(unreadableMessages.mixName),
+                        ),
+                      }),
+                    );
                   }}
                 >
-                  {saved.name}
+                  {formatUnreadableDisplay(
+                    saved.name,
+                    t(unreadableMessages.mixName),
+                  )}
                 </Button>
               </li>
             {/each}

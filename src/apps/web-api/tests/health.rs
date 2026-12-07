@@ -58,26 +58,40 @@ async fn test_state() -> (AppState, TempDir) {
         .expect("mood tracker migrations");
     let store = tower_sessions_sqlx_store::SqliteStore::new(pool);
     store.migrate().await.expect("session store migrations");
+    data_protection::migrate_data_protection(&connection)
+        .await
+        .expect("data protection migrations");
+    let protector = data_protection::Protector::load(
+        Arc::new(data_protection::KeyRing::new()),
+        Arc::new(data_protection::ServerKey::parse(TEST_ENCRYPTION_KEY).unwrap()),
+        connection.clone(),
+    )
+    .await
+    .expect("protector");
 
     let meditation_module = web_api::meditation::meditation_dependencies(
         connection.clone(),
         static_dir.path(),
         Arc::new("http://localhost".to_owned()),
         UploadLimits::default(),
+        protector.clone(),
     );
     let soundscape = web_api::soundscape::soundscape_dependencies(
         connection.clone(),
         static_dir.path(),
         Arc::new("http://localhost".to_owned()),
         UploadLimits::default().sound_audio_bytes,
+        protector.clone(),
     );
     let (mood_tracker, mood_tracker_entries) = web_api::mood_tracker::mood_tracker_dependencies(
         connection.clone(),
         Arc::new("http://localhost".to_owned()),
+        protector.clone(),
     );
     let portability = web_api::portability::portability_dependencies(
         connection.clone(),
         Arc::new("http://localhost".to_owned()),
+        protector.clone(),
     );
     let articles = web_api::articles::articles_dependencies(
         connection.clone(),
@@ -94,6 +108,7 @@ async fn test_state() -> (AppState, TempDir) {
             soundscape.mixes.clone(),
             mood_tracker_entries.clone(),
             std::path::PathBuf::from(&data_dir).join("media"),
+            protector.clone(),
         ));
     let state = AppState::new(
         Arc::new(config),
@@ -110,6 +125,7 @@ async fn test_state() -> (AppState, TempDir) {
         deletion,
         Arc::new(web_api::avatar_store::FileAvatarStore::new(
             std::path::PathBuf::from(data_dir).join("media"),
+            protector,
         )),
     );
 

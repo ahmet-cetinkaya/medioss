@@ -9,9 +9,13 @@
   import OverflowItem from "$lib/components/ui/menu/overflow-item.svelte";
   import OverflowMenu from "$lib/components/ui/menu/overflow-menu.svelte";
   import { Panel } from "$lib/components/ui/panel/index.js";
-  import { actionMessages } from "$lib/i18n/common.messages";
+  import {
+    actionMessages,
+    unreadableMessages,
+  } from "$lib/i18n/common.messages";
   import { formatDateTime } from "$lib/i18n/formatting/date-time-format";
   import { locale, t } from "$lib/i18n/locale.svelte";
+  import { formatUnreadableDisplay } from "$lib/unreadable";
   import { entrySource, entryTime } from "./mood-entry-format";
   import { groupByDay } from "./mood-insights";
   import type { RegionStatus } from "./mood-status";
@@ -100,7 +104,10 @@
                     <p
                       class="text-sm break-words whitespace-pre-wrap text-ink-body"
                     >
-                      {entry.note}
+                      {formatUnreadableDisplay(
+                        entry.note,
+                        t(unreadableMessages.note),
+                      )}
                     </p>
                   {/if}
                 </div>

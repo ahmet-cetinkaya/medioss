@@ -87,3 +87,14 @@ export const stateMessages = defineMessages({
   empty: { en: "Nothing here yet", tr: "Burada henüz bir şey yok" },
   notFound: { en: "Not found", tr: "Bulunamadı" },
 });
+
+export const unreadableMessages = defineMessages({
+  note: {
+    en: "This note cannot be read.",
+    tr: "Bu not okunamıyor.",
+  },
+  mixName: {
+    en: "This mix name cannot be read.",
+    tr: "Bu karışımın adı okunamıyor.",
+  },
+});

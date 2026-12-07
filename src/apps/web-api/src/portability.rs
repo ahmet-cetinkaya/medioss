@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use data_protection::{Protector, Unreadable};
 use identity_application::ports::UserRepository;
 use kernel::UserId;
 use meditation_application::ports::{
@@ -41,7 +42,11 @@ impl OwnMoodRecords for MoodRecords {
             .into_iter()
             .map(|e| MoodRecord {
                 score: e.score().value(),
-                note: e.note().map(str::to_owned),
+                // An unreadable note leaves the entry without text instead of exporting the marker.
+                note: e
+                    .note()
+                    .filter(|note| !Unreadable::is_unreadable(note))
+                    .map(str::to_owned),
                 recorded_at: e.recorded_at(),
             })
             .collect())
@@ -91,6 +96,9 @@ impl OwnPracticeRecords for PracticeRecords {
         }
         let mut notes = Vec::new();
         for n in self.notes.list_for_user(user_id).await? {
+            if Unreadable::is_unreadable(&n.text) {
+                continue;
+            }
             if let Some((name, duration_ms)) = lookup(n.meditation_id) {
                 notes.push(NoteRecord {
                     meditation_name: name,
@@ -208,22 +216,23 @@ impl MeditationLookup for Library {
 pub fn portability_dependencies(
     db: DatabaseConnection,
     medioss_origin: Arc<String>,
+    protector: Protector,
 ) -> SharedDependencies {
     let mood_records = || {
         Arc::new(MoodRecords {
-            entries: SeaOrmMoodEntryRepository::new(db.clone()),
+            entries: SeaOrmMoodEntryRepository::new(db.clone(), protector.clone()),
         }) as Arc<dyn OwnMoodRecords>
     };
     let mood_sink = || {
         Arc::new(MoodRecords {
-            entries: SeaOrmMoodEntryRepository::new(db.clone()),
+            entries: SeaOrmMoodEntryRepository::new(db.clone(), protector.clone()),
         }) as Arc<dyn MoodRecordSink>
     };
     let practice_source = || {
         Arc::new(PracticeRecords {
             meditations: SeaOrmMeditationRepository::new(db.clone()),
             sessions: SeaOrmSessionRepository::new(db.clone()),
-            notes: SeaOrmNoteRepository::new(db.clone()),
+            notes: SeaOrmNoteRepository::new(db.clone(), protector.clone()),
             playback: SeaOrmPlaybackRepository::new(db.clone()),
         }) as Arc<dyn OwnPracticeRecords>
     };
@@ -231,7 +240,7 @@ pub fn portability_dependencies(
         Arc::new(PracticeRecords {
             meditations: SeaOrmMeditationRepository::new(db.clone()),
             sessions: SeaOrmSessionRepository::new(db.clone()),
-            notes: SeaOrmNoteRepository::new(db.clone()),
+            notes: SeaOrmNoteRepository::new(db.clone(), protector.clone()),
             playback: SeaOrmPlaybackRepository::new(db.clone()),
         }) as Arc<dyn PracticeSink>
     };

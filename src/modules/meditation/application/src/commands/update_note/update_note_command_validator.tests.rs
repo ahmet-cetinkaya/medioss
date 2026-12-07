@@ -29,3 +29,11 @@ fn rejects_blank_text() {
         ))
     );
 }
+
+#[test]
+fn rejects_text_with_a_nul_character() {
+    assert!(matches!(
+        UpdateNoteCommandValidator.validate(&command("\0unreadable:note")),
+        Err(ApplicationError::InvalidInput(_))
+    ));
+}

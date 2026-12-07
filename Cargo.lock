@@ -2032,6 +2032,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "data-protection",
  "kernel",
  "libc",
  "media-store",
@@ -2154,6 +2155,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "data-protection",
  "kernel",
  "mood-tracker-application",
  "mood-tracker-domain",
@@ -3124,6 +3126,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "data-protection",
  "kernel",
  "libc",
  "media-store",

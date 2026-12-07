@@ -23,9 +23,13 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { Panel } from "$lib/components/ui/panel/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
-  import { actionMessages } from "$lib/i18n/common.messages";
+  import {
+    actionMessages,
+    unreadableMessages,
+  } from "$lib/i18n/common.messages";
   import { formatDateTime } from "$lib/i18n/formatting/date-time-format";
   import { locale, t } from "$lib/i18n/locale.svelte";
+  import { formatUnreadableDisplay } from "$lib/unreadable";
   import { ROUTES } from "$lib/navigation/routes";
   import { historyMessages as m } from "./history.messages";
   import { appendPage, eventKey } from "./timeline-pages";
@@ -174,7 +178,12 @@
               <FeedItem
                 source={describe(event)}
                 meta={formatDateTime(event.recorded_at, locale.current)}
-                body={event.note ?? undefined}
+                body={event.note
+                  ? formatUnreadableDisplay(
+                      event.note,
+                      t(unreadableMessages.note),
+                    )
+                  : undefined}
               >
                 {#snippet avatar()}
                   {#if event.kind === "Mood" && event.score}

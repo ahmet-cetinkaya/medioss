@@ -81,6 +81,11 @@ impl EncryptionKey {
     pub fn server_key(&self) -> &ServerKey {
         &self.0
     }
+
+    /// A shared handle for the components that seal and open user data.
+    pub fn shared(&self) -> Arc<ServerKey> {
+        Arc::clone(&self.0)
+    }
 }
 
 impl fmt::Debug for EncryptionKey {

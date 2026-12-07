@@ -36,6 +36,7 @@ struct CacheState {
 }
 
 const MAX_CACHE_SIZE: usize = 1024;
+const KEY_TABLE_COUNT: i64 = 2;
 
 impl KeyRing {
     pub fn new() -> Self {
@@ -88,6 +89,28 @@ impl KeyRing {
 
         self.remember(user_id, &data_key)?;
         Ok(data_key)
+    }
+
+    /// The user's key when one is stored; never creates one, so a read does
+    /// not write.
+    pub async fn existing_key_for(
+        &self,
+        user_id: u64,
+        db: &DatabaseConnection,
+        server_key: &ServerKey,
+    ) -> Result<Option<Zeroizing<[u8; KEY_LENGTH]>>, KeyRingError> {
+        {
+            let guard = self.cache.read().unwrap();
+            if let Some(key) = guard.keys.get(&user_id) {
+                return Ok(Some(Zeroizing::new(**key)));
+            }
+        }
+        let Some(sealed) = Self::stored_user_key(db, user_id).await? else {
+            return Ok(None);
+        };
+        let data_key = Self::open_user_key(server_key, user_id, &sealed)?;
+        self.remember(user_id, &data_key)?;
+        Ok(Some(data_key))
     }
 
     fn remember(
@@ -310,14 +333,17 @@ impl KeyRing {
                 .await
                 .map_err(|error| DbErr::Conn(RuntimeErr::SqlxError(error.into())))?;
             let database = SqlxSqliteConnector::from_sqlx_sqlite_pool(pool);
-            if !Self::has_key_tables(&database).await? {
-                return Ok(KeyCheckVerdict::Fresh);
+            match Self::count_key_tables(&database).await? {
+                0 => return Ok(KeyCheckVerdict::Fresh),
+                KEY_TABLE_COUNT => {}
+                _ => return Err(KeyRingError::KeyUnreadable),
             }
             Self::evaluate_key_check_db(&database, server_key).await
         })
     }
 
-    async fn has_key_tables(db: &DatabaseConnection) -> Result<bool, KeyRingError> {
+    /// How many of the key tables exist. Half of them is a damaged database.
+    async fn count_key_tables(db: &DatabaseConnection) -> Result<i64, KeyRingError> {
         let statement = Statement::from_string(
             DatabaseBackend::Sqlite,
             "SELECT COUNT(*) AS found FROM sqlite_master WHERE type = 'table' \
@@ -328,7 +354,7 @@ impl KeyRing {
             Some(row) => row.try_get("", "found")?,
             None => 0,
         };
-        Ok(found == 2)
+        Ok(found)
     }
 }
 

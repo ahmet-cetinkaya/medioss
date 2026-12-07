@@ -1,3 +1,4 @@
+use data_protection::Protector;
 use sea_orm::DatabaseConnection;
 use soundscape_domain::MAX_ICON_BYTES;
 use soundscape_infrastructure::media::{
@@ -43,6 +44,7 @@ pub fn soundscape_dependencies(
     data_dir: &std::path::Path,
     medioss_origin: Arc<String>,
     max_upload_bytes: usize,
+    protector: Protector,
 ) -> SharedDependencies {
     use soundscape_application::commands::clear_sound_icon::ClearSoundIconCommandHandler;
     use soundscape_application::commands::create_category::CreateCategoryCommandHandler;
@@ -67,7 +69,7 @@ pub fn soundscape_dependencies(
     let sounds: Arc<dyn soundscape_application::ports::SoundRepository> =
         Arc::new(SeaOrmSoundRepository::new(db.clone()));
     let mixes: Arc<dyn soundscape_application::ports::MixRepository> =
-        Arc::new(SeaOrmMixRepository::new(db.clone()));
+        Arc::new(SeaOrmMixRepository::new(db.clone(), protector));
     let staging_root = data_dir.join(crate::bootstrap::scratch_dir::SCRATCH_DIR_NAME);
     let staging: Arc<dyn soundscape_application::ports::staged_upload::UploadStaging> =
         Arc::new(TempFileStaging::new(staging_root.clone()));

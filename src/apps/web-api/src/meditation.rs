@@ -4,6 +4,8 @@
 
 use std::sync::Arc;
 
+use data_protection::Protector;
+
 use crate::config::UploadLimits;
 
 use meditation_application::commands::add_member::AddMemberCommandHandler;
@@ -213,6 +215,7 @@ pub fn meditation_dependencies(
     data_dir: &std::path::Path,
     medioss_origin: Arc<String>,
     upload_limits: UploadLimits,
+    protector: Protector,
 ) -> MeditationModule {
     if !ffmpeg_available() {
         tracing::warn!(
@@ -221,7 +224,8 @@ pub fn meditation_dependencies(
     }
     let media_root = data_dir.join("media").join("meditation");
     let staging_root = data_dir.join(crate::bootstrap::scratch_dir::SCRATCH_DIR_NAME);
-    let notes: Arc<dyn NoteRepository> = Arc::new(SeaOrmNoteRepository::new(connection.clone()));
+    let notes: Arc<dyn NoteRepository> =
+        Arc::new(SeaOrmNoteRepository::new(connection.clone(), protector));
     let favorites: Arc<dyn FavoriteRepository> =
         Arc::new(SeaOrmFavoriteRepository::new(connection.clone()));
     let playback: Arc<dyn PlaybackStateRepository> =

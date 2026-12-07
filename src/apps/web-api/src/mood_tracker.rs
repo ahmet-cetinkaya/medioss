@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use data_protection::Protector;
 use kernel::UserId;
 use meditation_application::ports::{MeditationRepository, NoteRepository, SessionRepository};
 use meditation_infrastructure::persistence::{
@@ -87,15 +88,16 @@ impl MeditationTimelineSource for MeditationTimelineAdapter {
 pub fn mood_tracker_dependencies(
     db: DatabaseConnection,
     medioss_origin: Arc<String>,
+    protector: Protector,
 ) -> (SharedDependencies, Arc<dyn MoodEntryRepository>) {
     let meditation: Arc<dyn MeditationTimelineSource> = Arc::new(MeditationTimelineAdapter {
         meditations: SeaOrmMeditationRepository::new(db.clone()),
-        notes: SeaOrmNoteRepository::new(db.clone()),
+        notes: SeaOrmNoteRepository::new(db.clone(), protector.clone()),
         sessions: SeaOrmSessionRepository::new(db.clone()),
     });
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let entries: Arc<dyn MoodEntryRepository> =
-        Arc::new(SeaOrmMoodEntryRepository::new(db.clone()));
+        Arc::new(SeaOrmMoodEntryRepository::new(db.clone(), protector));
     let deps = Arc::new(MoodTrackerDependencies {
         create: Arc::new(CreateMoodEntryCommandHandler::new(
             entries.clone(),

@@ -23,7 +23,13 @@
   import { IconButton } from "$lib/components/ui/icon-button/index.js";
   import { Panel } from "$lib/components/ui/panel/index.js";
   import type { StringMessage } from "$lib/i18n/message";
+  import { unreadableMessages } from "$lib/i18n/common.messages";
   import { t } from "$lib/i18n/translate";
+  import {
+    formatUnreadableDisplay,
+    formatUnreadableEdit,
+    isUnreadableValue,
+  } from "$lib/unreadable";
   import type { MixState } from "./mix-state.svelte";
   import { soundscapeMessages as m } from "./soundscape.messages";
 
@@ -120,7 +126,12 @@
           class="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-surface-solid/50 px-4 py-3"
         >
           <div class="min-w-0 flex-1 basis-32">
-            <p class="font-medium break-words text-ink-strong">{saved.name}</p>
+            <p class="font-medium break-words text-ink-strong">
+              {formatUnreadableDisplay(
+                saved.name,
+                t(unreadableMessages.mixName),
+              )}
+            </p>
             <p class="text-sm text-ink-muted">
               {t(m.soundCount, { count: saved.items.length })}
             </p>
@@ -130,14 +141,24 @@
               variant="secondary"
               size="sm"
               disabled={!sounds}
-              aria-label={t(m.loadMix, { name: saved.name })}
+              aria-label={t(m.loadMix, {
+                name: formatUnreadableDisplay(
+                  saved.name,
+                  t(unreadableMessages.mixName),
+                ),
+              })}
               onclick={() => load(saved)}
             >
               {t(m.load)}
             </Button>
             <IconButton
               icon="pencil-simple"
-              label={t(m.renameMix, { name: saved.name })}
+              label={t(m.renameMix, {
+                name: formatUnreadableDisplay(
+                  saved.name,
+                  t(unreadableMessages.mixName),
+                ),
+              })}
               onclick={() => {
                 target = saved;
                 renameOpen = true;
@@ -145,7 +166,12 @@
             />
             <IconButton
               icon="trash"
-              label={t(m.deleteMix, { name: saved.name })}
+              label={t(m.deleteMix, {
+                name: formatUnreadableDisplay(
+                  saved.name,
+                  t(unreadableMessages.mixName),
+                ),
+              })}
               onclick={() => {
                 target = saved;
                 deleteOpen = true;
@@ -161,7 +187,7 @@
 <RenameDialog
   bind:open={renameOpen}
   title={t(m.renameTitle)}
-  currentName={target?.name ?? ""}
+  currentName={formatUnreadableEdit(target?.name)}
   label={t(m.mixNameLabel)}
   maxlength={80}
   onSave={rename}
@@ -172,7 +198,9 @@
 <ConfirmDialog
   bind:open={deleteOpen}
   title={t(m.deleteTitle)}
-  itemName={target?.name}
+  itemName={isUnreadableValue(target?.name)
+    ? t(unreadableMessages.mixName)
+    : target?.name}
   consequence={t(m.deleteConsequence)}
   confirmLabel={t(m.deleteConfirm)}
   destructive

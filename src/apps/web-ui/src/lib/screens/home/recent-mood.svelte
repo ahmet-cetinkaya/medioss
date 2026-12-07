@@ -17,7 +17,9 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { Panel } from "$lib/components/ui/panel/index.js";
   import { formatDateTime } from "$lib/i18n/formatting/date-time-format";
+  import { unreadableMessages } from "$lib/i18n/common.messages";
   import { locale, t } from "$lib/i18n/locale.svelte";
+  import { formatUnreadableDisplay } from "$lib/unreadable";
   import { ROUTES } from "$lib/navigation/routes";
   import { homeMessages as m } from "./home.messages";
 
@@ -97,7 +99,9 @@
               label: t(moodScoreMessages[entry.score as MoodScore]),
             })}
             meta={formatDateTime(entry.recorded_at, locale.current)}
-            body={entry.note ?? undefined}
+            body={entry.note
+              ? formatUnreadableDisplay(entry.note, t(unreadableMessages.note))
+              : undefined}
           />
         {/each}
       </ul>

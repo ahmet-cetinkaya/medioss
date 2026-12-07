@@ -28,6 +28,7 @@ use super::CrossModuleUserDeletion;
 struct TestDatabase {
     _directory: tempfile::TempDir,
     connection: DatabaseConnection,
+    protector: data_protection::Protector,
 }
 
 impl TestDatabase {
@@ -52,9 +53,11 @@ impl TestDatabase {
         mood_tracker_infrastructure::migrations::migrate(&connection)
             .await
             .unwrap();
+        let protector = crate::test_support::test_protector(&connection).await;
         Self {
             _directory: directory,
             connection,
+            protector,
         }
     }
 }
@@ -71,7 +74,7 @@ async fn unmigrated_connection() -> DatabaseConnection {
 }
 
 fn notes(database: &TestDatabase) -> SeaOrmNoteRepository {
-    SeaOrmNoteRepository::new(database.connection.clone())
+    SeaOrmNoteRepository::new(database.connection.clone(), database.protector.clone())
 }
 
 fn favorites(database: &TestDatabase) -> SeaOrmFavoriteRepository {
@@ -87,11 +90,11 @@ fn sessions(database: &TestDatabase) -> SeaOrmSessionRepository {
 }
 
 fn mixes(database: &TestDatabase) -> SeaOrmMixRepository {
-    SeaOrmMixRepository::new(database.connection.clone())
+    SeaOrmMixRepository::new(database.connection.clone(), database.protector.clone())
 }
 
 fn moods(database: &TestDatabase) -> SeaOrmMoodEntryRepository {
-    SeaOrmMoodEntryRepository::new(database.connection.clone())
+    SeaOrmMoodEntryRepository::new(database.connection.clone(), database.protector.clone())
 }
 
 fn listener(
@@ -107,6 +110,7 @@ fn listener(
         Arc::new(mixes(database)),
         Arc::new(moods(database)),
         media_root.to_path_buf(),
+        database.protector.clone(),
     )
 }
 
@@ -302,7 +306,10 @@ async fn on_user_deleted_reports_the_failing_store_and_keeps_media() {
 
     let deletion = listener(
         &database,
-        Arc::new(SeaOrmNoteRepository::new(unmigrated_connection().await)),
+        Arc::new(SeaOrmNoteRepository::new(
+            unmigrated_connection().await,
+            database.protector.clone(),
+        )),
         &media_root,
     );
     let error = deletion.on_user_deleted(gone).await.unwrap_err();
@@ -314,4 +321,78 @@ async fn on_user_deleted_reports_the_failing_store_and_keeps_media() {
     // The ordered purge aborts on the first failure, so the media wipe
     // after it never runs.
     assert!(gone_blob.exists());
+}
+
+#[tokio::test]
+async fn a_saved_copy_of_a_deleted_users_sealed_values_cannot_be_opened() {
+    use data_protection::{KeyRing, Protector};
+    use sea_orm::{ConnectionTrait, Statement};
+    let database = TestDatabase::open().await;
+    let gone = UserId::new(7);
+    seed_mood(&database, gone, "private").await;
+    seed_note(&database, gone, "also private").await;
+    let saved_note: String = database
+        .connection
+        .query_one_raw(Statement::from_string(
+            database.connection.get_database_backend(),
+            "SELECT note FROM mood_tracker_entries WHERE user_id = 7",
+        ))
+        .await
+        .unwrap()
+        .unwrap()
+        .try_get("", "note")
+        .unwrap();
+    let saved_key: Vec<u8> = database
+        .connection
+        .query_one_raw(Statement::from_string(
+            database.connection.get_database_backend(),
+            "SELECT sealed FROM data_protection_user_keys WHERE user_id = 7",
+        ))
+        .await
+        .unwrap()
+        .unwrap()
+        .try_get("", "sealed")
+        .unwrap();
+
+    listener(
+        &database,
+        Arc::new(notes(&database)),
+        &database._directory.path().join("media"),
+    )
+    .on_user_deleted(gone)
+    .await
+    .unwrap();
+
+    let keys_left: i64 = database
+        .connection
+        .query_one_raw(Statement::from_string(
+            database.connection.get_database_backend(),
+            "SELECT COUNT(*) AS n FROM data_protection_user_keys WHERE user_id = 7",
+        ))
+        .await
+        .unwrap()
+        .unwrap()
+        .try_get("", "n")
+        .unwrap();
+    assert_eq!(keys_left, 0);
+    // Even with the saved wrapped key restored into a fresh process, a late
+    // request cannot mint or reuse a key for the deleted user: the tombstone
+    // refuses, and the saved note stays sealed.
+    let fresh = Protector::load(
+        Arc::new(KeyRing::new()),
+        crate::test_support::test_config(std::path::Path::new("."), false)
+            .encryption_key
+            .shared(),
+        database.connection.clone(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        fresh
+            .open_text(data_protection::Purpose::MoodNote, 7, 1, &saved_note)
+            .await,
+        data_protection::Unreadable::NOTE
+    );
+    assert!(fresh.sealer_for(7).await.is_err());
+    assert!(!saved_key.is_empty());
 }

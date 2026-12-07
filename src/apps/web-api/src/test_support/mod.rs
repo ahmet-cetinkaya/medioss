@@ -4,6 +4,23 @@ use std::sync::Arc;
 
 use crate::state::AppState;
 
+/// A protector over the test database, with its key tables created.
+pub(crate) async fn test_protector(
+    connection: &sea_orm::DatabaseConnection,
+) -> data_protection::Protector {
+    data_protection::migrate_data_protection(connection)
+        .await
+        .unwrap();
+    let encryption_key = test_config(std::path::Path::new("."), false).encryption_key;
+    data_protection::Protector::load(
+        Arc::new(data_protection::KeyRing::new()),
+        encryption_key.shared(),
+        connection.clone(),
+    )
+    .await
+    .unwrap()
+}
+
 pub(crate) async fn test_state() -> (AppState, tempfile::TempDir) {
     test_state_with_cookie_secure(false).await
 }
@@ -36,6 +53,7 @@ pub(crate) async fn test_state_with_cookie_secure(
     store.migrate().await.unwrap();
 
     let config = test_config(directory.path(), session_cookie_secure);
+    let protector = test_protector(&connection).await;
 
     let origin = Arc::new(config.medioss_origin.clone());
     let meditation_module = crate::meditation::meditation_dependencies(
@@ -43,17 +61,25 @@ pub(crate) async fn test_state_with_cookie_secure(
         directory.path(),
         Arc::clone(&origin),
         config.upload_limits,
+        protector.clone(),
     );
     let soundscape = crate::soundscape::soundscape_dependencies(
         connection.clone(),
         directory.path(),
         Arc::clone(&origin),
         config.upload_limits.sound_audio_bytes,
+        protector.clone(),
     );
-    let (mood_tracker, mood_tracker_entries) =
-        crate::mood_tracker::mood_tracker_dependencies(connection.clone(), Arc::clone(&origin));
-    let portability =
-        crate::portability::portability_dependencies(connection.clone(), Arc::clone(&origin));
+    let (mood_tracker, mood_tracker_entries) = crate::mood_tracker::mood_tracker_dependencies(
+        connection.clone(),
+        Arc::clone(&origin),
+        protector.clone(),
+    );
+    let portability = crate::portability::portability_dependencies(
+        connection.clone(),
+        Arc::clone(&origin),
+        protector.clone(),
+    );
     let articles = crate::articles::articles_dependencies(
         connection.clone(),
         directory.path(),
@@ -69,6 +95,7 @@ pub(crate) async fn test_state_with_cookie_secure(
             soundscape.mixes.clone(),
             mood_tracker_entries.clone(),
             directory.path().join("media"),
+            protector.clone(),
         ));
     let state = AppState::new(
         Arc::new(config),
@@ -85,6 +112,7 @@ pub(crate) async fn test_state_with_cookie_secure(
         deletion,
         Arc::new(crate::avatar_store::FileAvatarStore::new(
             directory.path().join("media"),
+            protector,
         )),
     );
     (state, directory)

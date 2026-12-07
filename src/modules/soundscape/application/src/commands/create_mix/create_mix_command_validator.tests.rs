@@ -74,3 +74,12 @@ fn normalizes_the_name_by_trimming() {
     let command = command("  Night  ", vec![item(1, 0)]);
     assert_eq!(CreateMixCommandValidator.normalized_name(&command), "Night");
 }
+
+#[test]
+fn rejects_a_name_with_a_nul_character() {
+    let command = command("\0unreadable:name", vec![item(1, 0)]);
+    assert!(matches!(
+        CreateMixCommandValidator.validate(&command),
+        Err(ApplicationError::InvalidInput(_))
+    ));
+}

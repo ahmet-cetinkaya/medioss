@@ -43,3 +43,11 @@ fn the_limit_counts_characters_not_bytes() {
     let note = "é".repeat(6_000);
     assert!(normalize_note(Some(&note)).is_ok());
 }
+
+#[test]
+fn a_note_with_a_nul_character_is_rejected() {
+    assert!(matches!(
+        normalize_note(Some("\0unreadable:note")),
+        Err(ApplicationError::InvalidInput(_))
+    ));
+}

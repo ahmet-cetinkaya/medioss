@@ -1,11 +1,14 @@
+use std::sync::Arc;
+
 use chrono::{Duration, Utc};
+use data_protection::{KeyRing, Protector, ServerKey, Unreadable};
 use kernel::UserId;
 use meditation_application::ports::NoteRepository;
 
 use super::SeaOrmNoteRepository;
 use std::time::Duration as StdDuration;
 
-use sea_orm::{DatabaseConnection, SqlxSqliteConnector};
+use sea_orm::{ConnectionTrait, DatabaseConnection, SqlxSqliteConnector, Statement};
 use sqlx::sqlite::SqlitePoolOptions;
 
 use crate::migrations::migrate;
@@ -20,7 +23,38 @@ async fn open() -> DatabaseConnection {
         .unwrap();
     let connection = SqlxSqliteConnector::from_sqlx_sqlite_pool(pool);
     migrate(&connection).await.unwrap();
+    data_protection::migrate_data_protection(&connection)
+        .await
+        .unwrap();
     connection
+}
+
+async fn protector_for(connection: &DatabaseConnection, key_byte: u8) -> Protector {
+    let server_key = ServerKey::parse(&format!("{key_byte:02x}").repeat(32)).unwrap();
+    Protector::load(
+        Arc::new(KeyRing::new()),
+        Arc::new(server_key),
+        connection.clone(),
+    )
+    .await
+    .unwrap()
+}
+
+async fn repository_on(connection: DatabaseConnection) -> SeaOrmNoteRepository {
+    let protector = protector_for(&connection, 1).await;
+    SeaOrmNoteRepository::new(connection, protector)
+}
+
+async fn stored_texts(db: &DatabaseConnection) -> Vec<String> {
+    db.query_all_raw(Statement::from_string(
+        db.get_database_backend(),
+        "SELECT text FROM meditation_notes ORDER BY id",
+    ))
+    .await
+    .unwrap()
+    .iter()
+    .map(|row| row.try_get("", "text").unwrap())
+    .collect()
 }
 
 const ALICE: i64 = 1;
@@ -28,7 +62,7 @@ const BOB: i64 = 2;
 
 #[tokio::test]
 async fn insert_sets_both_timestamps_and_ownership() {
-    let repository = SeaOrmNoteRepository::new(open().await);
+    let repository = repository_on(open().await).await;
     let created_at = Utc::now();
 
     let note = repository
@@ -45,7 +79,7 @@ async fn insert_sets_both_timestamps_and_ownership() {
 
 #[tokio::test]
 async fn list_for_is_scoped_to_user_and_meditation_newest_first() {
-    let repository = SeaOrmNoteRepository::new(open().await);
+    let repository = repository_on(open().await).await;
     let now = Utc::now();
     repository
         .insert(UserId::new(ALICE), 10, "one".to_owned(), now)
@@ -82,7 +116,7 @@ async fn list_for_is_scoped_to_user_and_meditation_newest_first() {
 
 #[tokio::test]
 async fn list_for_user_orders_by_created_at_then_id_descending() {
-    let repository = SeaOrmNoteRepository::new(open().await);
+    let repository = repository_on(open().await).await;
     let now = Utc::now();
     repository
         .insert(
@@ -119,7 +153,7 @@ async fn list_for_user_orders_by_created_at_then_id_descending() {
 
 #[tokio::test]
 async fn update_changes_text_and_updated_at_only_for_the_author_and_meditation() {
-    let repository = SeaOrmNoteRepository::new(open().await);
+    let repository = repository_on(open().await).await;
     let created_at = Utc::now();
     let later = created_at + Duration::seconds(30);
     let note = repository
@@ -156,7 +190,7 @@ async fn update_changes_text_and_updated_at_only_for_the_author_and_meditation()
 
 #[tokio::test]
 async fn delete_is_author_and_meditation_scoped() {
-    let repository = SeaOrmNoteRepository::new(open().await);
+    let repository = repository_on(open().await).await;
     let note = repository
         .insert(UserId::new(ALICE), 10, "x".to_owned(), Utc::now())
         .await
@@ -182,7 +216,7 @@ async fn delete_is_author_and_meditation_scoped() {
 
 #[tokio::test]
 async fn bulk_deletes_count_removed_rows() {
-    let repository = SeaOrmNoteRepository::new(open().await);
+    let repository = repository_on(open().await).await;
     let now = Utc::now();
     repository
         .insert(UserId::new(ALICE), 10, "a".to_owned(), now)
@@ -213,4 +247,126 @@ async fn bulk_deletes_count_removed_rows() {
             .unwrap(),
         0
     );
+}
+
+const SECRET_TEXT: &str = "the long talk with mum, 😊";
+
+#[tokio::test]
+async fn a_note_is_stored_sealed_and_read_back_equal() {
+    let db = open().await;
+    let repository = repository_on(db.clone()).await;
+
+    let note = repository
+        .insert(UserId::new(ALICE), 10, SECRET_TEXT.to_owned(), Utc::now())
+        .await
+        .unwrap();
+
+    let stored = stored_texts(&db).await.remove(0);
+    assert!(stored.starts_with("enc1:"));
+    assert!(!stored.contains("mum"));
+    assert_eq!(note.text, SECRET_TEXT);
+    let listed = repository.list_for_user(UserId::new(ALICE)).await.unwrap();
+    assert_eq!(listed[0].text, SECRET_TEXT);
+}
+
+#[tokio::test]
+async fn saving_the_same_text_twice_and_updating_store_different_bytes() {
+    let db = open().await;
+    let repository = repository_on(db.clone()).await;
+    let now = Utc::now();
+    let first = repository
+        .insert(UserId::new(ALICE), 10, SECRET_TEXT.to_owned(), now)
+        .await
+        .unwrap();
+    repository
+        .insert(UserId::new(ALICE), 10, SECRET_TEXT.to_owned(), now)
+        .await
+        .unwrap();
+    let before = stored_texts(&db).await;
+
+    repository
+        .update(
+            first.id,
+            10,
+            UserId::new(ALICE),
+            SECRET_TEXT.to_owned(),
+            now,
+        )
+        .await
+        .unwrap();
+
+    let after = stored_texts(&db).await;
+    assert_ne!(before[0], before[1]);
+    assert_ne!(before[0], after[0]);
+}
+
+#[tokio::test]
+async fn a_note_moved_to_another_record_or_user_reads_as_unreadable() {
+    let db = open().await;
+    let repository = repository_on(db.clone()).await;
+    let now = Utc::now();
+    for (user, text) in [(ALICE, SECRET_TEXT), (ALICE, "other"), (BOB, "bob")] {
+        repository
+            .insert(UserId::new(user), 10, text.to_owned(), now)
+            .await
+            .unwrap();
+    }
+    let sealed = stored_texts(&db).await.remove(0);
+    for target in [2, 3] {
+        db.execute_raw(Statement::from_sql_and_values(
+            db.get_database_backend(),
+            "UPDATE meditation_notes SET text = ? WHERE id = ?",
+            [sealed.clone().into(), target.into()],
+        ))
+        .await
+        .unwrap();
+    }
+
+    let alice = repository.list_for_user(UserId::new(ALICE)).await.unwrap();
+    let bob = repository.list_for_user(UserId::new(BOB)).await.unwrap();
+
+    assert_eq!(alice[0].text, Unreadable::NOTE);
+    assert_eq!(bob[0].text, Unreadable::NOTE);
+}
+
+#[tokio::test]
+async fn a_plain_note_injected_after_the_conversion_reads_as_unreadable() {
+    let db = open().await;
+    let protector = protector_for(&db, 1).await;
+    protector.mark_converted();
+    let repository = SeaOrmNoteRepository::new(db.clone(), protector);
+    repository
+        .insert(UserId::new(ALICE), 10, "kept".to_owned(), Utc::now())
+        .await
+        .unwrap();
+    db.execute_raw(Statement::from_string(
+        db.get_database_backend(),
+        "UPDATE meditation_notes SET text = 'planted'",
+    ))
+    .await
+    .unwrap();
+
+    let listed = repository.list_for_user(UserId::new(ALICE)).await.unwrap();
+
+    assert_eq!(listed[0].text, Unreadable::NOTE);
+}
+
+#[tokio::test]
+async fn a_second_server_key_reads_unreadable_and_cannot_write() {
+    let db = open().await;
+    let repository = repository_on(db.clone()).await;
+    repository
+        .insert(UserId::new(ALICE), 10, SECRET_TEXT.to_owned(), Utc::now())
+        .await
+        .unwrap();
+    let other = SeaOrmNoteRepository::new(db.clone(), protector_for(&db, 2).await);
+
+    let listed = other.list_for_user(UserId::new(ALICE)).await.unwrap();
+    let refused = other
+        .insert(UserId::new(ALICE), 10, "new".to_owned(), Utc::now())
+        .await;
+
+    assert_eq!(listed[0].text, Unreadable::NOTE);
+    assert!(refused.is_err());
+    assert_eq!(stored_texts(&db).await.len(), 1);
 }
