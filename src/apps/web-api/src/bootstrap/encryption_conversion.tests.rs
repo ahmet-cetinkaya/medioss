@@ -230,7 +230,7 @@ async fn a_run_stopped_half_way_continues_and_keeps_every_value() {
 }
 
 #[tokio::test]
-async fn a_failing_row_stops_the_run_and_leaves_its_plain_value_and_the_marker_unset() {
+async fn a_plain_row_of_a_deleted_member_is_left_plain_and_the_run_still_ends() {
     let fixture = Fixture::open().await;
     fixture.insert_plain_rows().await;
     fixture
@@ -239,18 +239,28 @@ async fn a_failing_row_stops_the_run_and_leaves_its_plain_value_and_the_marker_u
         .await
         .unwrap();
 
-    let error = fixture.convert().await.unwrap_err();
+    let report = fixture.convert().await.unwrap();
 
-    assert!(matches!(error, ConversionError::Key(_)), "{error}");
-    assert_eq!(
+    assert!(report.left_plain >= 1, "{report:?}");
+    let left = fixture
+        .stored("mood_tracker_entries", "note", 2)
+        .await
+        .unwrap();
+    assert_eq!(left, format!("{MARKER} mood 2"));
+    let sealed = fixture
+        .stored("mood_tracker_entries", "note", 1)
+        .await
+        .unwrap();
+    assert!(Protector::is_sealed_text(&sealed));
+    assert!(fixture.protector.is_wiped().await.unwrap());
+    assert_ne!(
         fixture
-            .stored("mood_tracker_entries", "note", 2)
-            .await
-            .as_deref(),
-        Some(format!("{MARKER} mood 2").as_str())
+            .protector
+            .open_text(Purpose::MoodNote, SECOND_USER as u64, 2, &left)
+            .await,
+        left,
+        "once converted, a plain value is never served"
     );
-    assert!(!fixture.protector.is_converted());
-    assert!(!fixture.protector.is_wiped().await.unwrap());
 }
 
 #[tokio::test]

@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use data_protection::{Protector, Purpose};
+use data_protection::{KeyRingError, Protector, Purpose};
 use sea_orm::{ConnectionTrait, DatabaseBackend, DatabaseConnection, Statement, TransactionTrait};
 
 use super::{
@@ -29,6 +29,10 @@ pub struct ConversionReport {
     /// Sealed-looking values that do not open (a deleted member's leftover, a
     /// damaged value). They are left as they are and read as unreadable.
     pub left_unreadable: u64,
+    /// Plain values whose member has no usable key (deleted, or a key that
+    /// does not open). They stay plain, read as unreadable, and never stop the
+    /// start; the next run tries them again.
+    pub left_plain: u64,
     pub already_done: bool,
 }
 
@@ -36,18 +40,21 @@ pub struct ConversionReport {
 struct ColumnTally {
     changed: u64,
     left_unreadable: u64,
+    left_plain: u64,
 }
 
 impl ColumnTally {
     fn add(&mut self, other: ColumnTally) {
         self.changed += other.changed;
         self.left_unreadable += other.left_unreadable;
+        self.left_plain += other.left_plain;
     }
 }
 
 enum RowAction {
     Keep,
     LeftUnreadable,
+    LeftPlain,
     Rewrite { plain: String, stored: String },
 }
 
@@ -81,6 +88,7 @@ pub async fn convert_all(
         let tally = rewrite_all_columns(&database.connection, protector, Direction::Seal).await?;
         report.rows_changed = tally.changed;
         report.left_unreadable = tally.left_unreadable;
+        report.left_plain = tally.left_plain;
         report.avatars_changed = rewrite_avatars(protector, data_dir, Direction::Seal).await?;
         protector.record_converted().await?;
     }
@@ -145,6 +153,15 @@ async fn rewrite_column(
                         "a sealed value does not open; left as it is"
                     );
                     tally.left_unreadable += 1;
+                }
+                RowAction::LeftPlain => {
+                    tracing::warn!(
+                        table = column.table,
+                        id = row.id,
+                        user_id = row.user_id,
+                        "a plain value has no usable key; left as it is"
+                    );
+                    tally.left_plain += 1;
                 }
                 RowAction::Rewrite { plain, stored } => {
                     rewrite_row(
@@ -249,11 +266,14 @@ async fn next_action(
             if Protector::has_sealed_shape(&row.value) {
                 return Ok(RowAction::LeftUnreadable);
             }
-            let stored =
-                protector
-                    .sealer_for(user)
-                    .await?
-                    .seal_text(column.purpose, record, &row.value)?;
+            let sealer = match protector.sealer_for(user).await {
+                Ok(sealer) => sealer,
+                Err(KeyRingError::UserDeleted | KeyRingError::KeyUnreadable) => {
+                    return Ok(RowAction::LeftPlain)
+                }
+                Err(error) => return Err(error.into()),
+            };
+            let stored = sealer.seal_text(column.purpose, record, &row.value)?;
             Ok(RowAction::Rewrite {
                 plain: row.value.clone(),
                 stored,

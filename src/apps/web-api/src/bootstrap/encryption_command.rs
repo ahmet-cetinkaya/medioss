@@ -91,6 +91,7 @@ pub async fn convert_at_startup(
             rows = report.rows_changed,
             avatars = report.avatars_changed,
             left_unreadable = report.left_unreadable,
+            left_plain = report.left_plain,
             "sealed the stored user data and wiped the plain copies"
         ),
         Err(err) => super::report::fail(super::report::with_causes(&err)),
