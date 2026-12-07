@@ -20,6 +20,7 @@ export type TextSelection = {
 
 const BOLD_MARK = "**";
 const ITALIC_MARK = "*";
+const BOLD_ITALIC_MARK = "***";
 const CODE_MARK = "`";
 const CODE_FENCE = "```";
 const HEADING_PREFIX = "## ";
@@ -67,6 +68,23 @@ function toggleWrap(text: TextSelection, mark: string): TextSelection {
   const { value, start, end } = text;
   const before = value.slice(0, start);
   const after = value.slice(end);
+  // Italic inside a bold italic run (`***x***`) leaves the bold pair behind.
+  if (
+    mark === ITALIC_MARK &&
+    before.endsWith(BOLD_ITALIC_MARK) &&
+    after.startsWith(BOLD_ITALIC_MARK)
+  ) {
+    return {
+      value: splice(
+        text,
+        start - mark.length,
+        end + mark.length,
+        value.slice(start, end),
+      ),
+      start: start - mark.length,
+      end: end - mark.length,
+    };
+  }
   // Bold is also an italic run (`***x***`), so the italic mark alone must not
   // read the stars of a bold pair as its own.
   if (
