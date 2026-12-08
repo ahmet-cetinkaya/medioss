@@ -140,17 +140,25 @@ async fn mixes_are_invisible_to_other_users() {
 }
 
 #[tokio::test]
-async fn list_for_orders_most_recently_updated_first() {
+async fn list_for_orders_by_name_in_turkish_alphabet_then_id() {
     let (_dir, db) = open().await;
     let a = make_sound(&db, "a").await;
     let repo = repository_on(db).await;
     let base = Utc::now();
-    repo.create(new_mix(OWNER, "old", &[a], base))
+    // Created in the opposite order of the alphabet, updated newest last.
+    for (index, name) in ["Zeki", "Şifa", "Sakin", "Çay", "Cam", "ılık", "Işık", "Cam"]
+        .into_iter()
+        .enumerate()
+    {
+        repo.create(new_mix(
+            OWNER,
+            name,
+            &[a],
+            base + Duration::seconds(index as i64),
+        ))
         .await
         .unwrap();
-    repo.create(new_mix(OWNER, "new", &[a], base + Duration::seconds(10)))
-        .await
-        .unwrap();
+    }
 
     let names: Vec<String> = repo
         .list_for(UserId::new(OWNER))
@@ -160,7 +168,10 @@ async fn list_for_orders_most_recently_updated_first() {
         .map(|m| m.name)
         .collect();
 
-    assert_eq!(names, ["new", "old"]);
+    assert_eq!(
+        names,
+        ["Cam", "Cam", "Çay", "ılık", "Işık", "Sakin", "Şifa", "Zeki"]
+    );
 }
 
 #[tokio::test]
@@ -349,7 +360,9 @@ async fn a_name_moved_to_another_mix_or_user_reads_as_unreadable() {
     let owner = repo.list_for(UserId::new(OWNER)).await.unwrap();
     let other = repo.list_for(UserId::new(OTHER)).await.unwrap();
 
-    assert_eq!(owner[0].name, data_protection::Unreadable::NAME);
+    // The readable name comes first; the moved one is listed last.
+    assert_eq!(owner[0].name, SECRET_NAME);
+    assert_eq!(owner[1].name, data_protection::Unreadable::NAME);
     assert_eq!(other[0].name, data_protection::Unreadable::NAME);
 }
 

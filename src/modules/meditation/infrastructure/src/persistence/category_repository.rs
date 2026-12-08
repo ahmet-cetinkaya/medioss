@@ -66,13 +66,19 @@ impl CategoryRepository for SeaOrmCategoryRepository {
     }
 
     async fn list_all(&self) -> Result<Vec<Category>, String> {
-        table::Entity::find()
+        let mut categories = table::Entity::find()
             .all(&self.db)
             .await
             .map_err(|e| e.to_string())?
             .into_iter()
             .map(to_domain)
-            .collect()
+            .collect::<Result<Vec<Category>, String>>()?;
+        name_order::sort_by_name(
+            &mut categories,
+            |category| &category.name,
+            |category| category.id,
+        );
+        Ok(categories)
     }
 
     async fn rename(

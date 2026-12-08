@@ -124,11 +124,12 @@ impl ListLibraryQueryHandler {
             .collect()
     }
 
-    /// Meditation id -> the programs it belongs to, earliest membership first.
+    /// Meditation id -> the programs it belongs to, in the order of the program list
+    /// (by title).
     async fn programs_by_meditation(
         &self,
     ) -> Result<HashMap<i64, Vec<LibraryProgram>>, ApplicationError> {
-        let mut joined = Vec::new();
+        let mut grouped: HashMap<i64, Vec<LibraryProgram>> = HashMap::new();
         for program in self
             .programs
             .list_all()
@@ -141,20 +142,14 @@ impl ListLibraryQueryHandler {
                 .await
                 .map_err(ApplicationError::Repository)?;
             for membership in members {
-                joined.push((
-                    membership.added_at,
-                    membership.meditation_id,
-                    LibraryProgram {
+                grouped
+                    .entry(membership.meditation_id)
+                    .or_default()
+                    .push(LibraryProgram {
                         id: program.id,
                         title: program.title.clone(),
-                    },
-                ));
+                    });
             }
-        }
-        joined.sort_by_key(|(added_at, _, label)| (*added_at, label.id));
-        let mut grouped: HashMap<i64, Vec<LibraryProgram>> = HashMap::new();
-        for (_, meditation_id, label) in joined {
-            grouped.entry(meditation_id).or_default().push(label);
         }
         Ok(grouped)
     }

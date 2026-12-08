@@ -354,3 +354,35 @@ async fn concurrent_creates_return_their_own_rows() {
     assert_eq!(a.storage_key, "soundscape/rain.opus");
     assert_eq!(b.storage_key, "soundscape/wind.opus");
 }
+
+#[tokio::test]
+async fn list_groups_by_category_and_orders_names_in_turkish_alphabet() {
+    let database = TestDatabase::open().await;
+    let sounds = SeaOrmSoundRepository::new(database.connection.clone());
+    for (index, name) in ["Zeki", "Şifa", "Çay", "Cam", "ılık", "Işık"]
+        .iter()
+        .enumerate()
+    {
+        sounds
+            .create(sound(name, &format!("soundscape/{index}.opus")))
+            .await
+            .unwrap();
+    }
+
+    let listed = sounds.list().await.unwrap();
+    let ours: Vec<&str> = listed
+        .iter()
+        .filter(|sound| sound.category_id == 1)
+        .map(|sound| sound.name.as_str())
+        .collect();
+
+    let added: Vec<&str> = ours
+        .iter()
+        .copied()
+        .filter(|name| ["Zeki", "Şifa", "Çay", "Cam", "ılık", "Işık"].contains(name))
+        .collect();
+    assert_eq!(added, ["Cam", "Çay", "ılık", "Işık", "Şifa", "Zeki"]);
+    assert!(listed
+        .windows(2)
+        .all(|pair| pair[0].category_id <= pair[1].category_id));
+}

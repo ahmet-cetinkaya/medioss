@@ -37,11 +37,12 @@ impl ListFavoriteMeditationsQueryHandler {
         }
     }
 
-    /// Meditation id -> the programs it belongs to, earliest membership first.
+    /// Meditation id -> the programs it belongs to, in the order of the program list
+    /// (by title).
     async fn programs_by_meditation(
         &self,
     ) -> Result<HashMap<i64, Vec<FavoriteProgram>>, ApplicationError> {
-        let mut joined = Vec::new();
+        let mut grouped: HashMap<i64, Vec<FavoriteProgram>> = HashMap::new();
         for program in self
             .programs
             .list_all()
@@ -58,13 +59,11 @@ impl ListFavoriteMeditationsQueryHandler {
                     id: program.id,
                     title: program.title.clone(),
                 };
-                joined.push((membership.added_at, membership.meditation_id, label));
+                grouped
+                    .entry(membership.meditation_id)
+                    .or_default()
+                    .push(label);
             }
-        }
-        joined.sort_by_key(|(added_at, _, label)| (*added_at, label.id));
-        let mut grouped: HashMap<i64, Vec<FavoriteProgram>> = HashMap::new();
-        for (_, meditation_id, label) in joined {
-            grouped.entry(meditation_id).or_default().push(label);
         }
         Ok(grouped)
     }

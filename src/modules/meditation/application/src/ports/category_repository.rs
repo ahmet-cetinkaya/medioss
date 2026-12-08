@@ -29,7 +29,7 @@ pub trait CategoryRepository: Send + Sync {
     /// Finds a category by identifier.
     async fn find_by_id(&self, id: i64) -> Result<Option<Category>, String>;
 
-    /// Lists every category.
+    /// Lists every category by name (Turkish alphabet order), then by id.
     async fn list_all(&self) -> Result<Vec<Category>, String>;
 
     /// Renames a category; `false` when the identifier is unknown.

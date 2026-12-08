@@ -25,17 +25,23 @@ fn row(row: &sea_orm::QueryResult) -> Result<SoundCategory, String> {
 #[async_trait]
 impl CategoryRepository for SeaOrmCategoryRepository {
     async fn list(&self) -> Result<Vec<SoundCategory>, String> {
-        self.db
+        let mut categories = self
+            .db
             .query_all_raw(Statement::from_string(
                 sea_orm::DatabaseBackend::Sqlite,
-                "SELECT id,name,slug FROM soundscape_categories ORDER BY name COLLATE NOCASE,id"
-                    .to_owned(),
+                "SELECT id,name,slug FROM soundscape_categories".to_owned(),
             ))
             .await
             .map_err(|e| e.to_string())?
             .iter()
             .map(row)
-            .collect()
+            .collect::<Result<Vec<SoundCategory>, String>>()?;
+        name_order::sort_by_name(
+            &mut categories,
+            |category| &category.name,
+            |category| category.id,
+        );
+        Ok(categories)
     }
     async fn find(&self, id: i64) -> Result<Option<SoundCategory>, String> {
         let r = self

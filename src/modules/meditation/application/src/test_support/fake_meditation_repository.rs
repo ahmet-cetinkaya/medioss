@@ -48,11 +48,13 @@ impl crate::ports::MeditationRepository for FakeMeditationRepository {
 
     async fn list_all(&self) -> Result<Vec<meditation_domain::Meditation>, String> {
         let mut rows = self.0.meditations.lock().unwrap().clone();
+        // Plain case-insensitive order: the real order (Turkish alphabet) is
+        // tested against the database in the infrastructure crate.
         rows.sort_by(|left, right| {
-            right
-                .created_at()
-                .cmp(&left.created_at())
-                .then_with(|| right.id().cmp(&left.id()))
+            left.name()
+                .to_lowercase()
+                .cmp(&right.name().to_lowercase())
+                .then_with(|| left.id().cmp(&right.id()))
         });
         Ok(rows)
     }

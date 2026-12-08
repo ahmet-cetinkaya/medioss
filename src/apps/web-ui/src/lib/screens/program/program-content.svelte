@@ -3,8 +3,9 @@
   Program content (FR-012, FR-038–FR-042, PB-18, PB-19). The id is parsed on
   mount before any request: missing or invalid → Library (replace). The hero
   is the screen's single featured element: cover (or generated artwork),
-  title, its category chip, description, overall progress and the one primary action. It and
-  the session list render only once loaded, so no placeholder progress shows.
+  title, its category chip, description, overall progress and the one
+  primary action. It and the session list render only once loaded, so no
+  placeholder progress shows.
   A 404 shows not found with a Library link, never Login.
 -->
 <script lang="ts">

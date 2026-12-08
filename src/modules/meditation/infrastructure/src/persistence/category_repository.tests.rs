@@ -165,3 +165,30 @@ async fn delete_reports_whether_a_row_was_removed() {
     assert!(!repository.delete(created.id).await.unwrap());
     assert!(repository.find_by_id(created.id).await.unwrap().is_none());
 }
+
+#[tokio::test]
+async fn list_all_orders_by_name_in_turkish_alphabet_then_id() {
+    let repository = SeaOrmCategoryRepository::new(open().await);
+    let created_at = Utc::now();
+    for name in [
+        "Zeki", "Şifa", "Sakin", "Çay", "Cam", "ılık", "Işık", "İyi", "ağaç",
+    ] {
+        repository
+            .insert(name.to_owned(), created_at)
+            .await
+            .unwrap();
+    }
+
+    let names: Vec<String> = repository
+        .list_all()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|category| category.name)
+        .collect();
+
+    assert_eq!(
+        names,
+        ["ağaç", "Cam", "Çay", "ılık", "Işık", "İyi", "Sakin", "Şifa", "Zeki"]
+    );
+}

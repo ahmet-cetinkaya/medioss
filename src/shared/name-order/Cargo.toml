@@ -1,0 +1,8 @@
+[package]
+name = "name-order"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+icu_collator = "2"
+icu_locale = "2"

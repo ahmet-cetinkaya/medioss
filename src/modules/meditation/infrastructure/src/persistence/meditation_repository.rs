@@ -3,9 +3,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use meditation_application::ports::MeditationRepository;
 use meditation_domain::Meditation;
-use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
-};
+use sea_orm::{ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 
 use crate::persistence::entities::meditations as table;
 
@@ -73,19 +71,19 @@ impl MeditationRepository for SeaOrmMeditationRepository {
     }
 
     async fn list_all(&self) -> Result<Vec<Meditation>, String> {
-        // Matches the port contract exactly (`created_at` DESC, then id
-        // DESC): sorting by id alone would misorder rows whose `created_at`
-        // was captured before the insert, letting two concurrent uploads
-        // commit with ids in the opposite order of their creation time.
-        table::Entity::find()
-            .order_by_desc(table::Column::CreatedAt)
-            .order_by_desc(table::Column::Id)
+        let mut meditations = table::Entity::find()
             .all(&self.db)
             .await
             .map_err(|e| e.to_string())?
             .into_iter()
             .map(to_domain)
-            .collect()
+            .collect::<Result<Vec<Meditation>, String>>()?;
+        name_order::sort_by_name(
+            &mut meditations,
+            |meditation| meditation.name(),
+            |meditation| meditation.id(),
+        );
+        Ok(meditations)
     }
 
     async fn list_by_storage_prefix(&self, prefix: &str) -> Result<Vec<Meditation>, String> {

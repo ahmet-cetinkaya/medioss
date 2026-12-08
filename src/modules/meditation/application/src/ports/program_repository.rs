@@ -35,7 +35,7 @@ pub trait ProgramRepository: Send + Sync {
     /// Finds a program by identifier.
     async fn find_by_id(&self, id: i64) -> Result<Option<Program>, String>;
 
-    /// Lists every program.
+    /// Lists every program by title (Turkish alphabet order), then by id.
     async fn list_all(&self) -> Result<Vec<Program>, String>;
 
     /// Updates title and description; `false` when the identifier is unknown.

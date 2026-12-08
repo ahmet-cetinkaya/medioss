@@ -64,7 +64,7 @@ impl MixRepository for SeaOrmMixRepository {
             .db
             .query_all_raw(Statement::from_sql_and_values(
                 DatabaseBackend::Sqlite,
-                "SELECT id FROM soundscape_mixes WHERE user_id=? ORDER BY updated_at DESC,id DESC",
+                "SELECT id FROM soundscape_mixes WHERE user_id=?",
                 [user_id.value().into()],
             ))
             .await
@@ -82,6 +82,16 @@ impl MixRepository for SeaOrmMixRepository {
                 result.push(mix)
             }
         }
+        // The names are sealed in the database, so they can only be ordered
+        // here, once opened. A name that does not open has no letters to
+        // order by, so those mixes come last, oldest first.
+        result.sort_by(|left, right| {
+            let unreadable = |mix: &Mix| mix.name == data_protection::Unreadable::NAME;
+            unreadable(left)
+                .cmp(&unreadable(right))
+                .then_with(|| name_order::compare_names(&left.name, &right.name))
+                .then_with(|| left.id.cmp(&right.id))
+        });
         Ok(result)
     }
     async fn find_for(&self, id: i64, user_id: UserId) -> Result<Option<Mix>, String> {

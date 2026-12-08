@@ -84,14 +84,15 @@ impl TagRepository for SeaOrmTagRepository {
     }
 
     async fn list_all(&self) -> Result<Vec<Tag>, String> {
-        Ok(table::Entity::find()
-            .order_by_asc(table::Column::FoldedName)
+        let mut tags: Vec<Tag> = table::Entity::find()
             .all(&self.db)
             .await
             .map_err(|e| e.to_string())?
             .into_iter()
             .map(to_domain)
-            .collect())
+            .collect();
+        name_order::sort_by_name(&mut tags, |tag| &tag.name, |tag| tag.id);
+        Ok(tags)
     }
 
     async fn delete(&self, id: i64) -> Result<bool, String> {

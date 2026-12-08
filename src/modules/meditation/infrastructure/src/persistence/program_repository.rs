@@ -92,13 +92,19 @@ impl ProgramRepository for SeaOrmProgramRepository {
     }
 
     async fn list_all(&self) -> Result<Vec<Program>, String> {
-        table::Entity::find()
+        let mut programs = table::Entity::find()
             .all(&self.db)
             .await
             .map_err(|e| e.to_string())?
             .into_iter()
             .map(to_domain)
-            .collect()
+            .collect::<Result<Vec<Program>, String>>()?;
+        name_order::sort_by_name(
+            &mut programs,
+            |program| &program.title,
+            |program| program.id,
+        );
+        Ok(programs)
     }
 
     async fn update(

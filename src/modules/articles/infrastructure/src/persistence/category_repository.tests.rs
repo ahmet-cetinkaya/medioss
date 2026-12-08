@@ -70,3 +70,28 @@ async fn delete_guards_against_articles() {
         CategoryDelete::NotFound
     );
 }
+
+#[tokio::test]
+async fn list_is_ordered_by_name_in_turkish_alphabet() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let repo = SeaOrmCategoryRepository::new(db.connection.clone());
+    for name in [
+        "Zeki", "Şifa", "Sakin", "Çay", "Cam", "ılık", "Işık", "İyi", "ağaç",
+    ] {
+        repo.create(name).await.unwrap();
+    }
+
+    let names: Vec<String> = repo
+        .list()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|category| category.name)
+        .collect();
+
+    assert_eq!(
+        names,
+        ["ağaç", "Cam", "Çay", "ılık", "Işık", "İyi", "Sakin", "Şifa", "Zeki"]
+    );
+}
