@@ -80,7 +80,7 @@ pub(crate) async fn test_state_with_cookie_secure(
         Arc::clone(&origin),
         protector.clone(),
     );
-    let articles = crate::articles::articles_dependencies(
+    let (articles, article_favorites) = crate::articles::articles_dependencies(
         connection.clone(),
         directory.path(),
         Arc::clone(&origin),
@@ -95,6 +95,7 @@ pub(crate) async fn test_state_with_cookie_secure(
             meditation_module.sessions.clone(),
             soundscape.mixes.clone(),
             mood_tracker_entries.clone(),
+            article_favorites,
             directory.path().join("media"),
             protector.clone(),
         ));

@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use articles_application::ports::ArticleFavoriteRepository;
 use data_protection::Protector;
 use kernel::UserId;
 use meditation_application::ports::{
@@ -23,6 +24,7 @@ pub struct CrossModuleUserDeletion {
     meditation_sessions: Arc<dyn SessionRepository>,
     soundscape_mixes: Arc<dyn MixRepository>,
     mood_entries: Arc<dyn MoodEntryRepository>,
+    article_favorites: Arc<dyn ArticleFavoriteRepository>,
     media_root: std::path::PathBuf,
     protector: Protector,
 }
@@ -37,6 +39,7 @@ impl CrossModuleUserDeletion {
         meditation_sessions: Arc<dyn SessionRepository>,
         soundscape_mixes: Arc<dyn MixRepository>,
         mood_entries: Arc<dyn MoodEntryRepository>,
+        article_favorites: Arc<dyn ArticleFavoriteRepository>,
         media_root: std::path::PathBuf,
         protector: Protector,
     ) -> Self {
@@ -48,6 +51,7 @@ impl CrossModuleUserDeletion {
             meditation_sessions,
             soundscape_mixes,
             mood_entries,
+            article_favorites,
             media_root,
             protector,
         }
@@ -83,6 +87,10 @@ impl identity_presentation::UserDeletionListener for CrossModuleUserDeletion {
             .delete_all_for_user(user_id)
             .await
             .map_err(|e| format!("program favorites purge failed: {e}"))?;
+        self.article_favorites
+            .delete_all_for_user(user_id)
+            .await
+            .map_err(|e| format!("article favorites purge failed: {e}"))?;
         self.meditation_playback
             .delete_all_for_user(user_id)
             .await

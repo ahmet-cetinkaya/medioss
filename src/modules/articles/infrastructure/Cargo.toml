@@ -8,6 +8,7 @@ async-trait.workspace = true
 chrono.workspace = true
 articles-application = { path = "../application" }
 articles-domain = { path = "../domain" }
+kernel = { path = "../../../kernel" }
 libc = "0.2"
 media-store = { path = "../../../shared/media-store" }
 name-order = { path = "../../../shared/name-order" }

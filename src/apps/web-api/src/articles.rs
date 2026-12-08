@@ -49,19 +49,26 @@ impl articles_application::ports::media::ImageNormalizer for ArticleImageNormali
     }
 }
 
+/// Builds the articles module and also returns its favorites repository, which
+/// the cross-module user deletion needs to purge a deleted user's favorites.
 pub fn articles_dependencies(
     db: DatabaseConnection,
     data_dir: &std::path::Path,
     medioss_origin: Arc<String>,
     max_upload_bytes: usize,
-) -> SharedDependencies {
+) -> (
+    SharedDependencies,
+    Arc<dyn articles_application::ports::ArticleFavoriteRepository>,
+) {
     use articles_application::commands::create_article::CreateArticleCommandHandler;
     use articles_application::commands::create_category::CreateCategoryCommandHandler;
     use articles_application::commands::delete_article::DeleteArticleCommandHandler;
     use articles_application::commands::delete_category::DeleteCategoryCommandHandler;
     use articles_application::commands::delete_orphan_media::DeleteOrphanMediaCommandHandler;
+    use articles_application::commands::favorite_article::FavoriteArticleCommandHandler;
     use articles_application::commands::rename_category::RenameCategoryCommandHandler;
     use articles_application::commands::sweep_abandoned_media::SweepAbandonedMediaCommandHandler;
+    use articles_application::commands::unfavorite_article::UnfavoriteArticleCommandHandler;
     use articles_application::commands::update_article::UpdateArticleCommandHandler;
     use articles_application::commands::upload_article_media::UploadArticleMediaCommandHandler;
     use articles_application::queries::get_article::GetArticleQueryHandler;
@@ -69,15 +76,19 @@ pub fn articles_dependencies(
     use articles_application::queries::list_articles::ListArticlesQueryHandler;
     use articles_application::queries::list_categories::ListCategoriesQueryHandler;
     use articles_infrastructure::clock::SystemClock;
+    use articles_application::queries::list_favorite_ids::ListFavoriteIdsQueryHandler;
     use articles_infrastructure::media::sniffing::MagicSniffer;
     use articles_infrastructure::persistence::{
-        SeaOrmArticleRepository, SeaOrmCategoryRepository, SeaOrmMediaRepository,
+        SeaOrmArticleFavoriteRepository, SeaOrmArticleRepository, SeaOrmCategoryRepository,
+        SeaOrmMediaRepository,
     };
 
     let categories: Arc<dyn articles_application::ports::CategoryRepository> =
         Arc::new(SeaOrmCategoryRepository::new(db.clone()));
     let articles: Arc<dyn articles_application::ports::ArticleRepository> =
         Arc::new(SeaOrmArticleRepository::new(db.clone()));
+    let favorites: Arc<dyn articles_application::ports::ArticleFavoriteRepository> =
+        Arc::new(SeaOrmArticleFavoriteRepository::new(db.clone()));
     let media: Arc<dyn articles_application::ports::MediaRepository> =
         Arc::new(SeaOrmMediaRepository::new(db.clone()));
     let staging_root = data_dir.join(crate::bootstrap::scratch_dir::SCRATCH_DIR_NAME);
@@ -94,9 +105,12 @@ pub fn articles_dependencies(
             maximum_output_bytes: MAX_BODY_IMAGE_OUTPUT_BYTES,
         });
 
-    Arc::new(ArticlesDependencies {
+    let dependencies = Arc::new(ArticlesDependencies {
         list_categories: Arc::new(ListCategoriesQueryHandler::new(categories.clone())),
-        list_articles: Arc::new(ListArticlesQueryHandler::new(articles.clone())),
+        list_articles: Arc::new(ListArticlesQueryHandler::new(
+            articles.clone(),
+            favorites.clone(),
+        )),
         get_daily_article: Arc::new(GetDailyArticleQueryHandler::new(
             articles.clone(),
             Arc::new(SystemClock),
@@ -119,8 +133,18 @@ pub fn articles_dependencies(
         delete_article: Arc::new(DeleteArticleCommandHandler::new(
             articles.clone(),
             media.clone(),
+            favorites.clone(),
             store.clone(),
         )),
+        favorite_article: Arc::new(FavoriteArticleCommandHandler::new(
+            articles.clone(),
+            favorites.clone(),
+        )),
+        unfavorite_article: Arc::new(UnfavoriteArticleCommandHandler::new(
+            articles.clone(),
+            favorites.clone(),
+        )),
+        list_favorite_ids: Arc::new(ListFavoriteIdsQueryHandler::new(favorites.clone())),
         upload_media: Arc::new(UploadArticleMediaCommandHandler::new(
             staging.clone(),
             Arc::new(MagicSniffer),
@@ -141,7 +165,8 @@ pub fn articles_dependencies(
         medioss_origin,
         staging,
         max_upload_bytes,
-    })
+    });
+    (dependencies, favorites)
 }
 
 /// How often abandoned uploads are looked for while the server runs.

@@ -93,7 +93,7 @@ async fn test_state() -> (AppState, TempDir) {
         Arc::new("http://localhost".to_owned()),
         protector.clone(),
     );
-    let articles = web_api::articles::articles_dependencies(
+    let (articles, article_favorites) = web_api::articles::articles_dependencies(
         connection.clone(),
         static_dir.path(),
         Arc::new("http://localhost".to_owned()),
@@ -108,6 +108,7 @@ async fn test_state() -> (AppState, TempDir) {
             meditation_module.sessions.clone(),
             soundscape.mixes.clone(),
             mood_tracker_entries.clone(),
+            article_favorites,
             std::path::PathBuf::from(&data_dir).join("media"),
             protector.clone(),
         ));

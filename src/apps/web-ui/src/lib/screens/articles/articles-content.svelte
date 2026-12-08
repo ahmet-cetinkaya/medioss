@@ -46,6 +46,7 @@
             ? undefined
             : Number(browse.category),
           browse.query || undefined,
+          browse.favoritesOnly,
         ),
       ]);
       if (ticket !== latest) return;
@@ -58,6 +59,7 @@
   $effect(() => {
     void browse.category;
     void browse.query;
+    void browse.favoritesOnly;
     if (browse.articleId === null) void load();
   });
 
@@ -71,6 +73,9 @@
           : "ready",
   );
   const groups = $derived(groupArticles(articles ?? [], browse.categories));
+  // The favorites view has its own empty message unless a search or a
+  // category narrows it further.
+  const noFavorites = $derived(browse.favoritesOnly && !browse.filtered);
   const errorMessage = $derived(
     t(failureMessage(failure, m.loadFailed).message),
   );
@@ -97,11 +102,23 @@
       {status}
       {errorMessage}
       onRetry={load}
-      emptyTitle={t(browse.filtered ? m.noMatchesTitle : m.noArticlesTitle)}
-      emptyText={t(browse.filtered ? m.noMatchesText : m.noArticlesText)}
+      emptyTitle={t(
+        noFavorites
+          ? m.noFavoritesTitle
+          : browse.filtered
+            ? m.noMatchesTitle
+            : m.noArticlesTitle,
+      )}
+      emptyText={t(
+        noFavorites
+          ? m.noFavoritesText
+          : browse.filtered
+            ? m.noMatchesText
+            : m.noArticlesText,
+      )}
     >
       {#snippet emptyAction()}
-        {#if browse.filtered}
+        {#if browse.filtered && !noFavorites}
           <Button variant="secondary" onclick={browse.clearFilters}>
             {t(m.clearFilters)}
           </Button>

@@ -10,6 +10,8 @@
     coverUrl,
     fetchArticle,
     fetchArticleCategories,
+    favoriteArticle,
+    unfavoriteArticle,
     type ArticleDetail,
   } from "$lib/api/articles";
   import { failureMessage, reasonOf } from "$lib/api/failure";
@@ -19,6 +21,8 @@
   import AppIcon from "$lib/components/icons/app-icon.svelte";
   import { publishDetailTitle } from "$lib/components/shell/detail-title.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
+  import IconButton from "$lib/components/ui/icon-button/icon-button.svelte";
+  import { toggleFavoriteOptimistically } from "$lib/meditation/favorite-toggle";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Panel } from "$lib/components/ui/panel/index.js";
   import { t } from "$lib/i18n/translate";
@@ -29,6 +33,28 @@
   let article = $state<ArticleDetail | null>(null);
   let failure = $state<ServerReason | null>(null);
   let categoryName = $state("");
+  let favorite = $state(false);
+  let favoritePending = $state(false);
+  let notice = $state<string | null>(null);
+
+  async function toggleFavorite() {
+    if (!article || favoritePending) return;
+    const articleId = article.id;
+    favoritePending = true;
+    try {
+      await toggleFavoriteOptimistically(
+        favorite,
+        (value) => (favorite = value),
+        (next) =>
+          next ? favoriteArticle(articleId) : unfavoriteArticle(articleId),
+      );
+      notice = null;
+    } catch {
+      notice = t(m.favoriteFailed);
+    } finally {
+      favoritePending = false;
+    }
+  }
 
   async function load() {
     failure = null;
@@ -40,6 +66,8 @@
           (c) => c.id === loaded.category_id,
         )?.name ?? "";
       article = loaded;
+      favorite = loaded.favorite;
+      notice = null;
     } catch (error) {
       failure = reasonOf(error);
     }
@@ -104,12 +132,21 @@
             <AppIcon name="arrow-left" />
             {t(m.backToArticles)}
           </Button>
-          <h1
-            id="article-heading"
-            class="text-title-lg text-ink-strong break-words"
-          >
-            {article.title}
-          </h1>
+          <div class="flex items-start justify-between gap-3">
+            <h1
+              id="article-heading"
+              class="text-title-lg text-ink-strong break-words"
+            >
+              {article.title}
+            </h1>
+            <IconButton
+              icon="heart"
+              filled={favorite}
+              pressed={favorite}
+              label={t(m.favorite)}
+              onclick={() => void toggleFavorite()}
+            />
+          </div>
           {#if categoryName}
             <p class="text-sm text-ink-muted">
               {t(m.categoryPrefix, { name: categoryName })}
@@ -121,6 +158,9 @@
               alt={t(m.coverAlt)}
               class="w-full rounded-panel"
             />
+          {/if}
+          {#if notice}
+            <InlineMessage tone="error" role="status">{notice}</InlineMessage>
           {/if}
           {#if article.broken_media_ids.length}
             <InlineMessage>{t(m.brokenMediaNotice)}</InlineMessage>

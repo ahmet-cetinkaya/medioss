@@ -1,14 +1,17 @@
 //! In-memory fakes for application-layer tests and router tests.
 
+mod fake_article_favorite_repository;
 mod fake_blob_store;
 mod fake_media_ports;
 mod fake_upload_staging;
 mod fixed_clock;
+mod user_ids;
 
 pub use fake_blob_store::FakeBlobStore;
 pub use fake_media_ports::{FakeImageNormalizer, FakeSniffer};
 pub use fake_upload_staging::FakeUploadStaging;
 pub use fixed_clock::FixedClock;
+pub use user_ids::{user_a, user_b};
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -19,6 +22,7 @@ use crate::ports::{
     CategoryRepository, ClaimObjection, MediaClaim, MediaRepository,
 };
 use articles_domain::{Article, ArticleCategory, ArticleMedia};
+use kernel::UserId;
 
 #[derive(Default)]
 pub struct RepositoryState {
@@ -45,6 +49,8 @@ pub struct FakeRepositories {
     pub state: Arc<Mutex<RepositoryState>>,
     /// Makes `MediaRepository::create` fail, to test cleanup after a stored blob.
     pub fail_media_create: Arc<std::sync::atomic::AtomicBool>,
+    /// `(user, article, favorited at)`: one row per favorite.
+    pub favorites: Arc<Mutex<Vec<(UserId, i64, DateTime<Utc>)>>>,
 }
 
 impl FakeRepositories {
@@ -52,6 +58,7 @@ impl FakeRepositories {
         Self {
             state: Arc::new(Mutex::new(state)),
             fail_media_create: Default::default(),
+            favorites: Default::default(),
         }
     }
 }

@@ -74,6 +74,8 @@ export type ApiAction =
   | "programFavorites.load"
   | "programFavorite.add"
   | "programFavorite.remove"
+  | "articleFavorite.add"
+  | "articleFavorite.remove"
   | "audio.upload"
   | "meditation.description"
   // mood
