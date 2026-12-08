@@ -56,6 +56,9 @@ async fn test_state() -> (AppState, TempDir) {
     mood_tracker_infrastructure::migrations::migrate(&connection)
         .await
         .expect("mood tracker migrations");
+    articles_infrastructure::migrations::migrate(&connection)
+        .await
+        .expect("articles migrations");
     let store = tower_sessions_sqlx_store::SqliteStore::new(pool);
     store.migrate().await.expect("session store migrations");
     data_protection::migrate_data_protection(&connection)
@@ -93,7 +96,7 @@ async fn test_state() -> (AppState, TempDir) {
         Arc::new("http://localhost".to_owned()),
         protector.clone(),
     );
-    let articles = web_api::articles::articles_dependencies(
+    let (articles, article_favorites) = web_api::articles::articles_dependencies(
         connection.clone(),
         static_dir.path(),
         Arc::new("http://localhost".to_owned()),
@@ -108,6 +111,7 @@ async fn test_state() -> (AppState, TempDir) {
             meditation_module.sessions.clone(),
             soundscape.mixes.clone(),
             mood_tracker_entries.clone(),
+            article_favorites,
             std::path::PathBuf::from(&data_dir).join("media"),
             protector.clone(),
         ));

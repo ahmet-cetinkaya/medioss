@@ -20,6 +20,8 @@ export interface ArticleSummary {
   cover_media_id: number | null;
   /** The start of the body as plain text, for the list card; may be empty. */
   excerpt: string;
+  /** Whether the caller favorited it. */
+  favorite: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -30,6 +32,8 @@ export interface ArticleDetail {
   category_id: number;
   cover_media_id: number | null;
   body: string;
+  /** Whether the caller favorited it. */
+  favorite: boolean;
   created_at: string;
   updated_at: string;
   media: ArticleMedia[];
@@ -62,10 +66,15 @@ export const deleteArticlesCategory = (id: number) =>
     { action: "articles.category.delete" },
   );
 
-export const fetchArticles = (categoryId?: number, search?: string) => {
+export const fetchArticles = (
+  categoryId?: number,
+  search?: string,
+  favoritesOnly = false,
+) => {
   const params = new URLSearchParams();
   if (categoryId !== undefined) params.set("category_id", String(categoryId));
   if (search) params.set("search", search);
+  if (favoritesOnly) params.set("favorite", "true");
   const query = params.toString();
   const url = query
     ? `/api/articles/articles?${query}`
@@ -90,6 +99,20 @@ export const fetchArticle = (id: number) =>
   request<ArticleDetail>(`/api/articles/articles/${id}`, undefined, {
     action: "article.load",
   });
+
+export const favoriteArticle = (id: number) =>
+  request<void>(
+    `/api/articles/articles/${id}/favorite`,
+    { method: "PUT" },
+    { action: "articleFavorite.add" },
+  );
+
+export const unfavoriteArticle = (id: number) =>
+  request<void>(
+    `/api/articles/articles/${id}/favorite`,
+    { method: "DELETE" },
+    { action: "articleFavorite.remove" },
+  );
 
 export interface CreateArticlePayload {
   title: string;

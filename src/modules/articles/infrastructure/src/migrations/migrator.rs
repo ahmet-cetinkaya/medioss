@@ -10,7 +10,10 @@ pub struct Migrator;
 
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        vec![Box::new(Migration)]
+        vec![
+            Box::new(Migration),
+            Box::new(super::m20261208_000001_article_favorites::Migration),
+        ]
     }
 
     fn migration_table_name() -> DynIden {

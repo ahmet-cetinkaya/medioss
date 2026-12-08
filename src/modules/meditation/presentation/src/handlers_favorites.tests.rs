@@ -91,7 +91,7 @@ async fn list_holds_each_favorite_meditation_and_marks_it() {
     let first = seed_meditation(&app).await;
     let a_med = meditation_domain::Meditation::new(
         101,
-        "B Meditation",
+        "A Meditation",
         meditation_domain::STORED_CONTENT_TYPE,
         1,
         first.storage_key(),
@@ -101,7 +101,7 @@ async fn list_holds_each_favorite_meditation_and_marks_it() {
     .unwrap();
     let b_med = meditation_domain::Meditation::new(
         102,
-        "A Meditation",
+        "B Meditation",
         meditation_domain::STORED_CONTENT_TYPE,
         1,
         first.storage_key(),

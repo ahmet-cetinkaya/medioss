@@ -49,6 +49,9 @@ pub(crate) async fn test_state_with_cookie_secure(
     mood_tracker_infrastructure::migrations::migrate(&connection)
         .await
         .unwrap();
+    articles_infrastructure::migrations::migrate(&connection)
+        .await
+        .unwrap();
     let store = tower_sessions_sqlx_store::SqliteStore::new(pool);
     store.migrate().await.unwrap();
 
@@ -80,7 +83,7 @@ pub(crate) async fn test_state_with_cookie_secure(
         Arc::clone(&origin),
         protector.clone(),
     );
-    let articles = crate::articles::articles_dependencies(
+    let (articles, article_favorites) = crate::articles::articles_dependencies(
         connection.clone(),
         directory.path(),
         Arc::clone(&origin),
@@ -95,6 +98,7 @@ pub(crate) async fn test_state_with_cookie_secure(
             meditation_module.sessions.clone(),
             soundscape.mixes.clone(),
             mood_tracker_entries.clone(),
+            article_favorites,
             directory.path().join("media"),
             protector.clone(),
         ));

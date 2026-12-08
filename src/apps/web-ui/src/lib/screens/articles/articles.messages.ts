@@ -6,6 +6,22 @@ export const articlesMessages = defineMessages({
   allCategories: { en: "All", tr: "Tümü" },
   categoryLegend: { en: "Article category", tr: "Yazı kategorisi" },
   searchLabel: { en: "Search by title", tr: "Başlığa göre ara" },
+  showLegend: { en: "Show articles", tr: "Yazıları göster" },
+  showAll: { en: "All", tr: "Tümü" },
+  showFavorites: { en: "Favorites", tr: "Favoriler" },
+  noFavoritesTitle: {
+    en: "No favorite articles yet",
+    tr: "Henüz favori yazı yok",
+  },
+  noFavoritesText: {
+    en: "Tap the heart on an article to save it here.",
+    tr: "Bir yazıyı buraya kaydetmek için yazıdaki kalbe dokunun.",
+  },
+  favorite: { en: "Favorite", tr: "Favori" },
+  favoriteFailed: {
+    en: "Could not update your favorite. Try again.",
+    tr: "Favoriniz güncellenemedi. Yeniden deneyin.",
+  },
   uncategorized: { en: "Uncategorized", tr: "Kategorisiz" },
   noArticlesTitle: { en: "No articles yet", tr: "Henüz yazı yok" },
   noArticlesText: {

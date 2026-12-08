@@ -17,6 +17,10 @@ pub(super) fn member_actor() -> Actor {
     Actor::new(UserId::new(2), Role::Member)
 }
 
+pub(super) fn other_member_actor() -> Actor {
+    Actor::new(UserId::new(3), Role::Member)
+}
+
 pub(super) fn admin_actor() -> Actor {
     Actor::new(UserId::new(1), Role::Admin)
 }
@@ -56,9 +60,10 @@ pub(super) fn app_with_cap(max_upload_bytes: usize) -> TestApp {
             ),
         ),
         list_articles: Arc::new(
-            articles_application::queries::list_articles::ListArticlesQueryHandler::new(Arc::new(
-                repos.clone(),
-            )),
+            articles_application::queries::list_articles::ListArticlesQueryHandler::new(
+                Arc::new(repos.clone()),
+                Arc::new(repos.clone()),
+            ),
         ),
         get_daily_article: Arc::new(
             articles_application::queries::get_daily_article::GetDailyArticleQueryHandler::new(
@@ -106,7 +111,26 @@ pub(super) fn app_with_cap(max_upload_bytes: usize) -> TestApp {
             articles_application::commands::delete_article::DeleteArticleCommandHandler::new(
                 Arc::new(repos.clone()),
                 Arc::new(repos.clone()),
+                Arc::new(repos.clone()),
                 blobs.clone(),
+            ),
+        ),
+        favorite_article: Arc::new(
+            articles_application::commands::favorite_article::FavoriteArticleCommandHandler::new(
+                Arc::new(repos.clone()),
+                Arc::new(repos.clone()),
+                Arc::new(articles_application::test_support::FixedClock(chrono::Utc::now())),
+            ),
+        ),
+        unfavorite_article: Arc::new(
+            articles_application::commands::unfavorite_article::UnfavoriteArticleCommandHandler::new(
+                Arc::new(repos.clone()),
+                Arc::new(repos.clone()),
+            ),
+        ),
+        list_favorite_ids: Arc::new(
+            articles_application::queries::list_favorite_ids::ListFavoriteIdsQueryHandler::new(
+                Arc::new(repos.clone()),
             ),
         ),
         upload_media: Arc::new(

@@ -196,3 +196,7 @@ _None yet._
 ## Amendment — daily article pick
 
 Home's "Today's suggestion" card now offers an article next to the meditation (spec 0009 FR-026). FR-019 and SC-7 add the daily pick. It is an automatic rotation, not the manual featuring that Out of Scope excludes: no one chooses the article, and every article takes its turn.
+
+## Amendment — favorite articles
+
+Articles can be favorited per user and the list can show only favorites; the behavior and the contract are in spec 0016 (FR-006 to FR-011, US4, US5). FR-010 is unchanged: the favorites view keeps the newest-first order.

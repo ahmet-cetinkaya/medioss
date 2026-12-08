@@ -3,12 +3,13 @@ use std::sync::Arc;
 use super::delete_article_command::DeleteArticleCommand;
 use super::delete_article_command_validator::DeleteArticleCommandValidator;
 use crate::ports::BlobStore;
-use crate::ports::{ArticleRepository, CommandHandler, MediaRepository};
+use crate::ports::{ArticleFavoriteRepository, ArticleRepository, CommandHandler, MediaRepository};
 use crate::ApplicationError;
 
 pub struct DeleteArticleCommandHandler {
     articles: Arc<dyn ArticleRepository>,
     media: Arc<dyn MediaRepository>,
+    favorites: Arc<dyn ArticleFavoriteRepository>,
     blobs: Arc<dyn BlobStore>,
     validator: DeleteArticleCommandValidator,
 }
@@ -17,11 +18,13 @@ impl DeleteArticleCommandHandler {
     pub fn new(
         articles: Arc<dyn ArticleRepository>,
         media: Arc<dyn MediaRepository>,
+        favorites: Arc<dyn ArticleFavoriteRepository>,
         blobs: Arc<dyn BlobStore>,
     ) -> Self {
         Self {
             articles,
             media,
+            favorites,
             blobs,
             validator: Default::default(),
         }
@@ -72,6 +75,10 @@ impl CommandHandler<DeleteArticleCommand> for DeleteArticleCommandHandler {
         if !deleted && media_list.is_empty() {
             return Err(ApplicationError::NotFound);
         }
+        self.favorites
+            .delete_for_article(command.id)
+            .await
+            .map_err(ApplicationError::Repository)?;
         self.delete_media_of(media_list).await
     }
 }

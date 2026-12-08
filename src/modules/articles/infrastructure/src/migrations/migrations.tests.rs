@@ -51,9 +51,14 @@ async fn fresh_database_applies_the_schema_and_ledger() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    assert_eq!(ledger, 1, "exactly one applied migration in the ledger");
+    assert_eq!(ledger, 2, "exactly two applied migrations in the ledger");
 
-    for table in ["articles_categories", "articles", "articles_media"] {
+    for table in [
+        "articles_categories",
+        "articles",
+        "articles_media",
+        "articles_favorites",
+    ] {
         let exists: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?",
         )
@@ -74,5 +79,5 @@ async fn migrating_twice_is_a_noop() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    assert_eq!(ledger, 1);
+    assert_eq!(ledger, 2);
 }

@@ -40,7 +40,7 @@ pub async fn build_state(config: Config, database: Database, protector: Protecto
         config.upload_limits.sound_audio_bytes,
         protector.clone(),
     );
-    let articles = crate::articles::articles_dependencies(
+    let (articles, article_favorites) = crate::articles::articles_dependencies(
         database.connection.clone(),
         &config.data_dir,
         origin(),
@@ -55,6 +55,7 @@ pub async fn build_state(config: Config, database: Database, protector: Protecto
             Arc::clone(&meditation_module.sessions),
             Arc::clone(&soundscape.mixes),
             Arc::clone(&mood_tracker_entries),
+            article_favorites,
             config.data_dir.join("media").join("identity"),
             protector.clone(),
         ));

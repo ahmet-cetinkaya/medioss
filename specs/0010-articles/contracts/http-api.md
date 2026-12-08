@@ -26,11 +26,13 @@ Base path: `/api/articles`. Errors use the existing error-mapping shapes (400 va
 | Update article | `PUT /api/articles/articles/{id}` | admin | FR-016, FR-018 |
 | Delete article | `DELETE /api/articles/articles/{id}` | admin | FR-017 |
 | Today's article | `GET /api/articles/daily-article` | signed-in | FR-019 |
+| Favorite / unfavorite | `PUT` / `DELETE /api/articles/articles/{id}/favorite` | signed-in | spec 0016 FR-007 |
 
 - List item shape: `{ id, title, categoryId, categoryName, coverMediaId?, createdAt, updatedAt }`, newest first.
 - Detail shape: list fields plus `body` (raw markdown) and `media: [{ id, kind, contentType, byteSize }]` for every embed the body references plus the cover; unknown `media://` ids in the body are reported in the detail as `brokenMediaIds: string[]` so the UI can render a placeholder (FR-015 adjacency).
 - Create/update body: `{ title, categoryId, coverMediaId?, body }`; validation (incl. a `media://` id or cover id that is unknown or claimed by another article) → 400 with field errors; unknown category → 404; saving claims the referenced media article-scoped and deletes this article's now-unreferenced media (FR-018).
-- Delete → `204`; all media rows and blobs removed.
+- Delete → `204`; all media rows and blobs removed, and the article's favorites.
+- Spec 0016 adds `favorite: boolean` to the list item and detail shapes and the `favorite=true` list filter (additive).
 - Today's article → `200` with one item in the list item shape (no body), or `204` when there are no articles. The pick changes at UTC midnight.
 
 ## Media

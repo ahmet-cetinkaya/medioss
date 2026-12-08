@@ -1,7 +1,7 @@
 // What the Articles screen shows, shared by the header search, the header
 // category dropdown and the content: the open article (from the path), the
-// search and the chosen category (`?q=` and `?category=`, like the Library),
-// and the category list, loaded once. No browser access at module top level:
+// search, the chosen category and the favorites view (`?q=`, `?category=` and
+// `?favorites=1`, like the Library), and the category list, loaded once. No browser access at module top level:
 // consumers call `connect()` from `onMount`; it reads the address and follows
 // back/forward (`popstate`).
 
@@ -19,12 +19,17 @@ import {
 
 export { ALL_CATEGORIES };
 
+/** The two values of the "Show articles" dropdown. */
+export const SHOW_ALL = "all";
+export const SHOW_FAVORITES = "favorites";
+
 const LIST_PATH = "/articles/";
 
 class ArticlesBrowse {
   #articleId = $state<number | null>(null);
   #query = $state("");
   #category = $state<string>(ALL_CATEGORIES);
+  #favoritesOnly = $state(false);
   #categories = $state<ArticleCategory[]>([]);
   #categoriesLoad: Promise<void> | null = null;
   #connections = 0;
@@ -51,12 +56,30 @@ class ArticlesBrowse {
     this.#pushList();
   }
 
+  /** Whether only the caller's favorite articles are listed. */
+  get favoritesOnly(): boolean {
+    return this.#favoritesOnly;
+  }
+
+  /** The "Show articles" dropdown value; choosing puts it in the address. */
+  get show(): string {
+    return this.#favoritesOnly ? SHOW_FAVORITES : SHOW_ALL;
+  }
+
+  set show(value: string) {
+    const favoritesOnly = value === SHOW_FAVORITES;
+    if (favoritesOnly === this.#favoritesOnly) return;
+    this.#favoritesOnly = favoritesOnly;
+    this.#pushList();
+  }
+
   /** The categories, once loaded; empty while loading or after a failure. */
   get categories(): readonly ArticleCategory[] {
     return this.#categories;
   }
 
-  /** Whether a search or a category narrows the list. */
+  /** Whether a search or a category narrows the list. The favorites view
+   *  is a view, not a narrowing: its own empty message covers it. */
   get filtered(): boolean {
     return this.#query !== "" || this.#category !== ALL_CATEGORIES;
   }
@@ -94,6 +117,7 @@ class ArticlesBrowse {
     const filters = readFilters(window.location.search);
     this.#query = filters.query;
     this.#category = filters.category;
+    this.#favoritesOnly = filters.favorites;
     this.#dropUnknownCategory();
   };
 
@@ -118,7 +142,7 @@ class ArticlesBrowse {
     this.#pushList();
   };
 
-  /** Clears the search and the category. */
+  /** Clears the search and the category; the favorites view stays. */
   clearFilters = (): void => {
     this.#category = ALL_CATEGORIES;
     this.submit("");
@@ -141,6 +165,7 @@ class ArticlesBrowse {
     url.search = writeFilters({
       query: this.#query,
       category: this.#category,
+      favorites: this.#favoritesOnly,
     });
     return url;
   }

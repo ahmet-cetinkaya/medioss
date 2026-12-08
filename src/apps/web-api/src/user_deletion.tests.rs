@@ -4,6 +4,8 @@
 
 use std::sync::Arc;
 
+use articles_application::ports::ArticleFavoriteRepository;
+use articles_infrastructure::persistence::SeaOrmArticleFavoriteRepository;
 use chrono::{Duration, Utc};
 use identity_presentation::UserDeletionListener;
 use kernel::UserId;
@@ -54,6 +56,9 @@ impl TestDatabase {
         mood_tracker_infrastructure::migrations::migrate(&connection)
             .await
             .unwrap();
+        articles_infrastructure::migrations::migrate(&connection)
+            .await
+            .unwrap();
         let protector = crate::test_support::test_protector(&connection).await;
         Self {
             _directory: directory,
@@ -86,6 +91,10 @@ fn program_favorites(database: &TestDatabase) -> SeaOrmProgramFavoriteRepository
     SeaOrmProgramFavoriteRepository::new(database.connection.clone())
 }
 
+fn article_favorites(database: &TestDatabase) -> SeaOrmArticleFavoriteRepository {
+    SeaOrmArticleFavoriteRepository::new(database.connection.clone())
+}
+
 fn playback(database: &TestDatabase) -> SeaOrmPlaybackRepository {
     SeaOrmPlaybackRepository::new(database.connection.clone())
 }
@@ -115,6 +124,7 @@ fn listener(
         Arc::new(sessions(database)),
         Arc::new(mixes(database)),
         Arc::new(moods(database)),
+        Arc::new(article_favorites(database)),
         media_root.to_path_buf(),
         database.protector.clone(),
     )
@@ -145,6 +155,13 @@ async fn seed_session(database: &TestDatabase, user_id: UserId) {
     let started = Utc::now();
     sessions(database)
         .record_if_new(user_id, 1, started, started + Duration::minutes(10))
+        .await
+        .unwrap();
+}
+
+async fn seed_article_favorite(database: &TestDatabase, user_id: UserId) {
+    article_favorites(database)
+        .add(user_id, 1, Utc::now())
         .await
         .unwrap();
 }
@@ -214,6 +231,8 @@ async fn on_user_deleted_purges_every_module_but_leaves_other_users_intact() {
     seed_favorite(&database, kept).await;
     seed_program_favorite(&database, gone).await;
     seed_program_favorite(&database, kept).await;
+    seed_article_favorite(&database, gone).await;
+    seed_article_favorite(&database, kept).await;
     seed_playback(&database, gone, 3_000).await;
     seed_playback(&database, kept, 4_000).await;
     seed_mix(&database, gone, "Gone Mix").await;
@@ -257,6 +276,18 @@ async fn on_user_deleted_purges_every_module_but_leaves_other_users_intact() {
         .is_empty());
     assert_eq!(
         program_favorites(&database)
+            .list_for_user(kept)
+            .await
+            .unwrap(),
+        vec![1]
+    );
+    assert!(article_favorites(&database)
+        .list_for_user(gone)
+        .await
+        .unwrap()
+        .is_empty());
+    assert_eq!(
+        article_favorites(&database)
             .list_for_user(kept)
             .await
             .unwrap(),

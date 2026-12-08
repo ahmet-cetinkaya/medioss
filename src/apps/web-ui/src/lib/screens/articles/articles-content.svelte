@@ -21,6 +21,7 @@
   import { t } from "$lib/i18n/translate";
   import ArticleCard from "./article-card.svelte";
   import ArticleReader from "./article-reader.svelte";
+  import ArticlesShowFilter from "./articles-show-filter.svelte";
   import { parseArticleId } from "./article-id";
   import {
     ALL_CATEGORIES,
@@ -46,6 +47,7 @@
             ? undefined
             : Number(browse.category),
           browse.query || undefined,
+          browse.favoritesOnly,
         ),
       ]);
       if (ticket !== latest) return;
@@ -58,6 +60,7 @@
   $effect(() => {
     void browse.category;
     void browse.query;
+    void browse.favoritesOnly;
     if (browse.articleId === null) void load();
   });
 
@@ -71,6 +74,9 @@
           : "ready",
   );
   const groups = $derived(groupArticles(articles ?? [], browse.categories));
+  // The favorites view has its own empty message unless a search or a
+  // category narrows it further.
+  const noFavorites = $derived(browse.favoritesOnly && !browse.filtered);
   const errorMessage = $derived(
     t(failureMessage(failure, m.loadFailed).message),
   );
@@ -93,15 +99,28 @@
   <ArticleReader id={browse.articleId} onBack={browse.showList} />
 {:else}
   <div class="flex flex-col gap-6">
+    <ArticlesShowFilter class="md:hidden" />
     <RegionState
       {status}
       {errorMessage}
       onRetry={load}
-      emptyTitle={t(browse.filtered ? m.noMatchesTitle : m.noArticlesTitle)}
-      emptyText={t(browse.filtered ? m.noMatchesText : m.noArticlesText)}
+      emptyTitle={t(
+        noFavorites
+          ? m.noFavoritesTitle
+          : browse.filtered
+            ? m.noMatchesTitle
+            : m.noArticlesTitle,
+      )}
+      emptyText={t(
+        noFavorites
+          ? m.noFavoritesText
+          : browse.filtered
+            ? m.noMatchesText
+            : m.noArticlesText,
+      )}
     >
       {#snippet emptyAction()}
-        {#if browse.filtered}
+        {#if browse.filtered && !noFavorites}
           <Button variant="secondary" onclick={browse.clearFilters}>
             {t(m.clearFilters)}
           </Button>
@@ -129,6 +148,8 @@
                     excerpt={article.excerpt}
                     coverUrl={coverUrl(article)}
                     artworkSeed={article.id}
+                    favorite={article.favorite}
+                    favoriteLabel={t(m.favorite)}
                   />
                 </li>
               {/each}

@@ -1,7 +1,9 @@
 use super::*;
+use crate::ports::ArticleFavoriteRepository;
 use crate::test_support::{FakeBlobStore, FakeRepositories, RepositoryState};
 use articles_domain::{Article, ArticleCategory, ArticleMedia, MediaKind};
 use chrono::{Duration, Utc};
+use kernel::UserId;
 use std::sync::Arc;
 
 #[tokio::test]
@@ -25,6 +27,7 @@ async fn delete_removes_article_rows_and_blobs() {
         next_article_id: 5,
         next_media_id: 1,
     });
+    repo.add(UserId::new(1), 5, Utc::now()).await.unwrap();
     let blobs = std::sync::Arc::new(FakeBlobStore::new());
     blobs
         .blobs
@@ -32,6 +35,7 @@ async fn delete_removes_article_rows_and_blobs() {
         .unwrap()
         .insert("articles/blob-1.webp".into(), vec![1, 2, 3]);
     let handler = DeleteArticleCommandHandler::new(
+        Arc::new(repo.clone()),
         Arc::new(repo.clone()),
         Arc::new(repo.clone()),
         blobs.clone(),
@@ -42,6 +46,7 @@ async fn delete_removes_article_rows_and_blobs() {
         .unwrap();
     assert!(repo.state.lock().unwrap().articles.is_empty());
     assert!(repo.state.lock().unwrap().media.is_empty());
+    assert!(repo.ids_for_user(UserId::new(1)).await.unwrap().is_empty());
     assert_eq!(
         blobs.deleted.lock().unwrap().as_slice(),
         ["articles/blob-1.webp"]
@@ -52,6 +57,7 @@ async fn delete_removes_article_rows_and_blobs() {
 async fn missing_article_is_not_found() {
     let repo = FakeRepositories::default();
     let handler = DeleteArticleCommandHandler::new(
+        Arc::new(repo.clone()),
         Arc::new(repo.clone()),
         Arc::new(repo.clone()),
         std::sync::Arc::new(FakeBlobStore::new()),

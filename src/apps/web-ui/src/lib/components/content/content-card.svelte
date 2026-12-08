@@ -15,7 +15,8 @@
   `progress` (0..1, overlay only: a thin fill bar at the cover's bottom edge,
   drawn only above 0) with `progressLabel` (the localized state, e.g.
   "40% complete" or "Completed", read by screen readers since the bar and
-  the check badge are decorative), `compact` (smaller artwork, text and
+  the check badge are decorative), `favorite` (a heart badge at the top
+  right, spec 0016) with `favoriteLabel` (its screen-reader text), `compact` (smaller artwork, text and
   spacing for horizontal rows; default false), `aspect` ("4/3" | "3/4" |
   "3/2" thumbnail ratio; default "4/3", or "3/2" when `compact`; "fill"
   grows the cover to the height its flex parent gives the card, at least
@@ -30,6 +31,7 @@
   import AppIcon from "$lib/components/icons/app-icon.svelte";
   import { cn } from "$lib/utils.js";
   import CoverOverlay from "./cover-overlay.svelte";
+  import FavoriteBadge from "./favorite-badge.svelte";
   import GeneratedArtwork from "./generated-artwork.svelte";
 
   type Aspect = "4/3" | "3/4" | "3/2" | "fill";
@@ -53,6 +55,8 @@
     artworkSeed: string | number;
     artworkCategory: ArtworkCategory;
     completed?: boolean;
+    favorite?: boolean;
+    favoriteLabel?: string;
     headingLevel?: 2 | 3 | 4;
     actions?: Snippet;
     compact?: boolean;
@@ -74,6 +78,8 @@
     artworkSeed,
     artworkCategory,
     completed = false,
+    favorite = false,
+    favoriteLabel = "",
     headingLevel = 3,
     actions,
     compact = false,
@@ -161,15 +167,30 @@
           class="absolute inset-0 bg-(image:--gradient-image-wash)"
         ></span>
       {/if}
-      {#if completed}
+      {#if completed || favorite}
         <span
-          aria-hidden="true"
           class={cn(
-            "absolute flex items-center justify-center rounded-full bg-surface-solid text-success",
-            compact ? "top-2 right-2 size-6" : "top-3 right-3 size-7",
+            "absolute flex items-center gap-1",
+            compact ? "top-2 right-2" : "top-3 right-3",
           )}
         >
-          <AppIcon name="check" size={14} />
+          {#if completed}
+            <span
+              aria-hidden="true"
+              class={cn(
+                "flex items-center justify-center rounded-full bg-surface-solid text-success",
+                compact ? "size-6" : "size-7",
+              )}
+            >
+              <AppIcon name="check" size={14} />
+            </span>
+          {/if}
+          {#if favorite}
+            <FavoriteBadge
+              label={favoriteLabel}
+              class={compact ? "size-6" : "size-7"}
+            />
+          {/if}
         </span>
       {/if}
     </span>

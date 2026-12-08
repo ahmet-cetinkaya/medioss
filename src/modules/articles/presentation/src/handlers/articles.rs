@@ -4,6 +4,7 @@ use articles_application::commands::update_article::UpdateArticleCommand;
 use articles_application::queries::get_article::GetArticleQuery;
 use articles_application::queries::get_daily_article::GetDailyArticleQuery;
 use articles_application::queries::list_articles::ListArticlesQuery;
+use articles_application::queries::list_favorite_ids::ListFavoriteIdsQuery;
 use articles_domain::Article;
 use axum::{
     extract::{Path, Query, State},
@@ -13,11 +14,13 @@ use axum::{
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 use crate::extractors::{AdminActor, CurrentActor};
 use crate::router::SharedDependencies;
 use crate::support::error_mapping::status_for;
 use crate::support::origin_guard::origin;
+use kernel::UserId;
 
 #[derive(Serialize)]
 pub(crate) struct ArticleDto {
@@ -41,19 +44,23 @@ impl From<Article> for ArticleDto {
     }
 }
 
-/// A list entry: the article plus a short plain-text excerpt of its body.
+/// A list entry: the article, a short plain-text excerpt of its body and
+/// whether the caller favorited it.
 #[derive(Serialize)]
 pub(crate) struct ArticleSummaryDto {
     #[serde(flatten)]
     article: ArticleDto,
     excerpt: String,
+    favorite: bool,
 }
-impl From<Article> for ArticleSummaryDto {
-    fn from(value: Article) -> Self {
+impl ArticleSummaryDto {
+    fn new(value: Article, favorite_ids: &HashSet<i64>) -> Self {
         let excerpt = articles_domain::excerpt(&value.body);
+        let favorite = favorite_ids.contains(&value.id);
         Self {
             article: value.into(),
             excerpt,
+            favorite,
         }
     }
 }
@@ -73,6 +80,7 @@ pub(crate) struct ArticleDetailDto {
     body: String,
     media: Vec<MediaDto>,
     broken_media_ids: Vec<i64>,
+    favorite: bool,
 }
 
 #[derive(Deserialize)]
@@ -87,6 +95,9 @@ pub(crate) struct ArticleInput {
 pub(crate) struct ListFilter {
     category_id: Option<i64>,
     search: Option<String>,
+    /// `favorite=true` lists only the caller's favorites.
+    #[serde(default)]
+    favorite: bool,
 }
 
 pub(crate) fn register(router: Router<SharedDependencies>) -> Router<SharedDependencies> {
@@ -119,23 +130,48 @@ async fn daily_article(
     })
 }
 
+/// The favorite flag is decoration, so a failed read degrades to "nothing is
+/// a favorite" and a warning instead of failing the whole response.
+async fn caller_favorite_ids(deps: &SharedDependencies, user_id: UserId) -> HashSet<i64> {
+    match deps
+        .list_favorite_ids
+        .handle(ListFavoriteIdsQuery { user_id })
+        .await
+    {
+        Ok(ids) => ids,
+        Err(error) => {
+            tracing::warn!(%error, "favorite ids unavailable; serving favorite=false");
+            HashSet::new()
+        }
+    }
+}
+
 async fn list_articles(
-    CurrentActor(_actor): CurrentActor,
+    CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
     Query(filter): Query<ListFilter>,
 ) -> Result<Json<Vec<ArticleSummaryDto>>, StatusCode> {
-    deps.list_articles
+    let user_id = actor.user_id();
+    let items = deps
+        .list_articles
         .handle(ListArticlesQuery {
             category_id: filter.category_id,
             search: filter.search,
+            favorites_of: filter.favorite.then_some(user_id),
         })
         .await
-        .map(|items| Json(items.into_iter().map(Into::into).collect()))
-        .map_err(status_for)
+        .map_err(status_for)?;
+    let favorite_ids = caller_favorite_ids(&deps, user_id).await;
+    Ok(Json(
+        items
+            .into_iter()
+            .map(|article| ArticleSummaryDto::new(article, &favorite_ids))
+            .collect(),
+    ))
 }
 
 async fn get_article(
-    CurrentActor(_actor): CurrentActor,
+    CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
     Path(id): Path<i64>,
 ) -> Result<Json<ArticleDetailDto>, StatusCode> {
@@ -145,6 +181,9 @@ async fn get_article(
         .await
         .map_err(status_for)?;
     let article = detail.article;
+    let favorite = caller_favorite_ids(&deps, actor.user_id())
+        .await
+        .contains(&article.id);
     Ok(Json(ArticleDetailDto {
         article: article.clone().into(),
         body: article.body,
@@ -159,6 +198,7 @@ async fn get_article(
             })
             .collect(),
         broken_media_ids: detail.broken_media_ids,
+        favorite,
     }))
 }
 
