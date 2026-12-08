@@ -155,6 +155,28 @@ export async function reorderProgramMeditations(
   return result.meditation_ids;
 }
 
+export async function fetchFavoritePrograms(): Promise<Program[]> {
+  return request<Program[]>("/api/meditation/programs/favorites", undefined, {
+    action: "programFavorites.load",
+  });
+}
+
+export async function favoriteProgram(id: number): Promise<void> {
+  await request(
+    `/api/meditation/programs/${id}/favorite`,
+    { method: "PUT" },
+    { action: "programFavorite.add" },
+  );
+}
+
+export async function unfavoriteProgram(id: number): Promise<void> {
+  await request(
+    `/api/meditation/programs/${id}/favorite`,
+    { method: "DELETE" },
+    { action: "programFavorite.remove" },
+  );
+}
+
 /** Same-origin media and download addresses (used by `<img>`, `<audio>`, `<a>`). */
 export function programCoverUrl(id: number, version?: number): string {
   const url = `/api/meditation/programs/${id}/cover`;

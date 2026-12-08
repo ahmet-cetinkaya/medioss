@@ -11,7 +11,7 @@ use crate::ports::{
 };
 use crate::ApplicationError;
 
-/// The caller's favorite meditations, most recently favorited first, each
+/// The caller's favorite meditations, in name order, each
 /// with the programs it belongs to.
 pub struct ListFavoriteMeditationsQueryHandler {
     validator: ListFavoriteMeditationsQueryValidator,
@@ -78,12 +78,12 @@ impl QueryHandler<ListFavoriteMeditationsQuery> for ListFavoriteMeditationsQuery
         query: ListFavoriteMeditationsQuery,
     ) -> Result<Self::Output, ApplicationError> {
         self.validator.validate(&query)?;
-        let ordered_ids = self
+        let favorite_ids = self
             .favorites
-            .list_for_user(query.user_id)
+            .ids_for_user(query.user_id)
             .await
             .map_err(ApplicationError::Repository)?;
-        let mut library = self
+        let library = self
             .meditations
             .list_all()
             .await
@@ -91,11 +91,12 @@ impl QueryHandler<ListFavoriteMeditationsQuery> for ListFavoriteMeditationsQuery
         // Favorite rows are not cascaded away on every path, so a favorite
         // whose meditation is gone is skipped rather than failing the list.
         let mut programs = self.programs_by_meditation().await?;
-        let mut listed = Vec::with_capacity(ordered_ids.len());
-        for id in ordered_ids {
-            if let Some(position) = library.iter().position(|meditation| meditation.id() == id) {
+        let mut listed = Vec::new();
+        for meditation in library {
+            let id = meditation.id();
+            if favorite_ids.contains(&id) {
                 listed.push(FavoriteEntry {
-                    meditation: library.swap_remove(position),
+                    meditation,
                     programs: programs.remove(&id).unwrap_or_default(),
                 });
             }

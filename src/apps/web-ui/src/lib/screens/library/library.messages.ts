@@ -18,6 +18,23 @@ export const libraryMessages = defineMessages({
     en: "Tap the heart in the Player to save a meditation here.",
     tr: "Bir meditasyonu buraya kaydetmek için Oynatıcı'daki kalbe dokunun.",
   },
+  favoriteProgramsHeading: { en: "Favorite programs", tr: "Favori programlar" },
+  favoriteMeditationsHeading: {
+    en: "Favorite meditations",
+    tr: "Favori meditasyonlar",
+  },
+  favoriteProgramsFailed: {
+    en: "Could not load your favorite programs. Try again.",
+    tr: "Favori programlarınız yüklenemedi. Yeniden deneyin.",
+  },
+  favoriteProgramsEmptyTitle: {
+    en: "No favorite programs yet",
+    tr: "Henüz favori program yok",
+  },
+  favoriteProgramsEmptyText: {
+    en: "Tap the heart on a program to save it here.",
+    tr: "Bir programı buraya kaydetmek için programdaki kalbe dokunun.",
+  },
   favoriteProgram: { en: "Program: {names}", tr: "Program: {names}" },
   favoritePrograms: { en: "Programs: {names}", tr: "Programlar: {names}" },
   filterEmptyTitle: {

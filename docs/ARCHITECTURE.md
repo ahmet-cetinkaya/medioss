@@ -401,19 +401,22 @@ Commands and queries are separated as an **organizational** discipline, nothing 
 
 ---
 
-## Favorite Meditations API
+## Favorite Meditations and Programs API
 
-The `meditation` module stores each user's favorites in `meditation_favorites` (`user_id`, `meditation_id`, `created_at`; primary key on the first two). The routes need a session. The two write routes also check the `Origin` header.
+The `meditation` module stores each user's favorite meditations in `meditation_favorites` (`user_id`, `meditation_id`, `created_at`; primary key on the first two) and favorite programs in `meditation_program_favorites` (`user_id`, `program_id`, `created_at`; primary key on the first two). Both are plain text, not sealed (spec 0015). The routes need a session. The write routes also check the `Origin` header.
 
 | Route | Result |
 | --- | --- |
 | `PUT /api/meditation/{id}/favorite` | `204`. Idempotent. `404` if the meditation does not exist. |
 | `DELETE /api/meditation/{id}/favorite` | `204`. Idempotent: `204` even if it was not a favorite. `404` if the meditation does not exist. |
-| `GET /api/meditation/favorites` | `200`, a JSON array of the caller's favorite meditations, most recently favorited first. Each item has the `MeditationResponse` shape with `"favorite": true`. |
+| `GET /api/meditation/favorites` | `200`, a JSON array of the caller's favorite meditations, in name order. Each item has the `MeditationResponse` shape with `"favorite": true`. |
+| `PUT /api/meditation/programs/{id}/favorite` | `204`. Idempotent. `404` if the program does not exist. |
+| `DELETE /api/meditation/programs/{id}/favorite` | `204`. Idempotent: `204` even if it was not a favorite. `404` if the program does not exist. |
+| `GET /api/meditation/programs/favorites` | `200`, a JSON array of the caller's favorite programs, in name order. Each item has the `ProgramResponse` shape with `"favorite": true`. |
 
-Every `MeditationResponse` that is made for the caller (library, daily suggestion, detail, program members) has a boolean `favorite`. The upload and description-update replies always send `"favorite": false`. Deleting a meditation or a user removes the matching favorite rows.
+Every `MeditationResponse` that is made for the caller (library, daily suggestion, detail, program members) and every `ProgramResponse` (list, detail, favorites) has a boolean `favorite`. The upload and description-update replies always send `"favorite": false`. Deleting a meditation, a program or a user removes the matching favorite rows.
 
-Known limit: export/import does not carry favorites. The portability module is not changed.
+Known limit: export/import does not carry meditation or program favorites. The portability module is not changed.
 
 ## Runtime Data and Media Security
 

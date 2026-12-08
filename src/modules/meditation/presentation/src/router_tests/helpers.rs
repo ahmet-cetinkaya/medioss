@@ -21,6 +21,7 @@ use meditation_application::commands::delete_note::DeleteNoteCommandHandler;
 use meditation_application::commands::delete_program::DeleteProgramCommandHandler;
 use meditation_application::commands::delete_tag::DeleteTagCommandHandler;
 use meditation_application::commands::favorite_meditation::FavoriteMeditationCommandHandler;
+use meditation_application::commands::favorite_program::FavoriteProgramCommandHandler;
 use meditation_application::commands::record_completion::RecordCompletionCommandHandler;
 use meditation_application::commands::record_position::RecordPositionCommandHandler;
 use meditation_application::commands::remove_member::RemoveMemberCommandHandler;
@@ -33,11 +34,13 @@ use meditation_application::commands::set_completed::SetCompletedCommandHandler;
 use meditation_application::commands::set_meditation_tags::SetMeditationTagsCommandHandler;
 use meditation_application::commands::set_program_category::SetProgramCategoryCommandHandler;
 use meditation_application::commands::unfavorite_meditation::UnfavoriteMeditationCommandHandler;
+use meditation_application::commands::unfavorite_program::UnfavoriteProgramCommandHandler;
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommandHandler;
 use meditation_application::commands::update_note::UpdateNoteCommandHandler;
 use meditation_application::commands::update_program::UpdateProgramCommandHandler;
 use meditation_application::commands::update_program_order::UpdateProgramOrderCommandHandler;
 use meditation_application::commands::upload_meditation::UploadMeditationCommandHandler;
+use meditation_application::ports::ProgramFavoriteRepository;
 use meditation_application::queries::get_continue_program::GetContinueProgramQueryHandler;
 use meditation_application::queries::get_daily_suggestion::GetDailySuggestionQueryHandler;
 use meditation_application::queries::get_meditation::GetMeditationQueryHandler;
@@ -48,6 +51,8 @@ use meditation_application::queries::get_user_statistics::GetUserStatisticsQuery
 use meditation_application::queries::list_categories::ListCategoriesQueryHandler;
 use meditation_application::queries::list_favorite_ids::ListFavoriteIdsQueryHandler;
 use meditation_application::queries::list_favorite_meditations::ListFavoriteMeditationsQueryHandler;
+use meditation_application::queries::list_favorite_program_ids::ListFavoriteProgramIdsQueryHandler;
+use meditation_application::queries::list_favorite_programs::ListFavoriteProgramsQueryHandler;
 use meditation_application::queries::list_library::ListLibraryQueryHandler;
 use meditation_application::queries::list_notes::ListNotesQueryHandler;
 use meditation_application::queries::list_offered_tags::ListOfferedTagsQueryHandler;
@@ -58,8 +63,8 @@ use meditation_application::queries::list_tags::ListTagsQueryHandler;
 use meditation_application::test_support::{
     FakeBlobStore, FakeCategoryRepository, FakeConverter, FakeCoverValidator,
     FakeFavoriteRepository, FakeMeditationRepository, FakeMembershipRepository, FakeNoteRepository,
-    FakePlaybackRepository, FakeProgramRepository, FakeSessionRepository, FakeValidator,
-    FixedClock, RepoState,
+    FakePlaybackRepository, FakeProgramFavoriteRepository, FakeProgramRepository,
+    FakeSessionRepository, FakeValidator, FixedClock, RepoState,
 };
 
 use crate::{meditation_router, MeditationDependencies};
@@ -96,6 +101,8 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
         Arc::new(FakeNoteRepository(state.clone()));
     let favorites: Arc<dyn meditation_application::ports::FavoriteRepository> =
         Arc::new(FakeFavoriteRepository(state.clone()));
+    let program_favorites: Arc<dyn ProgramFavoriteRepository> =
+        Arc::new(FakeProgramFavoriteRepository(state.clone()));
     let tags: Arc<dyn meditation_application::ports::TagRepository> = Arc::new(
         meditation_application::test_support::FakeTagRepository(state.clone()),
     );
@@ -143,6 +150,7 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
             programs.clone(),
             memberships.clone(),
             meditations.clone(),
+            program_favorites.clone(),
             store_port.clone(),
         )),
         list_programs: Arc::new(ListProgramsQueryHandler::new(programs.clone())),
@@ -264,6 +272,15 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
             meditations.clone(),
             favorites.clone(),
         )),
+        favorite_program: Arc::new(FavoriteProgramCommandHandler::new(
+            programs.clone(),
+            program_favorites.clone(),
+            clock.clone(),
+        )),
+        unfavorite_program: Arc::new(UnfavoriteProgramCommandHandler::new(
+            programs.clone(),
+            program_favorites.clone(),
+        )),
         list_favorite_meditations: Arc::new(ListFavoriteMeditationsQueryHandler::new(
             meditations.clone(),
             favorites.clone(),
@@ -271,6 +288,13 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
             programs.clone(),
         )),
         list_favorite_ids: Arc::new(ListFavoriteIdsQueryHandler::new(favorites)),
+        list_favorite_programs: Arc::new(ListFavoriteProgramsQueryHandler::new(
+            programs.clone(),
+            program_favorites.clone(),
+        )),
+        list_favorite_program_ids: Arc::new(ListFavoriteProgramIdsQueryHandler::new(
+            program_favorites,
+        )),
         list_notes: Arc::new(ListNotesQueryHandler::new(meditations, notes)),
         get_continue_program: Arc::new(GetContinueProgramQueryHandler::new(
             playback.clone(),

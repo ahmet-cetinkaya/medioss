@@ -8,6 +8,7 @@ mod m20260926_000001_meditation_create_schema;
 mod m20261008_000001_meditation_v1_additions;
 mod m20261026_000001_meditation_favorites;
 mod m20261204_000001_meditation_tags;
+mod m20261207_000001_program_favorites;
 
 pub use m20260926_000001_meditation_create_schema::Migration;
 
@@ -32,6 +33,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261008_000001_meditation_v1_additions::Migration),
             Box::new(m20261026_000001_meditation_favorites::Migration),
             Box::new(m20261204_000001_meditation_tags::Migration),
+            Box::new(m20261207_000001_program_favorites::Migration),
         ]
     }
 

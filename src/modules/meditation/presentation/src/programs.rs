@@ -1,5 +1,7 @@
 //! Program handlers (spec FR-025..028): list, read, create, update, delete.
 //! Management routes are admin-gated; reads are authenticated.
+use std::collections::HashSet;
+
 use axum::{
     extract::{Multipart, Path, State},
     http::{HeaderMap, StatusCode},
@@ -30,11 +32,13 @@ pub struct ProgramResponse {
     /// The requesting user's completed share; every program surface must
     /// show it, so an empty program reports `0.0` rather than omitting it.
     pub progress: f64,
+    pub favorite: bool,
 }
 
 pub(crate) fn program_response(
     program: &meditation_application::ports::Program,
     progress: f64,
+    favorite: bool,
 ) -> ProgramResponse {
     ProgramResponse {
         id: program.id,
@@ -44,6 +48,25 @@ pub(crate) fn program_response(
         category_id: program.category_id,
         created_at: program.created_at.to_rfc3339(),
         progress,
+        favorite,
+    }
+}
+
+pub(crate) async fn caller_favorite_program_ids(
+    deps: &SharedDependencies,
+    user_id: kernel::UserId,
+) -> HashSet<i64> {
+    use meditation_application::queries::list_favorite_program_ids::ListFavoriteProgramIdsQuery;
+    match deps
+        .list_favorite_program_ids
+        .handle(ListFavoriteProgramIdsQuery { user_id })
+        .await
+    {
+        Ok(ids) => ids,
+        Err(error) => {
+            tracing::warn!(%error, "favorite program ids unavailable; serving favorite=false");
+            HashSet::new()
+        }
     }
 }
 
@@ -85,6 +108,7 @@ pub async fn programs(
     CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
 ) -> Result<Json<Vec<ProgramResponse>>, ApiError> {
+    let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
     let listed = deps
         .list_programs
         .handle(ListProgramsQuery)
@@ -93,7 +117,8 @@ pub async fn programs(
     let mut responses = Vec::with_capacity(listed.len());
     for program in &listed {
         let progress = progress_for(&deps, actor.user_id(), program.id).await;
-        responses.push(program_response(program, progress));
+        let favorite = favorite_ids.contains(&program.id);
+        responses.push(program_response(program, progress, favorite));
     }
     Ok(Json(responses))
 }
@@ -104,6 +129,7 @@ pub async fn program(
     State(deps): State<SharedDependencies>,
     Path(id): Path<i64>,
 ) -> Result<Json<ProgramResponse>, ApiError> {
+    let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
     let found = deps
         .programs
         .find_by_id(id)
@@ -114,7 +140,8 @@ pub async fn program(
             meditation_application::ApplicationError::NotFound,
         ))?;
     let progress = progress_for(&deps, actor.user_id(), id).await;
-    Ok(Json(program_response(&found, progress)))
+    let favorite = favorite_ids.contains(&found.id);
+    Ok(Json(program_response(&found, progress, favorite)))
 }
 
 /// `POST /meditation/programs` — admin multipart create (title,
@@ -167,7 +194,10 @@ pub async fn create_program(
         })
         .await
         .map_err(ApiError::Application)?;
-    Ok((StatusCode::CREATED, Json(program_response(&program, 0.0))))
+    Ok((
+        StatusCode::CREATED,
+        Json(program_response(&program, 0.0, false)),
+    ))
 }
 
 #[derive(Deserialize)]

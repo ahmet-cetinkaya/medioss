@@ -4,7 +4,10 @@ use super::delete_program_command::DeleteProgramCommand;
 use super::delete_program_command::UNFILED;
 use super::delete_program_command_validator::DeleteProgramCommandValidator;
 use crate::ports::CommandHandler;
-use crate::ports::{BlobStore, MeditationRepository, MembershipRepository, ProgramRepository};
+use crate::ports::{
+    BlobStore, MeditationRepository, MembershipRepository, ProgramFavoriteRepository,
+    ProgramRepository,
+};
 use crate::ApplicationError;
 
 pub struct DeleteProgramCommandHandler {
@@ -12,6 +15,7 @@ pub struct DeleteProgramCommandHandler {
     programs: Arc<dyn ProgramRepository>,
     memberships: Arc<dyn MembershipRepository>,
     meditations: Arc<dyn MeditationRepository>,
+    program_favorites: Arc<dyn ProgramFavoriteRepository>,
     store: Arc<dyn BlobStore>,
 }
 
@@ -20,6 +24,7 @@ impl DeleteProgramCommandHandler {
         programs: Arc<dyn ProgramRepository>,
         memberships: Arc<dyn MembershipRepository>,
         meditations: Arc<dyn MeditationRepository>,
+        program_favorites: Arc<dyn ProgramFavoriteRepository>,
         store: Arc<dyn BlobStore>,
     ) -> Self {
         Self {
@@ -27,6 +32,7 @@ impl DeleteProgramCommandHandler {
             programs,
             memberships,
             meditations,
+            program_favorites,
             store,
         }
     }
@@ -86,6 +92,10 @@ impl CommandHandler<DeleteProgramCommand> for DeleteProgramCommandHandler {
                 .await
                 .map_err(ApplicationError::Repository)?;
         }
+        self.program_favorites
+            .delete_for_program(program_id)
+            .await
+            .map_err(ApplicationError::Repository)?;
         if self
             .programs
             .delete(program_id)

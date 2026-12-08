@@ -23,6 +23,7 @@ pub struct RepoState {
     pub notes: Arc<Mutex<Vec<Note>>>,
     pub playback: Arc<Mutex<std::collections::HashMap<(i64, i64), PlaybackState>>>,
     pub favorites: Arc<Mutex<Vec<FavoriteRow>>>,
+    pub program_favorites: Arc<Mutex<Vec<FavoriteRow>>>,
     pub tags: Arc<Mutex<Vec<Tag>>>,
     /// (meditation, tag) links.
     pub tag_links: Arc<Mutex<Vec<(i64, i64)>>>,

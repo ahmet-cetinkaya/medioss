@@ -23,7 +23,9 @@ use crate::audio_upload::upload;
 use crate::categories::{
     assign_category, categories, create_category, delete_category, rename_category,
 };
-use crate::handlers_favorites::{favorite, favorites, unfavorite};
+use crate::handlers_favorites::{
+    favorite, favorite_program, favorite_programs, favorites, unfavorite, unfavorite_program,
+};
 use crate::handlers_notes::{create_note, delete_note, notes, update_note};
 use crate::handlers_playback::{completion, playback_state, position, set_completed};
 use crate::handlers_statistics::statistics;
@@ -85,8 +87,12 @@ pub struct MeditationDependencies {
     pub list_notes: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_notes::ListNotesQuery, Output = Vec<meditation_application::ports::Note>>>,
     pub favorite_meditation: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::favorite_meditation::FavoriteMeditationCommand, Output = ()>>,
     pub unfavorite_meditation: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::unfavorite_meditation::UnfavoriteMeditationCommand, Output = ()>>,
+    pub favorite_program: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::favorite_program::FavoriteProgramCommand, Output = ()>>,
+    pub unfavorite_program: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::unfavorite_program::UnfavoriteProgramCommand, Output = ()>>,
     pub list_favorite_meditations: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_favorite_meditations::ListFavoriteMeditationsQuery, Output = Vec<meditation_application::queries::list_favorite_meditations::FavoriteEntry>>>,
     pub list_favorite_ids: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_favorite_ids::ListFavoriteIdsQuery, Output = std::collections::HashSet<i64>>>,
+    pub list_favorite_programs: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_favorite_programs::ListFavoriteProgramsQuery, Output = Vec<meditation_application::ports::Program>>>,
+    pub list_favorite_program_ids: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_favorite_program_ids::ListFavoriteProgramIdsQuery, Output = std::collections::HashSet<i64>>>,
     pub get_continue_program: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::get_continue_program::GetContinueProgramQuery, Output = Option<meditation_application::queries::get_continue_program::ContinueProgram>>>,
     pub list_recent_programs: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_recent_programs::ListRecentProgramsQuery, Output = Vec<meditation_application::queries::list_recent_programs::RecentProgram>>>,
     /// Program rows for the existence gates and the cover surfaces.
@@ -187,9 +193,14 @@ fn program_routes(max_cover_bytes: usize) -> Router<SharedDependencies> {
                 .post(create_program)
                 .layer(upload_body_limit(max_cover_bytes)),
         )
+        .route("/meditation/programs/favorites", get(favorite_programs))
         .route(
             "/meditation/programs/{id}",
             get(program).put(update_program).delete(delete_program),
+        )
+        .route(
+            "/meditation/programs/{id}/favorite",
+            put(favorite_program).delete(unfavorite_program),
         )
         .route("/meditation/continue", get(continue_program))
         .route("/meditation/recent-programs", get(recent_programs))

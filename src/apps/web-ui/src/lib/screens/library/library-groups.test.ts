@@ -15,6 +15,7 @@ const program = (id: number, category_id: number | null): Program => ({
   category_id,
   created_at: "2026-01-01T00:00:00Z",
   progress: 0,
+  favorite: false,
 });
 
 const categories: Category[] = [

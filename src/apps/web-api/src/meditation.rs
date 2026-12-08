@@ -19,6 +19,7 @@ use meditation_application::commands::delete_note::DeleteNoteCommandHandler;
 use meditation_application::commands::delete_program::DeleteProgramCommandHandler;
 use meditation_application::commands::delete_tag::DeleteTagCommandHandler;
 use meditation_application::commands::favorite_meditation::FavoriteMeditationCommandHandler;
+use meditation_application::commands::favorite_program::FavoriteProgramCommandHandler;
 use meditation_application::commands::record_completion::RecordCompletionCommandHandler;
 use meditation_application::commands::record_position::RecordPositionCommandHandler;
 use meditation_application::commands::remove_member::RemoveMemberCommandHandler;
@@ -31,13 +32,15 @@ use meditation_application::commands::set_completed::SetCompletedCommandHandler;
 use meditation_application::commands::set_meditation_tags::SetMeditationTagsCommandHandler;
 use meditation_application::commands::set_program_category::SetProgramCategoryCommandHandler;
 use meditation_application::commands::unfavorite_meditation::UnfavoriteMeditationCommandHandler;
+use meditation_application::commands::unfavorite_program::UnfavoriteProgramCommandHandler;
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommandHandler;
 use meditation_application::commands::update_note::UpdateNoteCommandHandler;
 use meditation_application::commands::update_program::UpdateProgramCommandHandler;
 use meditation_application::commands::update_program_order::UpdateProgramOrderCommandHandler;
 use meditation_application::commands::upload_meditation::UploadMeditationCommandHandler;
 use meditation_application::ports::{
-    FavoriteRepository, NoteRepository, PlaybackStateRepository, SessionRepository, TagRepository,
+    FavoriteRepository, NoteRepository, PlaybackStateRepository, ProgramFavoriteRepository,
+    SessionRepository, TagRepository,
 };
 use meditation_application::queries::get_continue_program::GetContinueProgramQueryHandler;
 use meditation_application::queries::get_daily_suggestion::GetDailySuggestionQueryHandler;
@@ -49,6 +52,8 @@ use meditation_application::queries::get_user_statistics::GetUserStatisticsQuery
 use meditation_application::queries::list_categories::ListCategoriesQueryHandler;
 use meditation_application::queries::list_favorite_ids::ListFavoriteIdsQueryHandler;
 use meditation_application::queries::list_favorite_meditations::ListFavoriteMeditationsQueryHandler;
+use meditation_application::queries::list_favorite_program_ids::ListFavoriteProgramIdsQueryHandler;
+use meditation_application::queries::list_favorite_programs::ListFavoriteProgramsQueryHandler;
 use meditation_application::queries::list_library::ListLibraryQueryHandler;
 use meditation_application::queries::list_notes::ListNotesQueryHandler;
 use meditation_application::queries::list_offered_tags::ListOfferedTagsQueryHandler;
@@ -62,8 +67,8 @@ use meditation_infrastructure::media::{
 use meditation_infrastructure::persistence::{
     SeaOrmCategoryRepository, SeaOrmFavoriteRepository, SeaOrmMeditationRepository,
     SeaOrmMembershipRepository, SeaOrmNoteRepository, SeaOrmPlaybackRepository,
-    SeaOrmProgramRepository, SeaOrmSessionRepository, SeaOrmTagRepository,
-    SystemClock as MeditationClock,
+    SeaOrmProgramFavoriteRepository, SeaOrmProgramRepository, SeaOrmSessionRepository,
+    SeaOrmTagRepository, SystemClock as MeditationClock,
 };
 use meditation_presentation::{MeditationDependencies, SharedDependencies as MeditationShared};
 use sea_orm::DatabaseConnection;
@@ -206,6 +211,7 @@ pub struct MeditationModule {
     pub shared: MeditationShared,
     pub notes: Arc<dyn NoteRepository>,
     pub favorites: Arc<dyn FavoriteRepository>,
+    pub program_favorites: Arc<dyn ProgramFavoriteRepository>,
     pub playback: Arc<dyn PlaybackStateRepository>,
     pub sessions: Arc<dyn SessionRepository>,
 }
@@ -228,6 +234,8 @@ pub fn meditation_dependencies(
         Arc::new(SeaOrmNoteRepository::new(connection.clone(), protector));
     let favorites: Arc<dyn FavoriteRepository> =
         Arc::new(SeaOrmFavoriteRepository::new(connection.clone()));
+    let program_favorites: Arc<dyn ProgramFavoriteRepository> =
+        Arc::new(SeaOrmProgramFavoriteRepository::new(connection.clone()));
     let playback: Arc<dyn PlaybackStateRepository> =
         Arc::new(SeaOrmPlaybackRepository::new(connection.clone()));
     let sessions: Arc<dyn SessionRepository> =
@@ -239,6 +247,7 @@ pub fn meditation_dependencies(
         Arc::new(SeaOrmMembershipRepository::new(connection.clone())),
         Arc::clone(&notes),
         Arc::clone(&favorites),
+        Arc::clone(&program_favorites),
         Arc::new(SeaOrmTagRepository::new(connection.clone())),
         Arc::clone(&playback),
         Arc::clone(&sessions),
@@ -261,6 +270,7 @@ pub fn meditation_dependencies(
         shared: dependencies,
         notes,
         favorites,
+        program_favorites,
         playback,
         sessions,
     }
@@ -278,6 +288,7 @@ fn meditation_dependencies_with_ports(
     memberships: Arc<dyn meditation_application::ports::MembershipRepository>,
     notes: Arc<dyn NoteRepository>,
     favorites: Arc<dyn FavoriteRepository>,
+    program_favorites: Arc<dyn ProgramFavoriteRepository>,
     tags: Arc<dyn TagRepository>,
     playback: Arc<dyn PlaybackStateRepository>,
     sessions: Arc<dyn SessionRepository>,
@@ -321,6 +332,7 @@ fn meditation_dependencies_with_ports(
             programs.clone(),
             memberships.clone(),
             meditations.clone(),
+            program_favorites.clone(),
             store.clone(),
         )),
         list_programs: Arc::new(ListProgramsQueryHandler::new(programs.clone())),
@@ -445,6 +457,15 @@ fn meditation_dependencies_with_ports(
             meditations.clone(),
             favorites.clone(),
         )),
+        favorite_program: Arc::new(FavoriteProgramCommandHandler::new(
+            programs.clone(),
+            program_favorites.clone(),
+            clock.clone(),
+        )),
+        unfavorite_program: Arc::new(UnfavoriteProgramCommandHandler::new(
+            programs.clone(),
+            program_favorites.clone(),
+        )),
         list_favorite_meditations: Arc::new(ListFavoriteMeditationsQueryHandler::new(
             meditations.clone(),
             favorites.clone(),
@@ -452,6 +473,13 @@ fn meditation_dependencies_with_ports(
             programs.clone(),
         )),
         list_favorite_ids: Arc::new(ListFavoriteIdsQueryHandler::new(favorites)),
+        list_favorite_programs: Arc::new(ListFavoriteProgramsQueryHandler::new(
+            programs.clone(),
+            program_favorites.clone(),
+        )),
+        list_favorite_program_ids: Arc::new(ListFavoriteProgramIdsQueryHandler::new(
+            program_favorites,
+        )),
         list_notes: Arc::new(ListNotesQueryHandler::new(meditations, notes)),
         get_continue_program: Arc::new(GetContinueProgramQueryHandler::new(
             playback.clone(),

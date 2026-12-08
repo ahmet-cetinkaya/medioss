@@ -9,7 +9,9 @@ use meditation_application::queries::get_continue_program::GetContinueProgramQue
 use meditation_application::queries::list_recent_programs::ListRecentProgramsQuery;
 use serde::{Deserialize, Serialize};
 
-use crate::programs::{program_response, progress_for, ProgramResponse};
+use crate::programs::{
+    caller_favorite_program_ids, program_response, progress_for, ProgramResponse,
+};
 use crate::{ApiError, CurrentActor, SharedDependencies};
 
 #[derive(Serialize)]
@@ -34,9 +36,11 @@ pub async fn continue_program(
     let Some(found) = found else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
+    let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
     let progress = progress_for(&deps, actor.user_id(), found.program.id).await;
+    let favorite = favorite_ids.contains(&found.program.id);
     Ok(Json(ContinueProgramResponse {
-        program: program_response(&found.program, progress),
+        program: program_response(&found.program, progress, favorite),
         meditation_id: found.meditation_id,
     })
     .into_response())
@@ -69,11 +73,13 @@ pub async fn recent_programs(
         })
         .await
         .map_err(ApiError::Application)?;
+    let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
     let mut responses = Vec::with_capacity(listed.len());
     for entry in &listed {
         let progress = progress_for(&deps, actor.user_id(), entry.program.id).await;
+        let favorite = favorite_ids.contains(&entry.program.id);
         responses.push(RecentProgramResponse {
-            program: program_response(&entry.program, progress),
+            program: program_response(&entry.program, progress, favorite),
             last_touched_at: entry.last_touched_at.to_rfc3339(),
         });
     }

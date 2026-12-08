@@ -9,7 +9,8 @@ use std::sync::Arc;
 use data_protection::Protector;
 use kernel::UserId;
 use meditation_application::ports::{
-    FavoriteRepository, NoteRepository, PlaybackStateRepository, SessionRepository,
+    FavoriteRepository, NoteRepository, PlaybackStateRepository, ProgramFavoriteRepository,
+    SessionRepository,
 };
 use mood_tracker_application::ports::MoodEntryRepository;
 use soundscape_application::ports::MixRepository;
@@ -17,6 +18,7 @@ use soundscape_application::ports::MixRepository;
 pub struct CrossModuleUserDeletion {
     meditation_notes: Arc<dyn NoteRepository>,
     meditation_favorites: Arc<dyn FavoriteRepository>,
+    meditation_program_favorites: Arc<dyn ProgramFavoriteRepository>,
     meditation_playback: Arc<dyn PlaybackStateRepository>,
     meditation_sessions: Arc<dyn SessionRepository>,
     soundscape_mixes: Arc<dyn MixRepository>,
@@ -30,6 +32,7 @@ impl CrossModuleUserDeletion {
     pub fn new(
         meditation_notes: Arc<dyn NoteRepository>,
         meditation_favorites: Arc<dyn FavoriteRepository>,
+        meditation_program_favorites: Arc<dyn ProgramFavoriteRepository>,
         meditation_playback: Arc<dyn PlaybackStateRepository>,
         meditation_sessions: Arc<dyn SessionRepository>,
         soundscape_mixes: Arc<dyn MixRepository>,
@@ -40,6 +43,7 @@ impl CrossModuleUserDeletion {
         Self {
             meditation_notes,
             meditation_favorites,
+            meditation_program_favorites,
             meditation_playback,
             meditation_sessions,
             soundscape_mixes,
@@ -75,6 +79,10 @@ impl identity_presentation::UserDeletionListener for CrossModuleUserDeletion {
             .delete_all_for_user(user_id)
             .await
             .map_err(|e| format!("meditation favorites purge failed: {e}"))?;
+        self.meditation_program_favorites
+            .delete_all_for_user(user_id)
+            .await
+            .map_err(|e| format!("program favorites purge failed: {e}"))?;
         self.meditation_playback
             .delete_all_for_user(user_id)
             .await
