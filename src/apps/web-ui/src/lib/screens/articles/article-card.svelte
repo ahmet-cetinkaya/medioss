@@ -2,7 +2,7 @@
   @component
   One article in the Articles list: a medium card with the cover on top (or
   generated artwork when there is none) and a white part below with the title
-  and a short excerpt of the body. The whole card is one link.
+  and a short excerpt of the body. The whole card is one link named by the title; the excerpt is its description.
 
   Props: `href`, `title`, `excerpt` (plain text, may be empty), `coverUrl`
   (undefined for none), `artworkSeed`.
@@ -20,6 +20,8 @@
 
   let { href, title, excerpt, coverUrl, artworkSeed }: Props = $props();
 
+  const id = $props.id();
+
   // A broken cover falls back to artwork; a new URL gets a fresh try.
   let failedUrl = $state<string | null>(null);
   const showCover = $derived(Boolean(coverUrl) && coverUrl !== failedUrl);
@@ -27,6 +29,8 @@
 
 <a
   {href}
+  aria-labelledby="{id}-title"
+  aria-describedby={excerpt ? `${id}-excerpt` : undefined}
   class="focus-ring elevation-1 flex h-full min-w-0 flex-col overflow-hidden rounded-panel bg-surface-solid"
 >
   <span class="relative block aspect-video overflow-hidden">
@@ -44,11 +48,17 @@
     {/if}
   </span>
   <span class="flex min-w-0 flex-col gap-1 p-4">
-    <h3 class="line-clamp-2 font-medium break-words text-ink-strong">
+    <h3
+      id="{id}-title"
+      class="line-clamp-2 font-medium break-words text-ink-strong"
+    >
       {title}
     </h3>
     {#if excerpt}
-      <span class="line-clamp-3 text-sm break-words text-ink-body">
+      <span
+        id="{id}-excerpt"
+        class="line-clamp-3 text-sm break-words text-ink-body"
+      >
         {excerpt}
       </span>
     {/if}

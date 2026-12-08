@@ -38,14 +38,14 @@
 
 <nav
   aria-label={t(shellMessages.sidebarNav)}
-  class="w-64 shrink-0 flex-col gap-6 overflow-y-auto px-4 py-8 {className}"
+  class="w-64 shrink-0 flex-col gap-6 overflow-y-auto px-4 py-8 [@media(max-height:900px)]:gap-3 [@media(max-height:900px)]:py-4 {className}"
 >
   <BrandLockup href="/" class="mb-2 ms-4" />
   {#each NAV_GROUPS as group (group.key)}
     <div role="group" aria-labelledby="{groupId}-{group.key}">
       <p
         id="{groupId}-{group.key}"
-        class="text-overline mb-4 ms-6 text-ink-muted uppercase"
+        class="text-overline mb-4 ms-6 text-ink-muted uppercase [@media(max-height:900px)]:mb-2"
       >
         {t(group.label)}
       </p>

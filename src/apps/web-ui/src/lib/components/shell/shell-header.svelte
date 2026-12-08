@@ -16,8 +16,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import BrandLockup from "$lib/components/content/brand-lockup.svelte";
+  import { t } from "$lib/i18n/locale.svelte";
   import HeaderSearch from "./header-search.svelte";
   import type { HeaderSearchConfig } from "./header-search-source";
+  import { shellMessages } from "./shell.messages";
 
   type Props = {
     title: string | null;
@@ -53,10 +55,13 @@
   {/if}
 </header>
 {#if search || actions}
-  <div class="flex items-center gap-3 px-4 pt-4 md:hidden">
+  <section
+    aria-label={t(shellMessages.searchAndFilters)}
+    class="flex items-center gap-3 px-4 pt-4 md:hidden"
+  >
     {#if search}
       <HeaderSearch class="w-full" config={searchConfig} />
     {/if}
     {@render actions?.()}
-  </div>
+  </section>
 {/if}

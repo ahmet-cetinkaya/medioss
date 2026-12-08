@@ -26,6 +26,7 @@ export const shellMessages = defineMessages({
   supportAction: { en: "Buy me a coffee", tr: "Bana bir kahve ısmarla" },
   moreNav: { en: "More pages", tr: "Diğer sayfalar" },
   aside: { en: "Side panel", tr: "Yan panel" },
+  searchAndFilters: { en: "Search and filters", tr: "Arama ve filtreler" },
   searchLabel: { en: "Search the library", tr: "Kütüphanede ara" },
   searchPlaceholder: { en: "Search…", tr: "Ara…" },
   adminsOnlyTitle: { en: "Admins only", tr: "Yalnızca yöneticiler" },

@@ -1,6 +1,6 @@
 // The Articles list grouped by category, in the server's category order (by
 // name). A category with no article gets no group, so no empty heading shows.
-// Articles keep the order they arrive in (by title) inside a group.
+// Articles keep the order they arrive in (newest first) inside a group.
 
 import type { ArticleCategory, ArticleSummary } from "../../api/articles";
 

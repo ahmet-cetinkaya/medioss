@@ -18,7 +18,7 @@ pub fn excerpt(body: &str) -> String {
             in_code_block = !in_code_block;
             continue;
         }
-        if in_code_block || line.is_empty() || line.starts_with("![") {
+        if in_code_block || line.is_empty() || line.starts_with("![") || is_table_line(line) {
             continue;
         }
         let words = plain_text(line);
@@ -36,6 +36,19 @@ pub fn excerpt(body: &str) -> String {
     shorten(&text)
 }
 
+/// A Markdown table row (`| a | b |`) or its separator (`---|---`): cells are
+/// not prose, so they never feed an excerpt.
+fn is_table_line(line: &str) -> bool {
+    line.starts_with('|')
+        || (line.contains('|') && line.chars().all(|c| matches!(c, '|' | '-' | ':' | ' ')))
+}
+
+/// Whether the character after a `<` begins an HTML tag, comment or closing
+/// tag. A lone `<` (as in "a < b") is plain text.
+fn begins_tag(next: Option<&char>) -> bool {
+    next.is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, '/' | '!'))
+}
+
 /// One line without its block marker (`#`, `>`, list bullet), link targets,
 /// inline embeds, HTML tags and emphasis characters, spaces collapsed.
 fn plain_text(line: &str) -> String {
@@ -50,7 +63,7 @@ fn plain_text(line: &str) -> String {
             '!' if chars.peek() == Some(&'[') => skip_bracketed(&mut chars),
             '[' => {}
             ']' if chars.peek() == Some(&'(') => skip_until(&mut chars, ')'),
-            '<' => skip_until(&mut chars, '>'),
+            '<' if begins_tag(chars.peek()) => skip_until(&mut chars, '>'),
             '*' | '_' | '`' | '~' | '\\' => {}
             other => plain.push(other),
         }

@@ -46,3 +46,22 @@ fn an_empty_or_embed_only_body_has_no_excerpt() {
     assert_eq!(excerpt(""), "");
     assert_eq!(excerpt("![](media://1)\n![](media://2)"), "");
 }
+
+#[test]
+fn table_rows_and_separators_are_skipped() {
+    let body = "Start small.\n\n| Day | Minutes |\n|---|---|\n| Mon | 5 |\n\nThen build up.";
+    assert_eq!(excerpt(body), "Start small. Then build up.");
+}
+
+#[test]
+fn a_separator_row_without_outer_pipes_is_skipped() {
+    assert_eq!(excerpt("Intro.\n--- | :---:"), "Intro.");
+}
+
+#[test]
+fn a_lone_less_than_sign_keeps_the_rest_of_the_line() {
+    assert_eq!(
+        excerpt("Breathe when a < b and rest."),
+        "Breathe when a < b and rest."
+    );
+}
