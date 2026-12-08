@@ -137,7 +137,7 @@ async fn saving_over_a_deleted_article_reports_not_found() {
 }
 
 #[tokio::test]
-async fn list_leaves_bodies_out_and_find_returns_them() {
+async fn list_reads_only_the_start_of_a_body_and_find_returns_all_of_it() {
     let db = TestDatabase::open().await;
     migrate(&db.connection).await.unwrap();
     let categories = SeaOrmCategoryRepository::new(db.connection.clone());
@@ -149,7 +149,7 @@ async fn list_leaves_bodies_out_and_find_returns_them() {
 
     let listed = repo.list(None, None).await.unwrap();
     assert_eq!(listed[0].title, "Long read");
-    assert!(listed[0].body.is_empty());
+    assert_eq!(listed[0].body.len(), articles_domain::EXCERPT_SOURCE_LENGTH);
     assert_eq!(
         repo.find(created.id).await.unwrap().unwrap().body.len(),
         10_000

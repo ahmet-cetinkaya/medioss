@@ -6,6 +6,7 @@ export const articlesMessages = defineMessages({
   allCategories: { en: "All", tr: "Tümü" },
   categoryLegend: { en: "Article category", tr: "Yazı kategorisi" },
   searchLabel: { en: "Search by title", tr: "Başlığa göre ara" },
+  uncategorized: { en: "Uncategorized", tr: "Kategorisiz" },
   noArticlesTitle: { en: "No articles yet", tr: "Henüz yazı yok" },
   noArticlesText: {
     en: "Articles an admin publishes appear here.",

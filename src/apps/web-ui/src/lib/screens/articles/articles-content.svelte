@@ -1,6 +1,8 @@
 <!--
   @component
-  Articles reading surface: the list at /articles/ and one article at
+  Articles reading surface: the list at /articles/, grouped by category like
+  the Library, with medium cards (cover, title, short excerpt) in a wrapping grid (no
+  sideways scroll), and one article at
   /articles/<id>/. The search and the category dropdown live in the shell
   header (see ArticlesPage); this shows the matching articles. Signed-in users
   only (the AppShell gate); admins author in Admin → Articles.
@@ -17,12 +19,15 @@
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/translate";
+  import ArticleCard from "./article-card.svelte";
   import ArticleReader from "./article-reader.svelte";
+  import { parseArticleId } from "./article-id";
   import {
     ALL_CATEGORIES,
     articlesBrowse as browse,
   } from "./articles-browse.svelte";
   import { articlesMessages as m } from "./articles.messages";
+  import { groupArticles } from "./articles-groups";
 
   let articles = $state<ArticleSummary[] | null>(null);
   let failure = $state<ServerReason | null>(null);
@@ -65,13 +70,20 @@
           ? "empty"
           : "ready",
   );
-  const categoryName = (id: number) =>
-    browse.categories.find((c) => c.id === id)?.name ?? "";
+  const groups = $derived(groupArticles(articles ?? [], browse.categories));
   const errorMessage = $derived(
     t(failureMessage(failure, m.loadFailed).message),
   );
 
-  function open(event: MouseEvent, id: number) {
+  // One handler for every card link: a plain click opens the article in
+  // place; a modified click or a middle click keeps the browser's own
+  // behavior (new tab, new window).
+  function openFromList(event: MouseEvent) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+      return;
+    const href = (event.target as Element).closest("a")?.getAttribute("href");
+    const id = href ? parseArticleId(href) : null;
+    if (id === null) return;
     event.preventDefault();
     browse.open(id);
   }
@@ -95,34 +107,35 @@
           </Button>
         {/if}
       {/snippet}
-      <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {#each articles ?? [] as article (article.id)}
-          <li class="overflow-hidden rounded-panel bg-surface-solid/50">
-            <a
-              href="/articles/{article.id}/"
-              class="focus-ring flex h-full flex-col"
-              onclick={(event) => open(event, article.id)}
+      <div class="flex flex-col gap-8">
+        {#each groups as group (group.key)}
+          <section
+            aria-labelledby="articles-group-{group.key}"
+            class="flex flex-col gap-4"
+          >
+            <h2
+              id="articles-group-{group.key}"
+              class="text-heading break-words text-ink-strong"
             >
-              {#if coverUrl(article)}
-                <img
-                  src={coverUrl(article)}
-                  alt=""
-                  loading="lazy"
-                  class="aspect-video w-full object-cover"
-                />
-              {/if}
-              <span class="flex flex-col gap-1 p-4">
-                <span class="font-medium break-words text-ink-strong"
-                  >{article.title}</span
-                >
-                <span class="text-sm text-ink-muted"
-                  >{categoryName(article.category_id)}</span
-                >
-              </span>
-            </a>
-          </li>
+              {group.category?.name ?? t(m.uncategorized)}
+            </h2>
+            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+            <ul class="flex flex-wrap gap-4" onclick={openFromList}>
+              {#each group.articles as article (article.id)}
+                <li class="w-full min-w-0 sm:w-64">
+                  <ArticleCard
+                    href="/articles/{article.id}/"
+                    title={article.title}
+                    excerpt={article.excerpt}
+                    coverUrl={coverUrl(article)}
+                    artworkSeed={article.id}
+                  />
+                </li>
+              {/each}
+            </ul>
+          </section>
         {/each}
-      </ul>
+      </div>
     </RegionState>
   </div>
 {/if}

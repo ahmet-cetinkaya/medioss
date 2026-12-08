@@ -18,6 +18,8 @@ export interface ArticleSummary {
   title: string;
   category_id: number;
   cover_media_id: number | null;
+  /** The start of the body as plain text, for the list card; may be empty. */
+  excerpt: string;
   created_at: string;
   updated_at: string;
 }

@@ -96,3 +96,134 @@ test("a failed category load shows the list error and Retry recovers", async ({
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("the list is grouped by category and never scrolls sideways", async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const admin = await newApi(storageStatePath("admin"));
+  const sleep = await postJson<Id>(admin, "/api/articles/categories", {
+    name: `Sleep ${stamp}`,
+  });
+  const focus = await postJson<Id>(admin, "/api/articles/categories", {
+    name: `Focus ${stamp}`,
+  });
+  // Many articles in one category and a long name, to stress the width.
+  const titles = Array.from(
+    { length: 7 },
+    (_, index) => `Sleep article ${index} ${"long ".repeat(8)}${stamp}`,
+  );
+  for (const title of titles) {
+    await postJson(admin, "/api/articles/articles", {
+      title,
+      category_id: sleep.id,
+      body: "Body",
+    });
+  }
+  await postJson(admin, "/api/articles/articles", {
+    title: `Focus article ${stamp}`,
+    category_id: focus.id,
+    body: "Body",
+  });
+  await admin.dispose();
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/articles/");
+    const sleepGroup = page.getByRole("region", { name: `Sleep ${stamp}` });
+    const focusGroup = page.getByRole("region", { name: `Focus ${stamp}` });
+    await expect(
+      sleepGroup.getByRole("heading", { name: `Sleep ${stamp}` }),
+    ).toBeVisible();
+    await expect(sleepGroup.getByRole("listitem")).toHaveCount(titles.length);
+    await expect(focusGroup.getByRole("listitem")).toHaveCount(1);
+
+    // Every group wraps its cards: nothing scrolls sideways, and the page
+    // itself does not either.
+    const scrollsSideways = await page.evaluate(() => {
+      const wide = (element: Element) =>
+        element.scrollWidth > element.clientWidth;
+      return (
+        wide(document.documentElement) ||
+        [...document.querySelectorAll("main section ul")].some(wide)
+      );
+    });
+    expect(scrollsSideways).toBe(false);
+  }
+});
+
+test("a card shows a short excerpt, and the article page is full width without a Back button", async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const admin = await newApi(storageStatePath("admin"));
+  const category = await postJson<Id>(admin, "/api/articles/categories", {
+    name: `Excerpt ${stamp}`,
+  });
+  const title = `Excerpt article ${stamp}`;
+  await postJson(admin, "/api/articles/articles", {
+    title,
+    category_id: category.id,
+    body: `# Heading\n\nSome **bold** words about calm, with [a link](https://example.test).\n\n${"More text. ".repeat(60)}`,
+  });
+  await admin.dispose();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/articles/");
+  const group = page.getByRole("region", { name: `Excerpt ${stamp}` });
+  const card = group.getByRole("link", { name: new RegExp(title) });
+  await expect(card).toContainText(
+    "Heading Some bold words about calm, with a link",
+  );
+  // Plain text only, and cut short.
+  const text = (await card.innerText()).replace(title, "");
+  expect(text).not.toMatch(/[*#\[\]]/);
+  expect(text.length).toBeLessThan(200);
+  const box = await card.boundingBox();
+  expect(box?.width).toBeLessThan(300);
+
+  await card.click();
+  await expect(page).toHaveURL(/\/articles\/\d+\/$/);
+  const panel = page.getByRole("article");
+  await expect(panel).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Back to Articles" }),
+  ).toHaveCount(0);
+  const panelBox = await panel.boundingBox();
+  const mainBox = await page.getByRole("main").boundingBox();
+  // Fills the content area: no max width halves it.
+  expect(panelBox!.width).toBeGreaterThan(mainBox!.width * 0.9);
+});
+
+test("the article text stays in a centered, readable column on a large screen", async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const admin = await newApi(storageStatePath("admin"));
+  const category = await postJson<Id>(admin, "/api/articles/categories", {
+    name: `Wide ${stamp}`,
+  });
+  await postJson(admin, "/api/articles/articles", {
+    title: `Wide article ${stamp}`,
+    category_id: category.id,
+    body: "A long line of text. ".repeat(200),
+  });
+  await admin.dispose();
+
+  await page.setViewportSize({ width: 2400, height: 1200 });
+  await page.goto("/articles/");
+  await page
+    .getByRole("link", { name: new RegExp(`Wide article ${stamp}`) })
+    .click();
+  const panelBox = await page.getByRole("article").boundingBox();
+  const bodyBox = await page.locator(".article-body").boundingBox();
+  const maxReadableWidth = 768;
+  expect(bodyBox!.width).toBeLessThanOrEqual(maxReadableWidth);
+  // Centered in the panel: equal space left and right.
+  const left = bodyBox!.x - panelBox!.x;
+  const right = panelBox!.x + panelBox!.width - (bodyBox!.x + bodyBox!.width);
+  expect(Math.abs(left - right)).toBeLessThan(2);
+});

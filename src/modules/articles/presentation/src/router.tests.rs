@@ -683,3 +683,45 @@ async fn unclaimed_media_is_hidden_from_members() {
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn list_entries_carry_a_plain_text_excerpt_and_no_body() {
+    let app = app();
+    let (headers, body) = json(r#"{"name":"Uyku"}"#);
+    call(
+        &app,
+        Some(admin_actor()),
+        "POST",
+        "/articles/categories",
+        headers,
+        body,
+    )
+    .await;
+    let (headers, body) = json(
+        r##"{"title":"Sleep basics","category_id":1,"body":"# Rest\n\nTry **slow** breathing."}"##,
+    );
+    call(
+        &app,
+        Some(admin_actor()),
+        "POST",
+        "/articles/articles",
+        headers,
+        body,
+    )
+    .await;
+
+    let (status, _, body) = call(
+        &app,
+        Some(member_actor()),
+        "GET",
+        "/articles/articles",
+        vec![],
+        Body::empty(),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let list: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(list[0]["excerpt"], "Rest Try slow breathing.");
+    assert!(list[0].get("body").is_none());
+}
