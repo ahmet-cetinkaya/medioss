@@ -7,6 +7,7 @@ pub mod meditations;
 pub mod memberships;
 pub mod notes;
 pub mod playback_state;
+pub mod program_favorites;
 pub mod programs;
 pub mod sessions;
 pub mod tags;

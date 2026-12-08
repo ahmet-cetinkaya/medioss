@@ -12,7 +12,7 @@ supersedes:
 
 ## Intent
 
-A member who knows how much time they have, or what kind of practice they want, cannot narrow the Library to that today. The Library offers a text search (spec 0002, FR-047) and state filters (Completed, In progress, Not started, Favorites), but nothing by length and nothing by theme beyond the program and category the admin chose. This change lets a member filter by length (under 10, 10 to 20, over 20 minutes) and by tags the admin defines, so a fitting meditation is one tap away. It extends the meditation capability (spec 0002) and changes what the Library shows only when a filter is chosen.
+A member who knows how much time they have, or what kind of practice they want, cannot narrow the Library to that today. The Library offers a text search (spec 0002, FR-047) and state filters (Completed, In progress, Not started, Favorites; see spec 0016), but nothing by length and nothing by theme beyond the program and category the admin chose. This change lets a member filter by length (under 10, 10 to 20, over 20 minutes) and by tags the admin defines, so a fitting meditation is one tap away. It extends the meditation capability (spec 0002) and changes what the Library shows only when a filter is chosen.
 
 ## Terminology
 

@@ -26,4 +26,9 @@ export const programMessages = defineMessages({
     en: "Could not load the program. Try again.",
     tr: "Program yüklenemedi. Yeniden deneyin.",
   },
+  favorite: { en: "Favorite", tr: "Favori" },
+  favoriteFailed: {
+    en: "Could not update your favorite. Try again.",
+    tr: "Favoriniz güncellenemedi. Yeniden deneyin.",
+  },
 });

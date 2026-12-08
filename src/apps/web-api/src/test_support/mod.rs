@@ -90,6 +90,7 @@ pub(crate) async fn test_state_with_cookie_secure(
         std::sync::Arc::new(crate::user_deletion::CrossModuleUserDeletion::new(
             meditation_module.notes.clone(),
             meditation_module.favorites.clone(),
+            meditation_module.program_favorites.clone(),
             meditation_module.playback.clone(),
             meditation_module.sessions.clone(),
             soundscape.mixes.clone(),

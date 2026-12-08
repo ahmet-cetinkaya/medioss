@@ -14,17 +14,17 @@ fn service(deps: &TestDeps) -> ListFavoriteMeditationsQueryHandler {
 }
 
 #[tokio::test]
-async fn lists_newest_favorited_first_and_only_the_callers() {
+async fn lists_in_name_order_and_only_the_callers() {
     let deps = TestDeps::new();
-    let first = deps.seeded_meditation().await;
-    let second = deps.seeded_meditation().await;
-    let other = deps.seeded_meditation().await;
+    let program_id = deps.seed_program("Holder Program").await;
+    let b_med = deps.seed_meditation_in(program_id, "B Meditation").await;
+    let a_med = deps.seed_meditation_in(program_id, "A Meditation").await;
+    let other = deps
+        .seed_meditation_in(program_id, "Other Meditation")
+        .await;
     let now = deps.clock.0;
-    deps.favorites.add(user_a(), first.id(), now).await.unwrap();
-    deps.favorites
-        .add(user_a(), second.id(), now + Duration::seconds(5))
-        .await
-        .unwrap();
+    deps.favorites.add(user_a(), b_med.id(), now).await.unwrap();
+    deps.favorites.add(user_a(), a_med.id(), now).await.unwrap();
     deps.favorites.add(user_b(), other.id(), now).await.unwrap();
 
     let listed = service(&deps)
@@ -32,8 +32,8 @@ async fn lists_newest_favorited_first_and_only_the_callers() {
         .await
         .unwrap();
 
-    let ids: Vec<i64> = listed.iter().map(|entry| entry.meditation.id()).collect();
-    assert_eq!(ids, vec![second.id(), first.id()]);
+    let names: Vec<&str> = listed.iter().map(|entry| entry.meditation.name()).collect();
+    assert_eq!(names, vec!["A Meditation", "B Meditation"]);
 }
 
 #[tokio::test]

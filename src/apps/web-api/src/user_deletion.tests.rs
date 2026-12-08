@@ -12,7 +12,7 @@ use meditation_application::ports::{
 };
 use meditation_infrastructure::persistence::{
     SeaOrmFavoriteRepository, SeaOrmNoteRepository, SeaOrmPlaybackRepository,
-    SeaOrmSessionRepository,
+    SeaOrmProgramFavoriteRepository, SeaOrmSessionRepository,
 };
 use mood_tracker_application::ports::MoodEntryRepository;
 use mood_tracker_domain::MoodScore;
@@ -81,6 +81,10 @@ fn favorites(database: &TestDatabase) -> SeaOrmFavoriteRepository {
     SeaOrmFavoriteRepository::new(database.connection.clone())
 }
 
+fn program_favorites(database: &TestDatabase) -> SeaOrmProgramFavoriteRepository {
+    SeaOrmProgramFavoriteRepository::new(database.connection.clone())
+}
+
 fn playback(database: &TestDatabase) -> SeaOrmPlaybackRepository {
     SeaOrmPlaybackRepository::new(database.connection.clone())
 }
@@ -105,6 +109,7 @@ fn listener(
     CrossModuleUserDeletion::new(
         notes_store,
         Arc::new(favorites(database)),
+        Arc::new(program_favorites(database)),
         Arc::new(playback(database)),
         Arc::new(sessions(database)),
         Arc::new(mixes(database)),

@@ -60,6 +60,7 @@ export interface Program {
   category_id: number | null;
   created_at: string;
   progress: number;
+  favorite: boolean;
 }
 
 export interface Note {

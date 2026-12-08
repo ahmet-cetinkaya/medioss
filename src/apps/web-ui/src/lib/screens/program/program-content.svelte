@@ -14,10 +14,14 @@
     fetchCategories,
     fetchProgram,
     fetchProgramMembers,
+    favoriteProgram,
+    unfavoriteProgram,
     type Category,
     type Meditation,
     type Program,
   } from "$lib/api/meditation";
+  import { toggleFavoriteOptimistically } from "$lib/meditation/favorite-toggle";
+  import InlineMessage from "$lib/components/feedback/inline-message.svelte";
   import { type ServerReason } from "$lib/api/server-reason";
   import {
     failureMessage,
@@ -52,6 +56,32 @@
   let data = $state<Loaded | null>(null);
   let failure = $state<ServerReason | null>(null);
   let request = 0;
+  let favorite = $state(false);
+  let favoritePending = $state(false);
+  let notice = $state<string | null>(null);
+
+  $effect(() => {
+    if (data) favorite = data.program.favorite;
+  });
+
+  async function toggleFavorite() {
+    if (!data || favoritePending) return;
+    const programId = data.program.id;
+    favoritePending = true;
+    try {
+      await toggleFavoriteOptimistically(
+        favorite,
+        (value) => (favorite = value),
+        (next) =>
+          next ? favoriteProgram(programId) : unfavoriteProgram(programId),
+      );
+      notice = null;
+    } catch {
+      notice = t(m.favoriteFailed);
+    } finally {
+      favoritePending = false;
+    }
+  }
 
   const status = $derived(
     failure === "notFound"
@@ -144,7 +174,12 @@
             program.progress,
             locale.current,
           ) ?? ""}
+          {favorite}
+          onFavorite={() => void toggleFavorite()}
         />
+        {#if notice}
+          <InlineMessage tone="error" role="status">{notice}</InlineMessage>
+        {/if}
         {#if categoryName}
           <p
             class="inline-flex w-fit max-w-full rounded-full border border-chip-outline bg-surface-solid px-3 py-1 text-sm break-words text-ink-strong"

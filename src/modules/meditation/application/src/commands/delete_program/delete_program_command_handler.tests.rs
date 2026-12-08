@@ -56,6 +56,7 @@ async fn deleting_a_program_keeps_meditations_and_cleans_cover_and_members() {
         deps.programs.clone(),
         deps.memberships.clone(),
         deps.meditations.clone(),
+        deps.program_favorites.clone(),
         deps.store.clone(),
     )
     .handle(DeleteProgramCommand {

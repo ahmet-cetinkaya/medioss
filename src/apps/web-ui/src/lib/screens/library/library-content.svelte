@@ -12,6 +12,7 @@
   import {
     fetchCategories,
     fetchFavorites,
+    fetchFavoritePrograms,
     fetchLibrary,
     fetchPrograms,
     fetchOfferedTags,
@@ -55,6 +56,9 @@
   let favorites = $state<Meditation[] | null>(null);
   let favoritesFailure = $state<ServerReason | null>(null);
 
+  let favoritePrograms = $state<Program[] | null>(null);
+  let favoriteProgramsFailure = $state<ServerReason | null>(null);
+
   let results = $state<Meditation[] | null>(null);
   let searchFailure = $state<ServerReason | null>(null);
   let searchRequest = 0;
@@ -82,6 +86,15 @@
       : !favorites
         ? "loading"
         : favorites.length === 0
+          ? "empty"
+          : "ready",
+  );
+  const favoriteProgramsStatus = $derived(
+    favoriteProgramsFailure
+      ? "error"
+      : !favoritePrograms
+        ? "loading"
+        : favoritePrograms.length === 0
           ? "empty"
           : "ready",
   );
@@ -136,6 +149,16 @@
     }
   }
 
+  async function loadFavoritePrograms() {
+    favoritePrograms = null;
+    favoriteProgramsFailure = null;
+    try {
+      favoritePrograms = await fetchFavoritePrograms();
+    } catch (error) {
+      favoriteProgramsFailure = reasonOf(error);
+    }
+  }
+
   async function search(q: string, tags: readonly number[]) {
     const id = ++searchRequest;
     results = null;
@@ -156,7 +179,10 @@
 
   // Re-read on every selection so a heart toggled in the Player shows up.
   $effect(() => {
-    if (filter === "favorites") void loadFavorites();
+    if (filter === "favorites") {
+      void loadFavorites();
+      void loadFavoritePrograms();
+    }
   });
 
   onMount(() => {
@@ -330,16 +356,78 @@
   >
     <div class="flex flex-col gap-8">
       {#if filter === "favorites"}
-        <RegionState
-          status={favoritesStatus}
-          minHeight="12rem"
-          errorMessage={failureText(favoritesFailure, m.favoritesFailed)}
-          onRetry={() => void loadFavorites()}
-          emptyTitle={t(m.favoritesEmptyTitle)}
-          emptyText={t(m.favoritesEmptyText)}
-        >
-          {@render favoriteRows(favorites ?? [])}
-        </RegionState>
+        <div class="flex flex-col gap-10">
+          <section
+            aria-labelledby="favorite-programs-heading"
+            class="flex flex-col gap-4"
+          >
+            <h2
+              id="favorite-programs-heading"
+              class="text-heading text-ink-strong"
+            >
+              {t(m.favoriteProgramsHeading)}
+            </h2>
+            <RegionState
+              status={favoriteProgramsStatus}
+              minHeight="12rem"
+              errorMessage={failureText(
+                favoriteProgramsFailure,
+                m.favoriteProgramsFailed,
+              )}
+              onRetry={() => void loadFavoritePrograms()}
+              emptyTitle={t(m.favoriteProgramsEmptyTitle)}
+              emptyText={t(m.favoriteProgramsEmptyText)}
+            >
+              <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+              <ul class={rowClass} onfocusin={revealFocused}>
+                {#each favoritePrograms ?? [] as program (program.id)}
+                  <li class={itemClass}>
+                    <ContentCard
+                      aspect="3/4"
+                      overlay
+                      class="max-w-48"
+                      href={programHref(program.id)}
+                      title={program.title}
+                      progress={program.progress}
+                      progressLabel={programProgressLabel(
+                        program.progress,
+                        locale.current,
+                      ) ?? undefined}
+                      coverUrl={program.has_cover
+                        ? programCoverUrl(program.id)
+                        : null}
+                      artworkSeed={program.id}
+                      artworkCategory="meditation"
+                      completed={program.progress >= 1}
+                    ></ContentCard>
+                  </li>
+                {/each}
+              </ul>
+            </RegionState>
+          </section>
+
+          <section
+            aria-labelledby="favorite-meditations-heading"
+            class="flex flex-col gap-4"
+          >
+            <h2
+              id="favorite-meditations-heading"
+              class="text-heading text-ink-strong"
+            >
+              {t(m.favoriteMeditationsHeading)}
+            </h2>
+            <RegionState
+              status={favoritesStatus}
+              minHeight="12rem"
+              errorMessage={failureText(favoritesFailure, m.favoritesFailed)}
+              onRetry={() => void loadFavorites()}
+              emptyTitle={t(m.favoritesEmptyTitle)}
+              emptyText={t(m.favoritesEmptyText)}
+            >
+              {@render favoriteRows(favorites ?? [])}
+            </RegionState>
+          </section>
+        </div>
       {:else if visibleGroups.length === 0}
         <p class="text-ink-muted" role="status">
           <span class="font-medium text-ink-strong">

@@ -13,14 +13,25 @@
   import { programCoverUrl, type Program } from "$lib/api/meditation";
   import CoverOverlay from "$lib/components/content/cover-overlay.svelte";
   import GeneratedArtwork from "$lib/components/content/generated-artwork.svelte";
+  import IconButton from "$lib/components/ui/icon-button/icon-button.svelte";
+  import { t } from "$lib/i18n/locale.svelte";
+  import { programMessages as m } from "./program.messages";
 
   type Props = {
     program: Pick<Program, "id" | "title" | "has_cover">;
     progress: number;
     progressLabel: string;
+    favorite?: boolean;
+    onFavorite?: () => void;
   };
 
-  let { program, progress, progressLabel }: Props = $props();
+  let {
+    program,
+    progress,
+    progressLabel,
+    favorite = false,
+    onFavorite,
+  }: Props = $props();
 
   // A broken cover falls back to artwork; a new program gets a fresh try.
   let failedId = $state<number | null>(null);
@@ -43,13 +54,24 @@
   {:else}
     <GeneratedArtwork seed={program.id} category="meditation" />
   {/if}
-  <CoverOverlay class="gap-2 p-5 sm:p-6">
-    <h2
-      id="program-title"
-      class="max-w-full text-title-lg break-words text-(--ink-on-image)"
-    >
-      {program.title}
-    </h2>
+  <CoverOverlay class="justify-between gap-2 p-5 sm:p-6">
+    <div class="flex items-start justify-between gap-3">
+      <h2
+        id="program-title"
+        class="max-w-full text-title-lg break-words text-(--ink-on-image)"
+      >
+        {program.title}
+      </h2>
+      {#if onFavorite}
+        <IconButton
+          icon="heart"
+          filled={favorite}
+          pressed={favorite}
+          label={t(m.favorite)}
+          onclick={onFavorite}
+        />
+      {/if}
+    </div>
     {#if progressWidth > 0}
       <span
         aria-hidden="true"

@@ -50,6 +50,7 @@ pub async fn build_state(config: Config, database: Database, protector: Protecto
         Arc::new(crate::user_deletion::CrossModuleUserDeletion::new(
             Arc::clone(&meditation_module.notes),
             Arc::clone(&meditation_module.favorites),
+            Arc::clone(&meditation_module.program_favorites),
             Arc::clone(&meditation_module.playback),
             Arc::clone(&meditation_module.sessions),
             Arc::clone(&soundscape.mixes),

@@ -1,0 +1,93 @@
+//! `ProgramFavoriteRepository` over SeaORM/SQLite, user-scoped.
+use std::collections::HashSet;
+
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use kernel::UserId;
+use meditation_application::ports::ProgramFavoriteRepository;
+use sea_orm::{
+    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+};
+
+use crate::persistence::entities::program_favorites as table;
+
+pub struct SeaOrmProgramFavoriteRepository {
+    db: DatabaseConnection,
+}
+
+impl SeaOrmProgramFavoriteRepository {
+    /// Wraps a shared connection.
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
+    }
+}
+
+#[async_trait]
+impl ProgramFavoriteRepository for SeaOrmProgramFavoriteRepository {
+    async fn add(
+        &self,
+        user_id: UserId,
+        program_id: i64,
+        created_at: DateTime<Utc>,
+    ) -> Result<(), String> {
+        let row = table::ActiveModel {
+            user_id: Set(user_id.value()),
+            program_id: Set(program_id),
+            created_at: Set(created_at.to_rfc3339()),
+        };
+        table::Entity::insert(row)
+            .on_conflict_do_nothing_on([table::Column::UserId, table::Column::ProgramId])
+            .exec(&self.db)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    async fn remove(&self, user_id: UserId, program_id: i64) -> Result<bool, String> {
+        let removed = table::Entity::delete_by_id((user_id.value(), program_id))
+            .exec(&self.db)
+            .await
+            .map_err(|e| e.to_string())?
+            .rows_affected;
+        Ok(removed > 0)
+    }
+
+    async fn list_for_user(&self, user_id: UserId) -> Result<Vec<i64>, String> {
+        table::Entity::find()
+            .select_only()
+            .column(table::Column::ProgramId)
+            .filter(table::Column::UserId.eq(user_id.value()))
+            .order_by_desc(table::Column::CreatedAt)
+            .order_by_desc(table::Column::ProgramId)
+            .into_tuple::<i64>()
+            .all(&self.db)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    async fn ids_for_user(&self, user_id: UserId) -> Result<HashSet<i64>, String> {
+        Ok(self.list_for_user(user_id).await?.into_iter().collect())
+    }
+
+    async fn delete_for_program(&self, program_id: i64) -> Result<u64, String> {
+        table::Entity::delete_many()
+            .filter(table::Column::ProgramId.eq(program_id))
+            .exec(&self.db)
+            .await
+            .map(|result| result.rows_affected)
+            .map_err(|e| e.to_string())
+    }
+
+    async fn delete_all_for_user(&self, user_id: UserId) -> Result<u64, String> {
+        table::Entity::delete_many()
+            .filter(table::Column::UserId.eq(user_id.value()))
+            .exec(&self.db)
+            .await
+            .map(|result| result.rows_affected)
+            .map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+#[path = "program_favorite_repository.tests.rs"]
+mod tests;
