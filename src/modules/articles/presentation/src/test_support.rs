@@ -63,6 +63,7 @@ pub(super) fn app_with_cap(max_upload_bytes: usize) -> TestApp {
         get_daily_article: Arc::new(
             articles_application::queries::get_daily_article::GetDailyArticleQueryHandler::new(
                 Arc::new(repos.clone()),
+                Arc::new(articles_application::test_support::FixedClock(chrono::Utc::now())),
             ),
         ),
         get_article: Arc::new(

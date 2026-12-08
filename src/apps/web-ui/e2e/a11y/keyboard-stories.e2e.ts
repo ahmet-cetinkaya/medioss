@@ -116,7 +116,7 @@ test.describe("member", () => {
     page,
   }) => {
     await page.goto("/");
-    const pill = page.getByRole("link", { name: /^Continue with / });
+    const pill = page.getByRole("link", { name: /^Continue / });
     await tabTo(page, pill);
     await page.keyboard.press("Enter");
     await page.waitForURL((url) => /^\/player\/\d+\/$/.test(url.pathname), {

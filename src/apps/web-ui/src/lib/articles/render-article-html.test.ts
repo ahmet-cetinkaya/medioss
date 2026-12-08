@@ -87,4 +87,10 @@ describe("renderArticleHtml", () => {
     expect(html).toContain("<li>");
     expect(html).toContain("<strong>");
   });
+
+  test("renders triple stars as bold and italic together", () => {
+    const html = render("a ***word*** b");
+    expect(html).toContain("<strong>word</strong>");
+    expect(html).toMatch(/<em>\s*<strong>word<\/strong>\s*<\/em>/);
+  });
 });

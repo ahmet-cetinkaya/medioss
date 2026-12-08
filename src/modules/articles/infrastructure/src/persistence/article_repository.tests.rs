@@ -181,3 +181,29 @@ async fn concurrent_saves_leave_one_complete_version() {
     let pair = (stored.title.as_str(), stored.body.as_str());
     assert!(pair == ("First", "body one") || pair == ("Second", "body two"));
 }
+
+#[tokio::test]
+async fn count_and_nth_by_id_pick_one_summary_in_id_order() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+    assert_eq!(repo.count().await.unwrap(), 0);
+    assert!(repo.nth_by_id(0).await.unwrap().is_none());
+
+    let mut ids = Vec::new();
+    for title in ["First", "Second", "Third"] {
+        let mut new_article = record(title, category.id);
+        new_article.body = "x".repeat(articles_domain::EXCERPT_SOURCE_LENGTH + 100);
+        ids.push(repo.create(new_article).await.unwrap().id);
+    }
+
+    assert_eq!(repo.count().await.unwrap(), 3);
+    for (index, id) in ids.iter().enumerate() {
+        let picked = repo.nth_by_id(index as u64).await.unwrap().unwrap();
+        assert_eq!(picked.id, *id);
+        assert_eq!(picked.body.len(), articles_domain::EXCERPT_SOURCE_LENGTH);
+    }
+    assert!(repo.nth_by_id(3).await.unwrap().is_none());
+}

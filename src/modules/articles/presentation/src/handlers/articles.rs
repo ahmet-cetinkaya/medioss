@@ -110,7 +110,7 @@ async fn daily_article(
 ) -> Result<Response, StatusCode> {
     let found = deps
         .get_daily_article
-        .handle(GetDailyArticleQuery::for_today())
+        .handle(GetDailyArticleQuery)
         .await
         .map_err(status_for)?;
     Ok(match found {

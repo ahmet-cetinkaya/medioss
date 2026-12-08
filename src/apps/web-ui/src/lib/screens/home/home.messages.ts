@@ -42,7 +42,13 @@ export const homeMessages = defineMessages({
     en: "Could not load the program to continue.",
     tr: "Devam edilecek program yüklenemedi.",
   },
-  playNext: { en: "Continue with {title}", tr: "Devam et: {title}" },
+  // The link's name starts with the card's visible title so a voice user can
+  // say what they see (WCAG 2.5.3, label in name).
+  continueProgram: { en: "Continue {program}", tr: "Devam et: {program}" },
+  continueProgramNext: {
+    en: "Continue {program}: {next}",
+    tr: "Devam et: {program}: {next}",
+  },
 
   suggestionHeading: { en: "Today's suggestion", tr: "Günün önerisi" },
   suggestionFailed: {
