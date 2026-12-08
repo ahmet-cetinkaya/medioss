@@ -1,9 +1,9 @@
 <!--
   @component
   The heart that marks a favorited item on a card or row (spec 0016): a small
-  filled heart on a solid chip, the same chip the completed check uses. It is
-  decorative; `label` is the visible-to-screen-readers text ("Favorite") so the
-  state is not lost.
+  filled heart on a solid chip, the same chip the completed check uses. The
+  icon is decorative (hidden from screen readers); `label` is rendered as
+  screen-reader-only text ("Favorite") so the state is not lost.
 
   Props: `label` (localized text for screen readers), `class` (position and
   size, e.g. `absolute top-3 right-3 size-7`).

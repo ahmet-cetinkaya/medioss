@@ -41,4 +41,5 @@
 - **Shape change**: every article list item and the article detail carry `favorite: boolean` (additive).
 
 ## Out of Scope
+
 - Portability export/import does not carry favorites.
