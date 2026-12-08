@@ -1,6 +1,6 @@
 <!--
   @component
-  One article in a full-width glass panel (like the other detail screens): title, cover, and the body rendered from sanitized Markdown, in a centered column of limited width so lines stay readable on large screens
+  One article in a full-width glass panel (like the other detail screens): title (the page's h1), cover, and the body rendered from sanitized Markdown, in a centered column of limited width so lines stay readable on large screens
   (renderArticleHtml; embeds resolve through the article's media index). A 404 shows not found, like Program and Player:
   Retry cannot bring back a removed article.
 -->
@@ -16,6 +16,8 @@
   import type { ServerReason } from "$lib/api/server-reason";
   import { renderArticleHtml } from "$lib/articles/render-article-html";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
+  import AppIcon from "$lib/components/icons/app-icon.svelte";
+  import { publishDetailTitle } from "$lib/components/shell/detail-title.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Panel } from "$lib/components/ui/panel/index.js";
@@ -47,6 +49,8 @@
     void id;
     void load();
   });
+
+  $effect(() => publishDetailTitle(article?.title));
 
   const status = $derived(
     failure === "notFound"
@@ -87,16 +91,25 @@
       </Button>
     {/snippet}
     {#if article}
-      <Panel as="article" aria-labelledby="article-heading">
-        {#snippet heading()}
-          <h2
+      <!-- The shell's scroll area has no other focus stop in the article, so
+           the article takes one: a keyboard user can then scroll it. -->
+      <Panel
+        as="article"
+        aria-labelledby="article-heading"
+        tabindex={0}
+        class="focus-ring"
+      >
+        <div class="mx-auto flex w-full max-w-3xl flex-col gap-4">
+          <Button variant="ghost" onclick={onBack} class="self-start md:hidden">
+            <AppIcon name="arrow-left" />
+            {t(m.backToArticles)}
+          </Button>
+          <h1
             id="article-heading"
             class="text-title-lg text-ink-strong break-words"
           >
-            {article?.title}
-          </h2>
-        {/snippet}
-        <div class="mx-auto flex w-full max-w-3xl flex-col gap-4">
+            {article.title}
+          </h1>
           {#if categoryName}
             <p class="text-sm text-ink-muted">
               {t(m.categoryPrefix, { name: categoryName })}

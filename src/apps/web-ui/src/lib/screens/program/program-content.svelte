@@ -31,6 +31,8 @@
   import { contentMessages } from "$lib/components/content/content.messages";
   import MeditationRow from "$lib/components/content/meditation-row.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
+  import AppIcon from "$lib/components/icons/app-icon.svelte";
+  import { publishDetailTitle } from "$lib/components/shell/detail-title.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Panel } from "$lib/components/ui/panel/index.js";
   import { formatDuration } from "$lib/i18n/formatting/duration-format";
@@ -63,6 +65,8 @@
   $effect(() => {
     if (data) favorite = data.program.favorite;
   });
+
+  $effect(() => publishDetailTitle(data?.program.title));
 
   async function toggleFavorite() {
     if (!data || favoritePending) return;
@@ -160,12 +164,17 @@
   {/snippet}
   {#if data && action}
     {@const { program, members, categoryName } = data}
+    <!-- Phones have no sidebar: a way back to the Library from the page. -->
+    <Button variant="ghost" href={ROUTES.library.path} class="mb-4 md:hidden">
+      <AppIcon name="arrow-left" />
+      {t(actionMessages.backToLibrary)}
+    </Button>
     <div
-      class="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start"
+      class="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start"
     >
       <section
         aria-labelledby="program-title"
-        class="glass-panel flex min-w-0 flex-col gap-4 rounded-panel p-4 sm:p-6 lg:col-start-2 lg:row-start-1"
+        class="glass-panel flex min-w-0 flex-col gap-4 rounded-panel p-4 sm:p-6"
       >
         <ProgramHero
           {program}
@@ -220,10 +229,7 @@
         </div>
       </section>
 
-      <Panel
-        aria-labelledby="program-sessions-heading"
-        class="lg:col-start-1 lg:row-start-1"
-      >
+      <Panel aria-labelledby="program-sessions-heading">
         {#snippet heading()}
           <h2
             id="program-sessions-heading"

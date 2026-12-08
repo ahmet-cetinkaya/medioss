@@ -28,7 +28,7 @@ describe("player transport rows", () => {
   });
 
   test("the soundscape button is icon-only and keeps its accessible name", () => {
-    expect(transport).toContain('icon="speaker-high"');
+    expect(transport).toContain('icon="waveform"');
     expect(transport).toMatch(
       /label=\{mixPlaying[\s\S]*?m\.mixToggle[\s\S]*?m\.mixPlaying/,
     );

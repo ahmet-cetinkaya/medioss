@@ -435,6 +435,10 @@
   &:focus-visible {
     outline: 2px solid var(--accent-strong);
     outline-offset: 2px;
+    /* A control that also fades colors (transition-colors) would fade the
+       ring in from the half-transparent base outline color. The ring must be
+       fully opaque the moment the control takes focus. */
+    transition-property: none;
   }
 }
 
@@ -676,6 +680,23 @@
 }
 .article-body pre {
   overflow-x: auto;
+}
+/* Tables fit the column: the body's overflow-wrap lets a cell shrink, so a
+   wide table wraps its text instead of widening the page. */
+.article-body table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.article-body th,
+.article-body td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--divider);
+  text-align: start;
+  vertical-align: top;
+}
+.article-body th {
+  font-weight: 600;
+  background-color: var(--color-panel-tint);
 }
 .article-media-missing {
   font-style: italic;

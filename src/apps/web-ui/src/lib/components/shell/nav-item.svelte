@@ -40,7 +40,9 @@
   }: Props = $props();
 
   const LAYOUT = {
-    sidebar: "flex h-14 w-full items-center gap-3 px-6 text-base text-start",
+    // Shorter rows in a short window, so the whole sidebar fits at 800 px.
+    sidebar:
+      "flex h-14 w-full items-center gap-3 px-6 text-base text-start [@media(max-height:900px)]:h-10",
     rail: "group relative grid size-12 place-items-center",
     bar: "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-center text-[0.6875rem] leading-tight",
   } as const;
@@ -66,10 +68,11 @@
     <!-- The rail's label lives in the rail's tooltip layer (icon-rail.svelte);
          here it would be clipped by the rail's scroll box. The bar's labels
          are single short words: keep them whole (shrink, never split
-         mid-word); the sidebar may wrap at spaces only. -->
+         mid-word); the sidebar may wrap at spaces only. The list item above sets
+         overflow-wrap: anywhere, so the bar resets it. -->
     <span
       class={variant === "bar"
-        ? "min-w-0 text-[0.625rem] tracking-tight"
+        ? "min-w-0 wrap-normal tracking-tight"
         : "min-w-0 wrap-anywhere"}>{label}</span
     >
   {/if}

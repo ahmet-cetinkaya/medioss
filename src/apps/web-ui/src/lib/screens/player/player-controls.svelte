@@ -347,7 +347,7 @@
     </div>
   {/if}
   <Panel
-    aria-labelledby="player-controls-heading"
+    aria-label={t(m.controlsHeading)}
     data-elevation="featured"
     class="elevation-3 flex flex-col gap-6 [@media(max-height:700px)]:gap-4 {focused
       ? 'overlay-floating'
@@ -355,11 +355,6 @@
       ? 'pointer-events-none opacity-0'
       : ''} motion-safe:transition-opacity motion-safe:duration-700"
   >
-    <!-- sr-only (absolute), so the flex gap ignores it -->
-    <h2 id="player-controls-heading" class="sr-only">
-      {t(m.controlsHeading)}
-    </h2>
-
     <PlayerCover
       {meditation}
       {program}

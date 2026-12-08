@@ -53,7 +53,7 @@
 {#snippet skipHint()}
   <span
     aria-hidden="true"
-    class="pointer-events-none absolute inset-0 flex items-center justify-center pt-px text-[0.625rem] font-bold text-ink-strong"
+    class="pointer-events-none absolute inset-0 flex items-center justify-center pt-px text-[0.6875rem] font-bold text-ink-strong"
   >
     {skipLabel}
   </span>
@@ -137,7 +137,7 @@
       label={mixPlaying
         ? `${t(m.mixToggle)} ${t(m.mixPlaying)}`
         : t(m.mixToggle)}
-      icon="speaker-high"
+      icon="waveform"
       class={mixPlaying
         ? "border-accent-fill bg-accent-soft text-accent-strong hover:bg-accent-soft"
         : undefined}

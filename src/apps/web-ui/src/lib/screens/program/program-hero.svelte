@@ -56,12 +56,12 @@
   {/if}
   <CoverOverlay class="justify-between gap-2 p-5 sm:p-6">
     <div class="flex items-start justify-between gap-3">
-      <h2
+      <h1
         id="program-title"
         class="max-w-full text-title-lg break-words text-(--ink-on-image)"
       >
         {program.title}
-      </h2>
+      </h1>
       {#if onFavorite}
         <IconButton
           icon="heart"
