@@ -35,6 +35,8 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Fixed
 
+- **The Continue card on Home is named after the program it shows.** Its link name is now "Continue {program}: {next meditation}", so a voice-control user can say the title they see. Before, the name left the title out.
+- **Home picks the article of the day with two small queries** (a count and one row) instead of loading and sorting every article, and the day comes from the server clock the meditation pick already uses.
 - **The article toolbar's Italic button works on bold italic text.** With `***word***` selected, Italic leaves the bold pair behind, and Bold leaves the italic pair.
 - **The first month name over the practice heatmap is hidden again when the window is resized**, not only when the grid is scrolled, so a cut name no longer shows after a resize.
 - **A deleted member's notes and mix names are cleared when the server first seals your data.** A value that a request wrote just as the member was deleted could stay readable in the database file. It is now blanked; a value of a member who still exists is never blanked.

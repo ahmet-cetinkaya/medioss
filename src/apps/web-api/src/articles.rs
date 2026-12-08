@@ -68,6 +68,7 @@ pub fn articles_dependencies(
     use articles_application::queries::get_daily_article::GetDailyArticleQueryHandler;
     use articles_application::queries::list_articles::ListArticlesQueryHandler;
     use articles_application::queries::list_categories::ListCategoriesQueryHandler;
+    use articles_infrastructure::clock::SystemClock;
     use articles_infrastructure::media::sniffing::MagicSniffer;
     use articles_infrastructure::persistence::{
         SeaOrmArticleRepository, SeaOrmCategoryRepository, SeaOrmMediaRepository,
@@ -96,7 +97,10 @@ pub fn articles_dependencies(
     Arc::new(ArticlesDependencies {
         list_categories: Arc::new(ListCategoriesQueryHandler::new(categories.clone())),
         list_articles: Arc::new(ListArticlesQueryHandler::new(articles.clone())),
-        get_daily_article: Arc::new(GetDailyArticleQueryHandler::new(articles.clone())),
+        get_daily_article: Arc::new(GetDailyArticleQueryHandler::new(
+            articles.clone(),
+            Arc::new(SystemClock),
+        )),
         get_article: Arc::new(GetArticleQueryHandler::new(articles.clone(), media.clone())),
         create_category: Arc::new(CreateCategoryCommandHandler::new(categories.clone())),
         rename_category: Arc::new(RenameCategoryCommandHandler::new(categories.clone())),

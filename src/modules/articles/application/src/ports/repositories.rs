@@ -96,6 +96,11 @@ pub trait ArticleRepository: Send + Sync {
         category_id: Option<i64>,
         search: Option<&str>,
     ) -> Result<Vec<Article>, String>;
+    /// How many articles exist.
+    async fn count(&self) -> Result<u64, String>;
+    /// The article at `index` when all articles are ordered by id, without
+    /// reading the others; a summary like `list` (the body is cut short). `None` past the end.
+    async fn nth_by_id(&self, index: u64) -> Result<Option<Article>, String>;
 }
 
 #[async_trait::async_trait]

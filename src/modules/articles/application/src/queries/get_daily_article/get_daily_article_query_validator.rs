@@ -1,7 +1,7 @@
 use super::get_daily_article_query::GetDailyArticleQuery;
 use crate::ApplicationError;
 
-/// Every date is a valid day; the validator keeps every use case the same shape.
+/// The query carries no input; the validator keeps every use case the same shape.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct GetDailyArticleQueryValidator;
 

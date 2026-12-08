@@ -1,7 +1,7 @@
 use super::*;
-use crate::test_support::{FakeRepositories, RepositoryState};
+use crate::test_support::{FakeRepositories, FixedClock, RepositoryState};
 use articles_domain::{Article, ArticleCategory};
-use chrono::{Duration, NaiveDate, Utc};
+use chrono::{Datelike, Duration, NaiveDate, Utc};
 
 /// Three articles whose ids are out of creation order, so a pick by list
 /// order (newest first) and a pick by id give different answers.
@@ -27,21 +27,22 @@ fn day(days_from_ce: i32) -> NaiveDate {
     NaiveDate::from_num_days_from_ce_opt(days_from_ce).unwrap()
 }
 
-async fn pick(handler: &GetDailyArticleQueryHandler, today: NaiveDate) -> Option<Article> {
-    handler
-        .handle(GetDailyArticleQuery { today })
-        .await
-        .expect("query")
+async fn pick(repos: &FakeRepositories, today: NaiveDate) -> Option<Article> {
+    let handler = GetDailyArticleQueryHandler::new(
+        Arc::new(repos.clone()),
+        Arc::new(FixedClock::at_noon_on(today)),
+    );
+    handler.handle(GetDailyArticleQuery).await.expect("query")
 }
 
 #[tokio::test]
 async fn the_pick_walks_the_articles_in_id_order_one_per_day() {
-    let handler = GetDailyArticleQueryHandler::new(Arc::new(repo_with_three_articles()));
+    let repos = repo_with_three_articles();
     let titles = [
-        pick(&handler, day(738_999)).await.unwrap().title,
-        pick(&handler, day(739_000)).await.unwrap().title,
-        pick(&handler, day(739_001)).await.unwrap().title,
-        pick(&handler, day(739_002)).await.unwrap().title,
+        pick(&repos, day(738_999)).await.unwrap().title,
+        pick(&repos, day(739_000)).await.unwrap().title,
+        pick(&repos, day(739_001)).await.unwrap().title,
+        pick(&repos, day(739_002)).await.unwrap().title,
     ];
     // 738_999 is a multiple of 3, so that day picks the lowest id.
     assert_eq!(titles, ["First", "Second", "Third", "First"]);
@@ -49,16 +50,23 @@ async fn the_pick_walks_the_articles_in_id_order_one_per_day() {
 
 #[tokio::test]
 async fn repeated_calls_on_one_day_give_the_same_article() {
-    let handler = GetDailyArticleQueryHandler::new(Arc::new(repo_with_three_articles()));
-    let first = pick(&handler, day(739_100)).await.unwrap();
-    let second = pick(&handler, day(739_100)).await.unwrap();
+    let repos = repo_with_three_articles();
+    let first = pick(&repos, day(739_100)).await.unwrap();
+    let second = pick(&repos, day(739_100)).await.unwrap();
     assert_eq!(first.id, second.id);
 }
 
 #[tokio::test]
+async fn the_day_comes_from_the_injected_clock_not_the_system_clock() {
+    let repos = repo_with_three_articles();
+    // A date far from the real today still picks by the clock's day.
+    let far_day = NaiveDate::from_ymd_opt(2001, 1, 1).unwrap();
+    let expected = ["First", "Second", "Third"][far_day.num_days_from_ce() as usize % 3];
+    assert_eq!(pick(&repos, far_day).await.unwrap().title, expected);
+}
+
+#[tokio::test]
 async fn no_articles_means_no_pick() {
-    let handler = GetDailyArticleQueryHandler::new(Arc::new(FakeRepositories::with_state(
-        RepositoryState::default(),
-    )));
-    assert!(pick(&handler, day(739_000)).await.is_none());
+    let repos = FakeRepositories::with_state(RepositoryState::default());
+    assert!(pick(&repos, day(739_000)).await.is_none());
 }

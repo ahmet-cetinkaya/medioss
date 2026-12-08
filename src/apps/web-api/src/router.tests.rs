@@ -153,6 +153,18 @@ async fn a_missing_astro_asset_is_never_stored() {
 }
 
 #[tokio::test]
+async fn a_missing_astro_asset_with_a_not_found_page_is_a_404_and_never_stored() {
+    let (state, directory) = test_state().await;
+    write_static(&directory, "404.html", "<h1>Page not found</h1>");
+    let app = router(state);
+
+    let missing = get(&app, "/_astro/gone.js").await;
+
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    assert_eq!(header_value(&missing, "cache-control"), "no-store");
+}
+
+#[tokio::test]
 async fn pages_and_the_sign_out_response_are_never_stored() {
     let (state, directory) = test_state().await;
     write_static(&directory, "index.html", PAGE);

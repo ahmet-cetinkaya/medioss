@@ -120,7 +120,6 @@
     emptyAction={hasStartAction() ? startAction : undefined}
   >
     {#if current}
-      {@const label = nextName ?? current.program.title}
       {@const progressText = programProgressLabel(
         current.program.progress,
         locale.current,
@@ -138,7 +137,12 @@
         artworkCategory="meditation"
         progress={current.program.progress}
         href={playerHref(current.meditation_id)}
-        ariaLabel={t(m.playNext, { title: label })}
+        ariaLabel={nextName
+          ? t(m.continueProgramNext, {
+              program: current.program.title,
+              next: nextName,
+            })
+          : t(m.continueProgram, { program: current.program.title })}
       />
     {/if}
   </RegionState>

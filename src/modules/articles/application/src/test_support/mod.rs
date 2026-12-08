@@ -3,10 +3,12 @@
 mod fake_blob_store;
 mod fake_media_ports;
 mod fake_upload_staging;
+mod fixed_clock;
 
 pub use fake_blob_store::FakeBlobStore;
 pub use fake_media_ports::{FakeImageNormalizer, FakeSniffer};
 pub use fake_upload_staging::FakeUploadStaging;
+pub use fixed_clock::FixedClock;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -267,6 +269,16 @@ impl ArticleRepository for FakeRepositories {
             .collect::<Vec<_>>();
         articles.sort_by_key(|article| std::cmp::Reverse(article.created_at));
         Ok(articles)
+    }
+
+    async fn count(&self) -> Result<u64, String> {
+        Ok(self.state.lock().unwrap().articles.len() as u64)
+    }
+
+    async fn nth_by_id(&self, index: u64) -> Result<Option<Article>, String> {
+        let mut articles = self.state.lock().unwrap().articles.clone();
+        articles.sort_by_key(|article| article.id);
+        Ok(articles.into_iter().nth(index as usize))
     }
 }
 

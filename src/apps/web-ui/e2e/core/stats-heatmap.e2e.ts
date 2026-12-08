@@ -33,3 +33,19 @@ test("heatmap month names are never cut on a phone", async ({ page }) => {
     await expect.poll(() => cutMonthNames(page)).toEqual([]);
   }
 });
+
+test("heatmap month names are never cut after the window is resized", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/stats/");
+  const heatmap = page.getByRole("region", { name: /Practice calendar/ });
+  await expect(heatmap).toBeVisible();
+  await expect(page.locator("[data-month-name]").first()).toBeAttached();
+  await heatmap.evaluate((node) => (node.scrollLeft = 37));
+
+  for (const width of [PHONE.width + 90, PHONE.width - 40, PHONE.width]) {
+    await page.setViewportSize({ width, height: PHONE.height });
+    await expect.poll(() => cutMonthNames(page)).toEqual([]);
+  }
+});

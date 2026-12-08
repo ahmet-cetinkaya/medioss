@@ -253,6 +253,35 @@ impl ArticleRepository for SeaOrmArticleRepository {
             .map(row)
             .collect()
     }
+
+    async fn count(&self) -> Result<u64, String> {
+        let counted = self
+            .db
+            .query_one_raw(Statement::from_string(
+                sea_orm::DatabaseBackend::Sqlite,
+                "SELECT COUNT(*) AS total FROM articles",
+            ))
+            .await
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| "article count missing".to_string())?;
+        let total: i64 = counted.try_get("", "total").map_err(|e| e.to_string())?;
+        u64::try_from(total).map_err(|e| e.to_string())
+    }
+
+    async fn nth_by_id(&self, index: u64) -> Result<Option<Article>, String> {
+        let offset = i64::try_from(index).map_err(|e| e.to_string())?;
+        self.db
+            .query_one_raw(Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Sqlite,
+                format!("{} ORDER BY id LIMIT 1 OFFSET ?", select_summary()),
+                [offset.into()],
+            ))
+            .await
+            .map_err(|e| e.to_string())?
+            .as_ref()
+            .map(row)
+            .transpose()
+    }
 }
 
 /// Contains-match pattern with the user's `%`, `_` and `\` taken literally.
