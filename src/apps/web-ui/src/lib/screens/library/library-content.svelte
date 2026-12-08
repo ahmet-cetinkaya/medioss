@@ -233,6 +233,23 @@
   });
 </script>
 
+{#snippet programCard(program: Program)}
+  <ContentCard
+    aspect="3/4"
+    overlay
+    class="max-w-48"
+    href={programHref(program.id)}
+    title={program.title}
+    progress={program.progress}
+    progressLabel={programProgressLabel(program.progress, locale.current) ??
+      undefined}
+    coverUrl={program.has_cover ? programCoverUrl(program.id) : null}
+    artworkSeed={program.id}
+    artworkCategory="meditation"
+    completed={program.progress >= 1}
+  />
+{/snippet}
+
 {#snippet meditationCards(list: Meditation[])}
   <ul class="flex flex-wrap gap-4">
     {#each list as meditation (meditation.id)}
@@ -382,24 +399,7 @@
               <ul class={rowClass} onfocusin={revealFocused}>
                 {#each favoritePrograms ?? [] as program (program.id)}
                   <li class={itemClass}>
-                    <ContentCard
-                      aspect="3/4"
-                      overlay
-                      class="max-w-48"
-                      href={programHref(program.id)}
-                      title={program.title}
-                      progress={program.progress}
-                      progressLabel={programProgressLabel(
-                        program.progress,
-                        locale.current,
-                      ) ?? undefined}
-                      coverUrl={program.has_cover
-                        ? programCoverUrl(program.id)
-                        : null}
-                      artworkSeed={program.id}
-                      artworkCategory="meditation"
-                      completed={program.progress >= 1}
-                    ></ContentCard>
+                    {@render programCard(program)}
                   </li>
                 {/each}
               </ul>
@@ -451,24 +451,7 @@
           <ul class={rowClass} onfocusin={revealFocused}>
             {#each group.programs as program (program.id)}
               <li class={itemClass}>
-                <ContentCard
-                  aspect="3/4"
-                  overlay
-                  class="max-w-48"
-                  href={programHref(program.id)}
-                  title={program.title}
-                  progress={program.progress}
-                  progressLabel={programProgressLabel(
-                    program.progress,
-                    locale.current,
-                  ) ?? undefined}
-                  coverUrl={program.has_cover
-                    ? programCoverUrl(program.id)
-                    : null}
-                  artworkSeed={program.id}
-                  artworkCategory="meditation"
-                  completed={program.progress >= 1}
-                ></ContentCard>
+                {@render programCard(program)}
               </li>
             {/each}
           </ul>

@@ -21,7 +21,17 @@ test("favorite a program, view in Library favorites, and unfavorite", async ({
 
   // Click favorite heart on program page
   const favoriteButton = page.getByRole("button", { name: "Favorite" });
+  const putResponse = page.waitForResponse(
+    (response) =>
+      response
+        .url()
+        .includes(`/api/meditation/programs/${program.id}/favorite`) &&
+      response.status() === 204 &&
+      response.request().method() === "PUT",
+  );
   await favoriteButton.click();
+  await putResponse;
+  await expect(favoriteButton).toHaveAttribute("aria-pressed", "true");
 
   // Go to Library -> Favorites filter
   await page.goto("/library/");
@@ -35,9 +45,29 @@ test("favorite a program, view in Library favorites, and unfavorite", async ({
     favoriteProgramsRegion.getByRole("link", { name: program.title }),
   ).toBeVisible();
 
+  // Verify favorite meditations section shows its empty state ("No favorites yet")
+  const favoriteMeditationsRegion = page.getByRole("region", {
+    name: "Favorite meditations",
+  });
+  await expect(
+    favoriteMeditationsRegion.getByRole("heading", {
+      name: "No favorites yet",
+    }),
+  ).toBeVisible();
+
   // Unfavorite via program page
   await page.goto(`/program/?id=${program.id}`);
+  const deleteResponse = page.waitForResponse(
+    (response) =>
+      response
+        .url()
+        .includes(`/api/meditation/programs/${program.id}/favorite`) &&
+      response.status() === 204 &&
+      response.request().method() === "DELETE",
+  );
   await favoriteButton.click();
+  await deleteResponse;
+  await expect(favoriteButton).toHaveAttribute("aria-pressed", "false");
 
   // Verify removed from Library favorites
   await page.goto("/library/");

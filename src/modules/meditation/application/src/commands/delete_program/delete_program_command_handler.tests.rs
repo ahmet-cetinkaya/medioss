@@ -90,3 +90,55 @@ async fn deleting_a_program_keeps_meditations_and_cleans_cover_and_members() {
     assert_eq!(deps.store.len(), 1);
     assert!(deps.store.contains_key(&relocated_key));
 }
+
+#[tokio::test]
+async fn deleting_a_program_removes_its_favorites() {
+    use crate::ports::ProgramFavoriteRepository;
+    let deps = TestDeps::new();
+    let program = CreateProgramCommandHandler::new(
+        deps.programs.clone(),
+        Arc::new(FakeCoverValidator),
+        deps.store.clone(),
+        deps.clock.clone(),
+        TEST_MAX_COVER_BYTES,
+    )
+    .handle(CreateProgramCommand {
+        title: "Fav Program".into(),
+        description: None,
+        cover_bytes: None,
+    })
+    .await
+    .expect("program");
+
+    let user_id = kernel::UserId::new(2);
+    deps.program_favorites
+        .add(user_id, program.id, deps.clock.0)
+        .await
+        .unwrap();
+    assert!(deps
+        .program_favorites
+        .ids_for_user(user_id)
+        .await
+        .unwrap()
+        .contains(&program.id));
+
+    DeleteProgramCommandHandler::new(
+        deps.programs.clone(),
+        deps.memberships.clone(),
+        deps.meditations.clone(),
+        deps.program_favorites.clone(),
+        deps.store.clone(),
+    )
+    .handle(DeleteProgramCommand {
+        program_id: program.id,
+    })
+    .await
+    .expect("delete program");
+
+    assert!(!deps
+        .program_favorites
+        .ids_for_user(user_id)
+        .await
+        .unwrap()
+        .contains(&program.id));
+}

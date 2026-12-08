@@ -11,7 +11,7 @@ use crate::ports::{
 };
 use crate::ApplicationError;
 
-/// The caller's favorite meditations, most recently favorited first, each
+/// The caller's favorite meditations, in name order, each
 /// with the programs it belongs to.
 pub struct ListFavoriteMeditationsQueryHandler {
     validator: ListFavoriteMeditationsQueryValidator,
