@@ -10,6 +10,7 @@ use articles_application::commands::upload_article_media::UploadArticleMediaComm
 use articles_application::ports::staged_upload::UploadStaging;
 use articles_application::ports::{CommandHandler, MediaRepository, QueryHandler};
 use articles_application::queries::get_article::GetArticleQuery;
+use articles_application::queries::get_daily_article::GetDailyArticleQuery;
 use articles_application::queries::list_articles::ListArticlesQuery;
 use articles_application::queries::list_categories::ListCategoriesQuery;
 use articles_domain::{Article, ArticleCategory, ArticleMedia};
@@ -28,6 +29,7 @@ pub struct ArticlesDependencies {
         >,
     >,
     pub list_articles: Arc<dyn QueryHandler<ListArticlesQuery, Output = Vec<Article>>>,
+    pub get_daily_article: Arc<dyn QueryHandler<GetDailyArticleQuery, Output = Option<Article>>>,
     pub get_article: Arc<
         dyn QueryHandler<
             GetArticleQuery,

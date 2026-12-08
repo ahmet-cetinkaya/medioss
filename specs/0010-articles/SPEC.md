@@ -133,6 +133,10 @@ EARS form; "administrator" and "signed-in user" refer to the existing role model
 - **FR-017** When an administrator deletes an article, the system shall remove it from all lists and direct reading, and remove its cover and body media.
 - **FR-018** When an article is saved with a media embed removed from its body, the system shall delete the media that embed referenced.
 
+### Daily pick
+
+- **FR-019** The system shall pick one article per calendar day (UTC), the same article for every signed-in user all day, by the same day rule as the daily meditation suggestion (articles in id order, one step per day); when there are no articles, the system shall return no pick.
+
 ## User Experience
 
 A new signed-in area for articles appears in the application navigation (bilingual label per the existing UI catalog, for example "Articles" / "Yazılar"). It follows the Soft Glass design system like every other screen. The area has: a category list with articles, an article reading view, and administrator-only create, edit, and delete flows with confirmation for destructive actions. The editor screen provides a markdown editing surface for the body, cover image selection, category choice, and media upload with progress and failure feedback. List, reading, and empty states follow the existing component and accessibility conventions.
@@ -151,6 +155,7 @@ A new signed-in area for articles appears in the application navigation (bilingu
 - **SC-4** An article whose body carries a script-bearing markup payload renders for readers without the script executing.
 - **SC-5** An oversized or wrong-kind upload is rejected with a clear message, and no partial media from it remains stored after the failure.
 - **SC-6** A signed-out visitor cannot list, read, or fetch media for any article.
+- **SC-7** Calling the daily-article endpoint twice on the same day returns the identical article both times; on consecutive days the pick walks the articles in id order; with no articles it returns no content; a signed-out visitor is refused.
 
 ## Edge Cases
 
@@ -187,3 +192,7 @@ A new signed-in area for articles appears in the application navigation (bilingu
 ## Clarifications
 
 _None yet._
+
+## Amendment — daily article pick
+
+Home's "Today's suggestion" card now offers an article next to the meditation (spec 0009 FR-026). FR-019 and SC-7 add the daily pick. It is an automatic rotation, not the manual featuring that Out of Scope excludes: no one chooses the article, and every article takes its turn.

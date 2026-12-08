@@ -13,6 +13,7 @@ export type ApiAction =
   | "articles.category.rename"
   | "articles.category.delete"
   | "articles.load"
+  | "articles.daily.load"
   | "article.load"
   | "article.create"
   | "article.update"

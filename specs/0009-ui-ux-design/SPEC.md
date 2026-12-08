@@ -161,10 +161,10 @@ As any visitor or user, I want to choose whether the interface is in English or 
 - **FR-022 (US2):** WHEN Home is displayed THE SYSTEM SHALL show a greeting hero (design system section 5.8) whose greeting is chosen by the device's local time: morning from 05:00 to 11:59, afternoon from 12:00 to 17:59, evening from 18:00 to 04:59.
 - **FR-023 (US2):** WHERE the user has a display name THE SYSTEM SHALL include it in the greeting, and otherwise SHALL show the greeting without any name and without the email address.
 - **FR-024 (US2):** THE SYSTEM SHALL show Home destination tiles with Library as the only featured tile and Soundscape, Mood, History, and Statistics as standard tiles, each tile being a single link to its screen.
-- **FR-025 (US2):** WHERE the user has a program in progress THE SYSTEM SHALL show a continue-program pill with the program title and next meditation, whose play action opens the Player on that next meditation and whose title opens the Program screen.
-- **FR-026 (US2):** WHERE a daily suggestion exists THE SYSTEM SHALL show it as a suggestion pill with the meditation name and duration whose play action opens the Player for that meditation.
+- **FR-025 (US2):** WHERE the user has a program in progress THE SYSTEM SHALL show a large continue-program card with the program cover, title, next meditation, and progress, as tall as the suggestion card beside it, which opens the Player on that next meditation.
+- **FR-026 (US2):** WHERE a daily suggestion exists THE SYSTEM SHALL show it as a suggestion pill with the meditation name and duration whose play action opens the Player for that meditation, AND, stacked below it in the same card, today's article (spec 0010 FR-019) as a content card with its cover and title that opens the article.
 - **FR-027 (US2):** WHERE the user has recently experienced programs THE SYSTEM SHALL show up to five of them as content cards with artwork, title, and progress label, each opening its Program screen, plus a "See all" link to History.
-- **FR-028 (US2):** IF the user has no program in progress, the instance offers no daily suggestion, or the user has no recent programs THEN THE SYSTEM SHALL show an empty state in each affected region with a link to Library, or, when the library has no content, a message that the host has not added meditations yet (with a link to Admin only for administrators).
+- **FR-028 (US2):** IF the user has no program in progress, the instance offers no daily suggestion, or the user has no recent programs THEN THE SYSTEM SHALL show an empty state in each affected region with a link to Library, or, when the library has no content, a message that the host has not added meditations yet (with a link to Admin only for administrators). WHEN there are no articles THE SYSTEM SHALL show an empty state in the article part of the suggestion card only, and the meditation part stays usable.
 - **FR-029 (US2):** IF one Home region fails to load THEN THE SYSTEM SHALL show an error with retry in that region only and keep all other regions usable.
 - **FR-030 (US2):** WHERE the viewport is at least 1024 px wide THE SYSTEM SHALL place the greeting, the pills, and the mood check-in (US8) in a side panel next to the main column, and below the main column on narrower viewports.
 
@@ -433,6 +433,13 @@ As any visitor or user, I want to choose whether the interface is in English or 
 
 - Q: Which single language should all interface text use — English, Turkish, or keep today's mix? → A: The interface language must be fully switchable; ship English and Turkish first (US9, FR-102, FR-112–FR-119).
 - Q: Are self-service password change and the forced change of a temporary password part of this redesign, or deferred to a separate spec? → A: Included (US7, FR-103–FR-107, SC-016).
+
+## Amendment — daily article on Home
+
+- **FR-026** now stacks today's article (spec 0010 FR-019) below the meditation pick in "Today's suggestion". The two parts load, fail, and retry on their own (FR-029).
+- **FR-025** now uses the large card type (the content card's image-first variant with a progress bar), so the continue card fills the height of the taller suggestion card beside it. The whole card is one link to the Player on the next meditation, as the pill already was; the separate "title opens the Program screen" link was dropped earlier with the one-target pill and is removed from the text here.
+- **FR-028** gains the article empty state.
+- Below the `md` breakpoint the two cards stack in one column (continue first), and the suggestion card's two parts stack inside it.
 
 ## Deviations
 

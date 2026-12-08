@@ -2,11 +2,13 @@ use articles_application::commands::create_article::CreateArticleCommand;
 use articles_application::commands::delete_article::DeleteArticleCommand;
 use articles_application::commands::update_article::UpdateArticleCommand;
 use articles_application::queries::get_article::GetArticleQuery;
+use articles_application::queries::get_daily_article::GetDailyArticleQuery;
 use articles_application::queries::list_articles::ListArticlesQuery;
 use articles_domain::Article;
 use axum::{
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
     routing::get,
     Json, Router,
 };
@@ -80,6 +82,24 @@ pub(crate) fn register(router: Router<SharedDependencies>) -> Router<SharedDepen
             "/articles/articles/{id}",
             get(get_article).put(update_article).delete(delete_article),
         )
+        .route("/articles/daily-article", get(daily_article))
+}
+
+/// `GET /articles/daily-article`: today's article, the same pick for everyone
+/// all day (UTC day); `204` when there are no articles.
+async fn daily_article(
+    CurrentActor(_actor): CurrentActor,
+    State(deps): State<SharedDependencies>,
+) -> Result<Response, StatusCode> {
+    let found = deps
+        .get_daily_article
+        .handle(GetDailyArticleQuery::for_today())
+        .await
+        .map_err(status_for)?;
+    Ok(match found {
+        Some(article) => Json(ArticleDto::from(article)).into_response(),
+        None => StatusCode::NO_CONTENT.into_response(),
+    })
 }
 
 async fn list_articles(

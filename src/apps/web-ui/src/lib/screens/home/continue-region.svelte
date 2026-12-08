@@ -2,7 +2,9 @@
   @component
   Continue-program card (FR-025): a prominent bento card; `featured` lifts it
   to elevation-3 and marks it the screen's single featured element (FR-101).
-  The whole pill is clickable and opens the Player on the next meditation.
+  The program shows as a large cover card (title, next meditation and
+  progress on the cover) that grows to the height of the suggestion card
+  beside it; the whole card is one link to the Player on the next meditation.
   The next meditation's name comes from the program's members; if they fail
   to load, the card shows the program title only and stays playable. The
   parent learns the region's state through `onStatus` so it can hand
@@ -21,7 +23,7 @@
   } from "$lib/api/meditation";
   import { type ServerReason } from "$lib/api/server-reason";
   import { failureMessage, reasonOf } from "$lib/api/failure";
-  import NowPlayingPill from "$lib/components/content/now-playing-pill.svelte";
+  import ContentCard from "$lib/components/content/content-card.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import { Panel } from "$lib/components/ui/panel/index.js";
   import { locale, t } from "$lib/i18n/locale.svelte";
@@ -108,6 +110,7 @@
   <RegionState
     {status}
     minHeight="8rem"
+    class="flex flex-1 flex-col"
     errorMessage={failure
       ? t(failureMessage(failure, m.continueFailed).message)
       : undefined}
@@ -118,18 +121,24 @@
   >
     {#if current}
       {@const label = nextName ?? current.program.title}
-      <NowPlayingPill
+      {@const progressText = programProgressLabel(
+        current.program.progress,
+        locale.current,
+      )}
+      <ContentCard
+        overlay
+        aspect="fill"
+        class="flex-1"
         title={current.program.title}
-        meta={[
-          ...(nextName ? [nextName] : []),
-          programProgressLabel(current.program.progress, locale.current) ?? "",
-        ]}
-        thumbnailUrl={current.program.has_cover
+        meta={[...(nextName ? [nextName] : []), progressText ?? ""]}
+        coverUrl={current.program.has_cover
           ? programCoverUrl(current.program.id)
           : null}
         artworkSeed={current.program.id}
+        artworkCategory="meditation"
+        progress={current.program.progress}
         href={playerHref(current.meditation_id)}
-        playLabel={t(m.playNext, { title: label })}
+        ariaLabel={t(m.playNext, { title: label })}
       />
     {/if}
   </RegionState>
