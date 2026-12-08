@@ -47,7 +47,7 @@ export const homeMessages = defineMessages({
   continueProgram: { en: "Continue {program}", tr: "Devam et: {program}" },
   continueProgramNext: {
     en: "Continue {program}: {next}",
-    tr: "Devam et: {program}: {next}",
+    tr: "Devam et: {program}, {next}",
   },
 
   suggestionHeading: { en: "Today's suggestion", tr: "Günün önerisi" },

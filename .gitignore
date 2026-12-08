@@ -55,3 +55,7 @@ assets/builtin-sounds/
 .env
 .env.*
 !.env.example
+
+# Editor folders (a sandbox mount can leave empty files with these names at the root)
+/.idea
+/.vscode
