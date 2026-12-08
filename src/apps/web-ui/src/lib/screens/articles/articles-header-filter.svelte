@@ -2,29 +2,21 @@
   @component
   The Articles dropdowns for the shell header row, next to the search (one
   row on desktop): the favorites view (All or Favorites) and the category.
-  Shares `articlesBrowse` with ArticlesContent.
+  On a phone only the category sits here; the favorites view moves into the
+  page (ArticlesContent). Shares `articlesBrowse` with ArticlesContent.
 -->
 <script lang="ts">
   import Dropdown from "$lib/components/dropdown.svelte";
   import { t } from "$lib/i18n/locale.svelte";
-  import {
-    ALL_CATEGORIES,
-    SHOW_ALL,
-    SHOW_FAVORITES,
-    articlesBrowse,
-  } from "./articles-browse.svelte";
+  import { ALL_CATEGORIES, articlesBrowse } from "./articles-browse.svelte";
   import { articlesMessages as m } from "./articles.messages";
+  import ArticlesShowFilter from "./articles-show-filter.svelte";
 
   // A failed load leaves only "All"; the list loads the categories with the
   // articles and shows the failure with its Retry button.
   $effect(() => {
     articlesBrowse.loadCategories().catch(() => {});
   });
-
-  const showOptions = $derived([
-    { value: SHOW_ALL, label: t(m.showAll) },
-    { value: SHOW_FAVORITES, label: t(m.showFavorites) },
-  ]);
 
   const options = $derived([
     { value: ALL_CATEGORIES, label: t(m.allCategories) },
@@ -35,15 +27,14 @@
   ]);
 </script>
 
-<Dropdown
-  options={showOptions}
-  bind:value={articlesBrowse.show}
-  legend={t(m.showLegend)}
-/>
-{#if articlesBrowse.categories.length}
-  <Dropdown
-    {options}
-    bind:value={articlesBrowse.category}
-    legend={t(m.categoryLegend)}
-  />
-{/if}
+<div class="flex items-center gap-3">
+  <ArticlesShowFilter class="max-md:hidden md:w-44" />
+  {#if articlesBrowse.categories.length}
+    <Dropdown
+      {options}
+      bind:value={articlesBrowse.category}
+      legend={t(m.categoryLegend)}
+      class="md:w-56"
+    />
+  {/if}
+</div>

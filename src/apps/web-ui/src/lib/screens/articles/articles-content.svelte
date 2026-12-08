@@ -21,6 +21,7 @@
   import { t } from "$lib/i18n/translate";
   import ArticleCard from "./article-card.svelte";
   import ArticleReader from "./article-reader.svelte";
+  import ArticlesShowFilter from "./articles-show-filter.svelte";
   import { parseArticleId } from "./article-id";
   import {
     ALL_CATEGORIES,
@@ -98,6 +99,7 @@
   <ArticleReader id={browse.articleId} onBack={browse.showList} />
 {:else}
   <div class="flex flex-col gap-6">
+    <ArticlesShowFilter class="md:hidden" />
     <RegionState
       {status}
       {errorMessage}
