@@ -56,6 +56,9 @@ async fn test_state() -> (AppState, TempDir) {
     mood_tracker_infrastructure::migrations::migrate(&connection)
         .await
         .expect("mood tracker migrations");
+    articles_infrastructure::migrations::migrate(&connection)
+        .await
+        .expect("articles migrations");
     let store = tower_sessions_sqlx_store::SqliteStore::new(pool);
     store.migrate().await.expect("session store migrations");
     data_protection::migrate_data_protection(&connection)

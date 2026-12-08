@@ -5,9 +5,11 @@
   and a short excerpt of the body. The whole card is one link named by the title; the excerpt is its description.
 
   Props: `href`, `title`, `excerpt` (plain text, may be empty), `coverUrl`
-  (undefined for none), `artworkSeed`.
+  (undefined for none), `artworkSeed`, `favorite` and `favoriteLabel` (a heart
+  at the cover's top right, spec 0016).
 -->
 <script lang="ts">
+  import FavoriteBadge from "$lib/components/content/favorite-badge.svelte";
   import GeneratedArtwork from "$lib/components/content/generated-artwork.svelte";
 
   type Props = {
@@ -16,9 +18,19 @@
     excerpt: string;
     coverUrl?: string | null;
     artworkSeed: number;
+    favorite?: boolean;
+    favoriteLabel?: string;
   };
 
-  let { href, title, excerpt, coverUrl, artworkSeed }: Props = $props();
+  let {
+    href,
+    title,
+    excerpt,
+    coverUrl,
+    artworkSeed,
+    favorite = false,
+    favoriteLabel = "",
+  }: Props = $props();
 
   const id = $props.id();
 
@@ -45,6 +57,12 @@
       />
     {:else}
       <GeneratedArtwork seed={artworkSeed} category="library" />
+    {/if}
+    {#if favorite}
+      <FavoriteBadge
+        label={favoriteLabel}
+        class="absolute top-3 right-3 size-7"
+      />
     {/if}
   </span>
   <span class="flex min-w-0 flex-col gap-1 p-4">

@@ -24,6 +24,9 @@ use crate::ports::{
 use articles_domain::{Article, ArticleCategory, ArticleMedia};
 use kernel::UserId;
 
+/// One favorite: user, article, and when it was favorited.
+pub type FavoriteRow = (UserId, i64, DateTime<Utc>);
+
 #[derive(Default)]
 pub struct RepositoryState {
     pub categories: Vec<ArticleCategory>,
@@ -50,7 +53,7 @@ pub struct FakeRepositories {
     /// Makes `MediaRepository::create` fail, to test cleanup after a stored blob.
     pub fail_media_create: Arc<std::sync::atomic::AtomicBool>,
     /// `(user, article, favorited at)`: one row per favorite.
-    pub favorites: Arc<Mutex<Vec<(UserId, i64, DateTime<Utc>)>>>,
+    pub favorites: Arc<Mutex<Vec<FavoriteRow>>>,
 }
 
 impl FakeRepositories {

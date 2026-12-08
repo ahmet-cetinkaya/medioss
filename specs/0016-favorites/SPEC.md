@@ -78,6 +78,7 @@ As a signed-in user, I want to show only my favorite articles in the Articles li
 - **FR-009**: `GET /api/articles/articles?favorite=true` must return only the caller's favorite articles, in the same order as the unfiltered list, and must compose with the category and search filters.
 - **FR-010**: The Articles list must offer a "Show articles" dropdown (All, Favorites) next to the search, keep the choice in the address as `?favorites=1`, and show its own empty message when the caller has no favorite article.
 - **FR-011**: Deleting an article must purge its favorites. Deleting a user must purge all of their article favorites.
+- **FR-012**: Every card or row that shows a favorited program, meditation or article in the Library, the Program page and the Articles list must show a heart at its top right, named "Favorite" for screen readers.
 
 # Out of Scope
 

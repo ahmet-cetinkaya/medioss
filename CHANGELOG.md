@@ -17,6 +17,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 - **Built-in sounds and their categories show Turkish titles when the interface is Turkish.** The titles live in the web UI (`builtin-titles.messages.ts`), keyed by the name the server stores, so the API and the database are unchanged. A sound you uploaded or renamed shows as stored.
 - **Favorite programs.** Heart a program on its page to save it. The Library's Favorites filter now shows two sections, your favorite programs on top and your favorite meditations below, each with its own empty message. Both lists are in name order, in the Turkish alphabet. Works in English and Turkish.
 - **Favorite articles.** Heart an article on its page to save it. The Articles list has a new "Show articles" dropdown (All or Favorites) next to the search; Favorites shows only your favorite articles, newest first, and works with the search and the category. The choice stays in the page address. Works in English and Turkish.
+- **A heart on favorites.** A favorited program, meditation or article shows a small heart at the top right of its card or row in the Library, on a Program page and in the Articles list.
 
 ### Changed
 

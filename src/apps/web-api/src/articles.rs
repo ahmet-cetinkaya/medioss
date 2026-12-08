@@ -75,8 +75,8 @@ pub fn articles_dependencies(
     use articles_application::queries::get_daily_article::GetDailyArticleQueryHandler;
     use articles_application::queries::list_articles::ListArticlesQueryHandler;
     use articles_application::queries::list_categories::ListCategoriesQueryHandler;
-    use articles_infrastructure::clock::SystemClock;
     use articles_application::queries::list_favorite_ids::ListFavoriteIdsQueryHandler;
+    use articles_infrastructure::clock::SystemClock;
     use articles_infrastructure::media::sniffing::MagicSniffer;
     use articles_infrastructure::persistence::{
         SeaOrmArticleFavoriteRepository, SeaOrmArticleRepository, SeaOrmCategoryRepository,
@@ -139,6 +139,7 @@ pub fn articles_dependencies(
         favorite_article: Arc::new(FavoriteArticleCommandHandler::new(
             articles.clone(),
             favorites.clone(),
+            Arc::new(SystemClock),
         )),
         unfavorite_article: Arc::new(UnfavoriteArticleCommandHandler::new(
             articles.clone(),

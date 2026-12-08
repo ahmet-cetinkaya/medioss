@@ -146,6 +146,8 @@
                     excerpt={article.excerpt}
                     coverUrl={coverUrl(article)}
                     artworkSeed={article.id}
+                    favorite={article.favorite}
+                    favoriteLabel={t(m.favorite)}
                   />
                 </li>
               {/each}

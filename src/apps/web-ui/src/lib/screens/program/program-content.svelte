@@ -262,6 +262,8 @@
                     title: meditation.name,
                   })}
                   playHref={playerHref(meditation.id)}
+                  favorite={meditation.favorite}
+                  favoriteLabel={t(contentMessages.favorite)}
                 />
               </li>
             {/each}

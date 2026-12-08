@@ -247,6 +247,8 @@
     artworkSeed={program.id}
     artworkCategory="meditation"
     completed={program.progress >= 1}
+    favorite={program.favorite}
+    favoriteLabel={t(contentMessages.favorite)}
   />
 {/snippet}
 
@@ -276,6 +278,8 @@
           artworkSeed={meditation.id}
           artworkCategory="meditation"
           completed={meditation.completed}
+          favorite={meditation.favorite}
+          favoriteLabel={t(contentMessages.favorite)}
         >
           {#snippet actions()}
             <OverflowMenu
@@ -310,6 +314,8 @@
           detail={programsLine(meditation)}
           playLabel={t(contentMessages.play, { title: meditation.name })}
           playHref={playerHref(meditation.id)}
+          favorite={meditation.favorite}
+          favoriteLabel={t(contentMessages.favorite)}
         />
       </li>
     {/each}

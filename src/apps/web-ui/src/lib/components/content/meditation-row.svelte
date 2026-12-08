@@ -8,10 +8,12 @@
   Props: `title` (user content, shown as-is), `meta` (formatted line),
   `detail?` (a second muted line, e.g. the programs it belongs to),
   `description?` (clamped to three lines), `playLabel` (the link's
-  accessible name), `playHref`.
+  accessible name), `playHref`, `favorite` and `favoriteLabel` (a heart at
+  the row's top right, spec 0016).
 -->
 <script lang="ts">
   import AppIcon from "$lib/components/icons/app-icon.svelte";
+  import FavoriteBadge from "./favorite-badge.svelte";
 
   type Props = {
     title: string;
@@ -20,10 +22,20 @@
     description?: string | null;
     playLabel: string;
     playHref: string;
+    favorite?: boolean;
+    favoriteLabel?: string;
   };
 
-  let { title, meta, detail, description, playLabel, playHref }: Props =
-    $props();
+  let {
+    title,
+    meta,
+    detail,
+    description,
+    playLabel,
+    playHref,
+    favorite = false,
+    favoriteLabel = "",
+  }: Props = $props();
 </script>
 
 <div
@@ -50,6 +62,12 @@
       </p>
     {/if}
   </div>
+  {#if favorite}
+    <FavoriteBadge
+      label={favoriteLabel}
+      class="absolute top-2 right-2 size-6"
+    />
+  {/if}
   <span
     aria-hidden="true"
     class="flex size-12 shrink-0 items-center justify-center rounded-full text-accent-strong"

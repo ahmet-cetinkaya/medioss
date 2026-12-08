@@ -7,4 +7,5 @@ export const contentMessages = defineMessages({
   completed: { en: "Completed", tr: "Tamamlandı" },
   play: { en: "Play {title}", tr: "Oynat: {title}" },
   open: { en: "Open {title}", tr: "Aç: {title}" },
+  favorite: { en: "Favorite", tr: "Favori" },
 });

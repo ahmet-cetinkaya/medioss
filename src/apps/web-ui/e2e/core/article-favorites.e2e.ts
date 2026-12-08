@@ -56,6 +56,10 @@ test("favorite an article, list only favorites, and unfavorite", async ({
   await expect(page).toHaveURL(/\?favorites=1/);
   await expect(main.getByText(`Kept ${stamp}`)).toBeVisible();
   await expect(main.getByText(`Skipped ${stamp}`)).toHaveCount(0);
+  // A favorited card carries a heart; it is named for screen readers.
+  await expect(
+    main.getByRole("link", { name: new RegExp(`Kept ${stamp}`) }),
+  ).toContainText("Favorite");
 
   // The choice is in the address, so a reload keeps it.
   await page.reload();

@@ -49,6 +49,9 @@ pub(crate) async fn test_state_with_cookie_secure(
     mood_tracker_infrastructure::migrations::migrate(&connection)
         .await
         .unwrap();
+    articles_infrastructure::migrations::migrate(&connection)
+        .await
+        .unwrap();
     let store = tower_sessions_sqlx_store::SqliteStore::new(pool);
     store.migrate().await.unwrap();
 

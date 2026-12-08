@@ -119,6 +119,7 @@ pub(super) fn app_with_cap(max_upload_bytes: usize) -> TestApp {
             articles_application::commands::favorite_article::FavoriteArticleCommandHandler::new(
                 Arc::new(repos.clone()),
                 Arc::new(repos.clone()),
+                Arc::new(articles_application::test_support::FixedClock(chrono::Utc::now())),
             ),
         ),
         unfavorite_article: Arc::new(

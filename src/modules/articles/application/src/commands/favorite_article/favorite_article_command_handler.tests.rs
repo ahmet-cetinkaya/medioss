@@ -1,6 +1,6 @@
 use super::{FavoriteArticleCommand, FavoriteArticleCommandHandler};
 use crate::ports::{ArticleFavoriteRepository, CommandHandler};
-use crate::test_support::{FakeRepositories, RepositoryState};
+use crate::test_support::{FakeRepositories, FixedClock, RepositoryState};
 use articles_domain::{Article, ArticleCategory};
 use chrono::Utc;
 use kernel::UserId;
@@ -15,8 +15,11 @@ async fn favorites_an_existing_article() {
         next_article_id: 5,
         ..Default::default()
     });
-    let handler =
-        FavoriteArticleCommandHandler::new(Arc::new(repo.clone()), Arc::new(repo.clone()));
+    let handler = FavoriteArticleCommandHandler::new(
+        Arc::new(repo.clone()),
+        Arc::new(repo.clone()),
+        Arc::new(FixedClock(Utc::now())),
+    );
     handler
         .handle(FavoriteArticleCommand {
             user_id: UserId::new(1),
@@ -31,8 +34,11 @@ async fn favorites_an_existing_article() {
 #[tokio::test]
 async fn unknown_article_is_not_found() {
     let repo = FakeRepositories::default();
-    let handler =
-        FavoriteArticleCommandHandler::new(Arc::new(repo.clone()), Arc::new(repo.clone()));
+    let handler = FavoriteArticleCommandHandler::new(
+        Arc::new(repo.clone()),
+        Arc::new(repo.clone()),
+        Arc::new(FixedClock(Utc::now())),
+    );
     let res = handler
         .handle(FavoriteArticleCommand {
             user_id: UserId::new(1),
