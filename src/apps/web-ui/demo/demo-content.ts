@@ -145,6 +145,8 @@ export const DEMO_MIX_NAME = "Rainy Evening";
 export const ARTICLE_IMAGE = "{image}";
 export const ARTICLE_AUDIO = "{audio}";
 export const ARTICLE_VIDEO = "{video}";
+/** The video lead-in and embed, dropped when no demo clip could be made. */
+export const ARTICLE_VIDEO_BLOCK = `Watch the demo:\n\n![](media://${ARTICLE_VIDEO})\n`;
 
 export type DemoArticle = { title: string; body: string };
 export type DemoArticleCategory = {
@@ -171,7 +173,7 @@ export const DEMO_ARTICLE_CATEGORIES: readonly DemoArticleCategory[] = [
     articles: [
       {
         title: "Box breathing in four steps",
-        body: `Inhale 4, hold 4, exhale 4, hold 4.\n\n1. Sit upright\n2. Close your eyes\n3. Count each phase\n4. Repeat for two minutes\n\nWatch the demo:\n\n![](media://${ARTICLE_VIDEO})\n`,
+        body: `Inhale 4, hold 4, exhale 4, hold 4.\n\n1. Sit upright\n2. Close your eyes\n3. Count each phase\n4. Repeat for two minutes\n\n${ARTICLE_VIDEO_BLOCK}`,
       },
       {
         title: "Breathing when you feel anxious",
@@ -247,14 +249,60 @@ function cachedCover(index: number): string {
   return file;
 }
 
+/** The first line ffmpeg printed, or why it could not run at all. */
+function encodeFailure(error: unknown): string {
+  const failure = error as NodeJS.ErrnoException & { stderr?: Buffer };
+  if (failure.code === "ENOENT") return "ffmpeg is not installed";
+  return (
+    String(failure.stderr ?? "")
+      .split("\n")[0]
+      .trim() || "ffmpeg with libx264 is needed"
+  );
+}
+
+/** Makes the demo video once; null (with a log line) when the encoder is missing. */
+function ensureClip(): string | null {
+  const clip = path.join(demoDir, "clip.mp4");
+  if (fs.existsSync(clip)) return clip;
+  try {
+    ffmpeg([
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=duration=5:size=480x270:rate=15",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:duration=5",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-shortest",
+      clip,
+    ]);
+    return clip;
+  } catch (error) {
+    // A failed encode can leave a truncated file that the next run would reuse.
+    fs.rmSync(clip, { force: true });
+    console.warn(
+      `demo video skipped: ${encodeFailure(error)}; the articles are seeded without it`,
+    );
+    return null;
+  }
+}
+
 export type DemoFiles = {
   tone: string;
   loop: string;
-  clip: string;
+  /** The demo video, or null when ffmpeg cannot encode it (no libx264). */
+  clip: string | null;
   covers: string[];
 };
 
-/** Generates the audio and cover files once; existing files are reused. */
+/** Generates the audio, optional video and cover files once; existing files are reused. */
 export function ensureDemoFiles(): DemoFiles {
   fs.mkdirSync(demoDir, { recursive: true });
   const tone = path.join(demoDir, "tone.mp3");
@@ -281,27 +329,7 @@ export function ensureDemoFiles(): DemoFiles {
       loop,
     ]);
   }
-  const clip = path.join(demoDir, "clip.mp4");
-  if (!fs.existsSync(clip)) {
-    ffmpeg([
-      "-f",
-      "lavfi",
-      "-i",
-      "testsrc=duration=5:size=480x270:rate=15",
-      "-f",
-      "lavfi",
-      "-i",
-      "sine=frequency=440:duration=5",
-      "-c:v",
-      "libx264",
-      "-pix_fmt",
-      "yuv420p",
-      "-c:a",
-      "aac",
-      "-shortest",
-      clip,
-    ]);
-  }
+  const clip = ensureClip();
   const covers = DEMO_PROGRAMS.map((_, index) => cachedCover(index));
   return { tone, loop, clip, covers };
 }
