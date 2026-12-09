@@ -4,6 +4,7 @@ import {
   ARTICLE_AUDIO,
   ARTICLE_IMAGE,
   ARTICLE_VIDEO,
+  ARTICLE_VIDEO_BLOCK,
   DEMO_ARTICLE_CATEGORIES,
   type DemoFiles,
 } from "./demo-content";
@@ -37,13 +38,10 @@ export async function seedDemoArticles(
     "audio/mpeg",
     files.tone,
   );
-  const video = await uploadMedia(
-    admin,
-    "video",
-    "clip.mp4",
-    "video/mp4",
-    files.clip,
-  );
+  const video =
+    files.clip === null
+      ? null
+      : await uploadMedia(admin, "video", "clip.mp4", "video/mp4", files.clip);
   // Articles reuse the program photos: there is one per program and none spare.
   let articleIndex = 0;
   for (const demoCategory of DEMO_ARTICLE_CATEGORIES) {
@@ -75,7 +73,10 @@ export async function seedDemoArticles(
         cover_media_id: cover,
         body: article.body
           .replaceAll(ARTICLE_AUDIO, String(audio))
-          .replaceAll(ARTICLE_VIDEO, String(video))
+          .replaceAll(
+            video === null ? ARTICLE_VIDEO_BLOCK : ARTICLE_VIDEO,
+            video === null ? "" : String(video),
+          )
           .replaceAll(ARTICLE_IMAGE, String(inline)),
       });
     }
