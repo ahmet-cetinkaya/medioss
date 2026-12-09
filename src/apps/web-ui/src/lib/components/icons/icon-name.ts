@@ -84,6 +84,8 @@ export const ICON_NAMES = [
   "quotes",
   "code",
   "eye",
+  "image",
+  "video-camera",
   ...SOUND_ICON_KEYS,
 ] as const;
 

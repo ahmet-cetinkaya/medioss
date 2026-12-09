@@ -15,7 +15,7 @@ Enable users to favorite programs and articles alongside meditations. Favorite p
 - **Favorite Program**: A program explicitly marked as a favorite by a specific user.
 - **Library Favorites View**: The Library screen view under the "Favorites" filter showing favorite programs on top and favorite meditations below, each with its own empty state.
 - **Favorite Article**: An article explicitly marked as a favorite by a specific user.
-- **Articles Favorites View**: The Articles list under the "Favorites" choice of the "Show articles" dropdown, showing only the caller's favorite articles.
+- **Articles Favorites View**: The Articles list under the "Favorites" choice of the article category dropdown (next to "All"), showing only the caller's favorite articles.
 
 # User Stories
 
@@ -56,8 +56,8 @@ As a signed-in user, I want to favorite an article from its page so I can find i
 As a signed-in user, I want to show only my favorite articles in the Articles list.
 
 - **Given** I have favorite articles,
-- **When** I choose "Favorites" in the "Show articles" dropdown,
-- **Then** only my favorite articles are listed, in the usual Articles order, grouped by category, and a search or a category narrows them further.
+- **When** I choose "Favorites" in the article category dropdown (the choice after "All"),
+- **Then** only my favorite articles are listed, in the usual Articles order, grouped by category, and a search narrows them further. "Favorites" and a single category are separate choices of the same dropdown.
 - **Given** I have no favorite article,
 - **When** I choose "Favorites",
 - **Then** I see "No favorite articles yet" with a hint to tap the heart on an article.
@@ -76,7 +76,7 @@ As a signed-in user, I want to show only my favorite articles in the Articles li
 - **FR-007**: Endpoints `PUT /api/articles/articles/{id}/favorite` and `DELETE /api/articles/articles/{id}/favorite` must manage article favorites idempotently, for any signed-in user, and return `404 Not Found` for unknown article IDs.
 - **FR-008**: Every article returned to the caller (list, detail) must carry a boolean `favorite` that is true only when the caller favorited it.
 - **FR-009**: `GET /api/articles/articles?favorite=true` must return only the caller's favorite articles, in the same order as the unfiltered list, and must compose with the category and search filters.
-- **FR-010**: The Articles list must offer a "Show articles" dropdown (All, Favorites) next to the search, keep the choice in the address as `?favorites=1`, and show its own empty message when the caller has no favorite article.
+- **FR-010**: The Articles list must offer "Favorites" as a choice of the article category dropdown, right after "All", keep the choice in the address as `?favorites=1`, and show its own empty message when the caller has no favorite article.
 - **FR-011**: Deleting an article must purge its favorites. Deleting a user must purge all of their article favorites.
 - **FR-012**: Every card or row that shows a favorited program, meditation or article in the Library, the Program page and the Articles list must show a heart at its top right, named "Favorite" for screen readers.
 

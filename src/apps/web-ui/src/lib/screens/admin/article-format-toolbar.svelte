@@ -1,13 +1,16 @@
 <!--
   @component
   Markdown formatting toolbar for the article body: one icon button per
-  action (name and shortcut announced) plus a preview toggle. It only reports
-  what was pressed; the editor owns the text.
+  action (name and shortcut announced), three icon buttons that pick an image,
+  audio or video file to embed, and a preview toggle. It only reports what
+  was chosen; the editor owns the text and the upload.
 
-  Props: `onFormat(action)`, `previewing` (bindable), `controls` (id of the
-  body field the buttons act on).
+  Props: `onFormat(action)`, `onInsertMedia(kind, file)`, `previewing`
+  (bindable), `controls` (id of the body field the buttons act on),
+  `busy` (an upload runs: the media buttons wait).
 -->
 <script lang="ts">
+  import type { ArticleMedia } from "$lib/api/articles";
   import type { IconName } from "$lib/components/icons/icon-name";
   import { IconButton } from "$lib/components/ui/icon-button/index.js";
   import {
@@ -24,10 +27,14 @@
     onFormat,
     previewing = $bindable(true),
     controls,
+    onInsertMedia,
+    busy = false,
   }: {
     onFormat: (action: FormatAction) => void;
+    onInsertMedia: (kind: ArticleMedia["kind"], file: File) => void;
     previewing?: boolean;
     controls: string;
+    busy?: boolean;
   } = $props();
 
   const BUTTONS: Record<
@@ -42,6 +49,37 @@
     quote: { icon: "quotes", label: m.formatQuote },
     code: { icon: "code", label: m.formatCode },
   };
+
+  const MEDIA_BUTTONS: {
+    kind: ArticleMedia["kind"];
+    icon: IconName;
+    label: StringMessage;
+    accept: string;
+  }[] = [
+    { kind: "image", icon: "image", label: m.insertImage, accept: "image/*" },
+    {
+      kind: "audio",
+      icon: "speaker-high",
+      label: m.insertAudio,
+      accept: "audio/*",
+    },
+    {
+      kind: "video",
+      icon: "video-camera",
+      label: m.insertVideo,
+      accept: "video/*",
+    },
+  ];
+
+  // One hidden file input per kind, opened by its icon button.
+  const pickers: Partial<Record<ArticleMedia["kind"], HTMLInputElement>> = {};
+
+  function chosen(kind: ArticleMedia["kind"], event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (file) onInsertMedia(kind, file);
+  }
 </script>
 
 <div
@@ -58,6 +96,24 @@
       aria-controls={controls}
       aria-keyshortcuts={ariaKeyShortcuts(action)}
       onclick={() => onFormat(action)}
+    />
+  {/each}
+  {#each MEDIA_BUTTONS as { kind, icon, label, accept } (kind)}
+    <IconButton
+      {icon}
+      label={t(label)}
+      title={t(label)}
+      disabled={busy}
+      onclick={() => pickers[kind]?.click()}
+    />
+    <input
+      bind:this={pickers[kind]}
+      type="file"
+      {accept}
+      tabindex="-1"
+      aria-hidden="true"
+      class="hidden"
+      onchange={(event) => chosen(kind, event)}
     />
   {/each}
   <IconButton

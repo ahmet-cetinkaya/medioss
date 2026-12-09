@@ -24,6 +24,9 @@ async function createArticle(
   await admin.dispose();
 }
 
+// Tailwind max-w-3xl: the width of the Settings sections and the article card.
+const MAX_READABLE_WIDTH = 768;
+
 test("the header dropdown and search narrow the article list", async ({
   page,
 }) => {
@@ -193,9 +196,7 @@ test("a card shows a short excerpt, and the article page is full width without a
     page.getByRole("button", { name: "Back to Articles" }),
   ).toHaveCount(0);
   const panelBox = await panel.boundingBox();
-  const mainBox = await page.getByRole("main").boundingBox();
-  // Fills the content area: no max width halves it.
-  expect(panelBox!.width).toBeGreaterThan(mainBox!.width * 0.9);
+  expect(panelBox!.width).toBeLessThanOrEqual(MAX_READABLE_WIDTH);
 });
 
 test("the article text stays in a centered, readable column on a large screen", async ({
@@ -219,11 +220,16 @@ test("the article text stays in a centered, readable column on a large screen", 
     .getByRole("link", { name: new RegExp(`Wide article ${stamp}`) })
     .click();
   const panelBox = await page.getByRole("article").boundingBox();
+  const mainBox = await page.getByRole("main").boundingBox();
   const bodyBox = await page.locator(".article-body").boundingBox();
-  const maxReadableWidth = 768;
-  expect(bodyBox!.width).toBeLessThanOrEqual(maxReadableWidth);
-  // Centered in the panel: equal space left and right.
-  const left = bodyBox!.x - panelBox!.x;
-  const right = panelBox!.x + panelBox!.width - (bodyBox!.x + bodyBox!.width);
+  // The panel itself is the narrow, centered card (like Settings), and the
+  // text fills it.
+  expect(panelBox!.width).toBeLessThanOrEqual(MAX_READABLE_WIDTH);
+  const left = panelBox!.x - mainBox!.x;
+  const right = mainBox!.x + mainBox!.width - (panelBox!.x + panelBox!.width);
   expect(Math.abs(left - right)).toBeLessThan(2);
+  expect(bodyBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
+  expect(bodyBox!.x + bodyBox!.width).toBeLessThanOrEqual(
+    panelBox!.x + panelBox!.width,
+  );
 });

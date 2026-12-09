@@ -1,6 +1,7 @@
 // The article editor's Markdown toolbar: buttons, shortcuts and preview toggle.
 import { newApi, postJson } from "../support/api-client";
 import { storageStatePath } from "../support/auth";
+import { ensureFixtures } from "../support/fixtures-media";
 import { localeOptions } from "../support/locale";
 import { expect, test } from "../support/test-fixture";
 import { articlesAdminMessages as m } from "../../src/lib/screens/articles/articles.messages";
@@ -45,6 +46,24 @@ test("toolbar buttons and shortcuts format the selected text", async ({
   await expect(
     toolbar.getByRole("button", { name: m.formatBold.en }),
   ).toHaveAttribute("aria-keyshortcuts", "Control+B Meta+B");
+});
+
+test("the media icon buttons upload a file and embed it at the caret", async ({
+  page,
+}) => {
+  await page.goto("/admin/articles/");
+  await page.getByRole("button", { name: m.newArticle.en }).click();
+  const body = page.getByLabel(m.bodyLabel.en);
+  const toolbar = page.getByRole("group", { name: m.formatToolbar.en });
+  await body.fill("before after");
+
+  for (const label of [m.insertImage, m.insertAudio, m.insertVideo]) {
+    await expect(toolbar.getByRole("button", { name: label.en })).toBeVisible();
+  }
+  const chooser = page.waitForEvent("filechooser");
+  await toolbar.getByRole("button", { name: m.insertImage.en }).click();
+  await (await chooser).setFiles(ensureFixtures().coverPng);
+  await expect(body).toHaveValue(/!\[\]\(media:\/\/\d+\)/);
 });
 
 test("Ctrl+Z undoes a formatting action", async ({ page }) => {

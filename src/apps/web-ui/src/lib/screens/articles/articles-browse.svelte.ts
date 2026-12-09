@@ -1,7 +1,9 @@
 // What the Articles screen shows, shared by the header search, the header
 // category dropdown and the content: the open article (from the path), the
-// search, the chosen category and the favorites view (`?q=`, `?category=` and
-// `?favorites=1`, like the Library), and the category list, loaded once. No browser access at module top level:
+// search, the chosen category or the favorites view (`?q=`, `?category=` and
+// `?favorites=1`; the category dropdown has one "Favorites" choice next to
+// "All", so a category and the favorites view exclude each other), and the
+// category list, loaded once. No browser access at module top level:
 // consumers call `connect()` from `onMount`; it reads the address and follows
 // back/forward (`popstate`).
 
@@ -19,9 +21,8 @@ import {
 
 export { ALL_CATEGORIES };
 
-/** The two values of the "Show articles" dropdown. */
-export const SHOW_ALL = "all";
-export const SHOW_FAVORITES = "favorites";
+/** The category dropdown's value for the favorites view; never a category id. */
+export const FAVORITES_VIEW = "favorites";
 
 const LIST_PATH = "/articles/";
 
@@ -49,10 +50,11 @@ class ArticlesBrowse {
     return this.#category;
   }
 
-  /** Choosing a category puts it in the address. */
+  /** Choosing a category leaves the favorites view and goes in the address. */
   set category(value: string) {
-    if (value === this.#category) return;
+    if (value === this.#category && !this.#favoritesOnly) return;
     this.#category = value;
+    this.#favoritesOnly = false;
     this.#pushList();
   }
 
@@ -61,16 +63,21 @@ class ArticlesBrowse {
     return this.#favoritesOnly;
   }
 
-  /** The "Show articles" dropdown value; choosing puts it in the address. */
-  get show(): string {
-    return this.#favoritesOnly ? SHOW_FAVORITES : SHOW_ALL;
+  /** The category dropdown's value: a category id, `ALL_CATEGORIES` or
+   *  `FAVORITES_VIEW`. Choosing puts it in the address. */
+  get view(): string {
+    return this.#favoritesOnly ? FAVORITES_VIEW : this.#category;
   }
 
-  set show(value: string) {
-    const favoritesOnly = value === SHOW_FAVORITES;
-    if (favoritesOnly === this.#favoritesOnly) return;
-    this.#favoritesOnly = favoritesOnly;
-    this.#pushList();
+  set view(value: string) {
+    if (value === this.view) return;
+    if (value === FAVORITES_VIEW) {
+      this.#favoritesOnly = true;
+      this.#category = ALL_CATEGORIES;
+      this.#pushList();
+      return;
+    }
+    this.category = value;
   }
 
   /** The categories, once loaded; empty while loading or after a failure. */
@@ -116,8 +123,8 @@ class ArticlesBrowse {
     this.#articleId = parseArticleId(window.location.pathname);
     const filters = readFilters(window.location.search);
     this.#query = filters.query;
-    this.#category = filters.category;
     this.#favoritesOnly = filters.favorites;
+    this.#category = filters.favorites ? ALL_CATEGORIES : filters.category;
     this.#dropUnknownCategory();
   };
 
@@ -142,7 +149,7 @@ class ArticlesBrowse {
     this.#pushList();
   };
 
-  /** Clears the search and the category; the favorites view stays. */
+  /** Clears the search and the category (the favorites view has none). */
   clearFilters = (): void => {
     this.#category = ALL_CATEGORIES;
     this.submit("");
