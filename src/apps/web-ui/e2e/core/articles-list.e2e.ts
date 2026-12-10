@@ -42,7 +42,7 @@ test("the header dropdown and search narrow the article list", async ({
   await expect(list.getByText(`Concentrate ${stamp}`)).toBeVisible();
 
   const dropdown = page
-    .getByRole("combobox", { name: "Article category" })
+    .getByRole("combobox", { name: "Filter articles" })
     .first();
   await dropdown.click();
   await page.getByRole("option", { name: focus }).click();
