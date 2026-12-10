@@ -4,7 +4,7 @@ import { defineMessages } from "../../i18n/message";
 
 export const articlesMessages = defineMessages({
   allCategories: { en: "All", tr: "Tümü" },
-  categoryLegend: { en: "Article category", tr: "Yazı kategorisi" },
+  categoryLegend: { en: "Filter articles", tr: "Yazıları filtrele" },
   searchLabel: { en: "Search by title", tr: "Başlığa göre ara" },
   showFavorites: { en: "Favorites", tr: "Favoriler" },
   noFavoritesTitle: {

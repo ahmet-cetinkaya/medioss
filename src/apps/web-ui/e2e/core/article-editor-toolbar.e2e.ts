@@ -56,6 +56,10 @@ test("the media icon buttons upload a file and embed it at the caret", async ({
   const body = page.getByLabel(m.bodyLabel.en);
   const toolbar = page.getByRole("group", { name: m.formatToolbar.en });
   await body.fill("before after");
+  // The caret sits between the two words.
+  await body.evaluate((field: HTMLTextAreaElement) =>
+    field.setSelectionRange(6, 6),
+  );
 
   for (const label of [m.insertImage, m.insertAudio, m.insertVideo]) {
     await expect(toolbar.getByRole("button", { name: label.en })).toBeVisible();
@@ -63,7 +67,9 @@ test("the media icon buttons upload a file and embed it at the caret", async ({
   const chooser = page.waitForEvent("filechooser");
   await toolbar.getByRole("button", { name: m.insertImage.en }).click();
   await (await chooser).setFiles(ensureFixtures().coverPng);
-  await expect(body).toHaveValue(/!\[\]\(media:\/\/\d+\)/);
+  await expect(body).toHaveValue(
+    /^before\n\n!\[\]\(media:\/\/\d+\)\n\n after$/,
+  );
 });
 
 test("Ctrl+Z undoes a formatting action", async ({ page }) => {

@@ -27,10 +27,7 @@ async function createArticles(stamp: number): Promise<number[]> {
 }
 
 async function showFavorites(page: Page) {
-  await page
-    .getByRole("combobox", { name: "Article category" })
-    .first()
-    .click();
+  await page.getByRole("combobox", { name: "Filter articles" }).first().click();
   await page.getByRole("option", { name: "Favorites", exact: true }).click();
 }
 
@@ -71,10 +68,7 @@ test("favorite an article, list only favorites, and unfavorite", async ({
 
   // Favorites and a category are two choices of one dropdown: picking the
   // category leaves the favorites view.
-  await page
-    .getByRole("combobox", { name: "Article category" })
-    .first()
-    .click();
+  await page.getByRole("combobox", { name: "Filter articles" }).first().click();
   await page.getByRole("option", { name: `Favorites ${stamp}` }).click();
   await expect(page).toHaveURL(/\?category=\d+$/);
   await expect(main.getByText(`Skipped ${stamp}`)).toBeVisible();
