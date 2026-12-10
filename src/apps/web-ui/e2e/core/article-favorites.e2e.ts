@@ -27,7 +27,10 @@ async function createArticles(stamp: number): Promise<number[]> {
 }
 
 async function showFavorites(page: Page) {
-  await page.getByRole("combobox", { name: "Show articles" }).first().click();
+  await page
+    .getByRole("combobox", { name: "Article category" })
+    .first()
+    .click();
   await page.getByRole("option", { name: "Favorites", exact: true }).click();
 }
 
@@ -65,6 +68,16 @@ test("favorite an article, list only favorites, and unfavorite", async ({
   await page.reload();
   await expect(main.getByText(`Kept ${stamp}`)).toBeVisible();
   await expect(main.getByText(`Skipped ${stamp}`)).toHaveCount(0);
+
+  // Favorites and a category are two choices of one dropdown: picking the
+  // category leaves the favorites view.
+  await page
+    .getByRole("combobox", { name: "Article category" })
+    .first()
+    .click();
+  await page.getByRole("option", { name: `Favorites ${stamp}` }).click();
+  await expect(page).toHaveURL(/\?category=\d+$/);
+  await expect(main.getByText(`Skipped ${stamp}`)).toBeVisible();
 
   await page.goto(`/articles/${keptId}/`);
   await expect(heart).toHaveAttribute("aria-pressed", "true");

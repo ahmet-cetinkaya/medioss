@@ -1,6 +1,8 @@
 <!--
   @component
-  One article in a full-width glass panel (like the other detail screens): title (the page's h1), cover, and the body rendered from sanitized Markdown, in a centered column of limited width so lines stay readable on large screens
+  One article in a glass panel of limited width, centered in the content area
+  like the Settings sections, so lines stay readable on large screens: title
+  (the page's h1), cover, and the body rendered from sanitized Markdown
   (renderArticleHtml; embeds resolve through the article's media index). A 404 shows not found, like Program and Player:
   Retry cannot bring back a removed article.
 -->
@@ -125,9 +127,9 @@
         as="article"
         aria-labelledby="article-heading"
         tabindex={0}
-        class="focus-ring"
+        class="focus-ring mx-auto w-full max-w-3xl"
       >
-        <div class="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <div class="flex w-full flex-col gap-4">
           <Button variant="ghost" onclick={onBack} class="self-start md:hidden">
             <AppIcon name="arrow-left" />
             {t(m.backToArticles)}

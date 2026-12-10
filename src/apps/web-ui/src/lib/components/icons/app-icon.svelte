@@ -74,6 +74,8 @@
   import QuotesIcon from "phosphor-svelte/lib/QuotesIcon";
   import CodeIcon from "phosphor-svelte/lib/CodeIcon";
   import EyeIcon from "phosphor-svelte/lib/EyeIcon";
+  import ImageIcon from "phosphor-svelte/lib/ImageIcon";
+  import VideoCameraIcon from "phosphor-svelte/lib/VideoCameraIcon";
   import type { IconName } from "./icon-name";
 
   const ICONS: Record<IconName, typeof HouseIcon> = {
@@ -129,6 +131,8 @@
     quotes: QuotesIcon,
     code: CodeIcon,
     eye: EyeIcon,
+    image: ImageIcon,
+    "video-camera": VideoCameraIcon,
     birds: BirdIcon,
     thunder: CloudLightningIcon,
     rain: CloudRainIcon,

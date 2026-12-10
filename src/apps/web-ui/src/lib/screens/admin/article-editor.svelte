@@ -44,11 +44,7 @@
   import ArticleFormatToolbar from "./article-format-toolbar.svelte";
 
   const TITLE_MAX_LENGTH = 200;
-  const MEDIA_ACCEPT = {
-    image: "image/*",
-    audio: "audio/*",
-    video: "video/*",
-  } as const;
+  const COVER_ACCEPT = "image/*";
 
   let {
     article,
@@ -105,11 +101,7 @@
     }
   }
 
-  async function insertMedia(kind: ArticleMedia["kind"], event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = "";
-    if (!file) return;
+  async function insertMedia(kind: ArticleMedia["kind"], file: File) {
     const uploaded = await upload(kind, file);
     if (!uploaded) return;
     body = insertEmbed(
@@ -243,7 +235,7 @@
     <input
       id="article-cover"
       type="file"
-      accept={MEDIA_ACCEPT.image}
+      accept={COVER_ACCEPT}
       onchange={chooseCover}
       disabled={busy}
     />
@@ -254,27 +246,14 @@
       >
     {/if}
   </div>
-  <div class="flex flex-wrap gap-3">
-    {#each [["image", m.insertImage], ["audio", m.insertAudio], ["video", m.insertVideo]] as const as [kind, label] (kind)}
-      <label
-        class="focus-ring-within inline-flex min-h-11 items-center gap-2 rounded-pill bg-surface-solid/50 px-4"
-      >
-        <span>{t(label)}</span>
-        <input
-          type="file"
-          accept={MEDIA_ACCEPT[kind]}
-          onchange={(e) => insertMedia(kind, e)}
-          disabled={busy}
-        />
-      </label>
-    {/each}
-  </div>
   <div class={["grid grid-cols-1 gap-4", showPreview && "lg:grid-cols-2"]}>
     <div class="grid grid-cols-1 gap-2">
       <Label for="article-body">{t(m.bodyLabel)}</Label>
       <ArticleFormatToolbar
         controls="article-body"
         onFormat={(action) => void formatBody(action)}
+        onInsertMedia={(kind, file) => void insertMedia(kind, file)}
+        {busy}
         bind:previewing={showPreview}
       />
       <Textarea
