@@ -13,6 +13,7 @@ impl MigratorTrait for Migrator {
         vec![
             Box::new(Migration),
             Box::new(super::m20261208_000001_article_favorites::Migration),
+            Box::new(super::m20261214_000001_article_description::Migration),
         ]
     }
 

@@ -10,7 +10,7 @@ use std::sync::Arc;
 async fn unfavorites_an_existing_article() {
     let repo = FakeRepositories::with_state(RepositoryState {
         categories: vec![ArticleCategory::new(1, "News").unwrap()],
-        articles: vec![Article::new(5, "Title", 1, None, "", Utc::now(), Utc::now()).unwrap()],
+        articles: vec![Article::new(5, "Title", "", 1, None, "", Utc::now(), Utc::now()).unwrap()],
         next_category_id: 1,
         next_article_id: 5,
         ..Default::default()

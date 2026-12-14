@@ -45,7 +45,7 @@ export const articlesMessages = defineMessages({
     en: "Try another title or category.",
     tr: "Başka bir başlık veya kategori deneyin.",
   },
-  categoryPrefix: { en: "Category: {name}", tr: "Kategori: {name}" },
+  categoryChipLabel: { en: "Category", tr: "Kategori" },
   backToArticles: { en: "Back to Articles", tr: "Yazılara dön" },
   missingMedia: {
     en: "This media is no longer available.",
@@ -103,6 +103,12 @@ export const articlesAdminMessages = defineMessages({
   },
   titleLabel: { en: "Title", tr: "Başlık" },
   categoryLabel: { en: "Category", tr: "Kategori" },
+  descriptionLabel: { en: "Description", tr: "Açıklama" },
+  descriptionHint: {
+    en: "A short summary shown under the title on cards and in the article. Optional.",
+    tr: "Kartlarda ve yazıda başlığın altında görünen kısa bir özet. İsteğe bağlı.",
+  },
+  descriptionCount: { en: "{count} / {max}", tr: "{count} / {max}" },
   bodyLabel: { en: "Body (Markdown)", tr: "Metin (Markdown)" },
   previewHeading: { en: "Preview", tr: "Önizleme" },
   previewToggle: { en: "Preview", tr: "Önizleme" },

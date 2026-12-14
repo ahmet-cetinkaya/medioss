@@ -12,8 +12,8 @@ async fn lists_categories_with_counts() {
             ArticleCategory::new(2, "Nefes").unwrap(),
         ],
         articles: vec![
-            Article::new(10, "A", 1, None, "", Utc::now(), Utc::now()).unwrap(),
-            Article::new(11, "B", 1, None, "", Utc::now(), Utc::now()).unwrap(),
+            Article::new(10, "A", "", 1, None, "", Utc::now(), Utc::now()).unwrap(),
+            Article::new(11, "B", "", 1, None, "", Utc::now(), Utc::now()).unwrap(),
         ],
         next_category_id: 2,
         next_article_id: 11,

@@ -51,7 +51,7 @@ async fn fresh_database_applies_the_schema_and_ledger() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    assert_eq!(ledger, 2, "exactly two applied migrations in the ledger");
+    assert_eq!(ledger, 3, "exactly three applied migrations in the ledger");
 
     for table in [
         "articles_categories",
@@ -68,6 +68,15 @@ async fn fresh_database_applies_the_schema_and_ledger() {
         .unwrap();
         assert_eq!(exists, 1, "{table} exists");
     }
+
+    // Verify description column exists on articles
+    let col_exists: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM pragma_table_info('articles') WHERE name='description'",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(col_exists, 1, "description column exists on articles");
 }
 
 #[tokio::test]
@@ -79,5 +88,5 @@ async fn migrating_twice_is_a_noop() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    assert_eq!(ledger, 2);
+    assert_eq!(ledger, 3);
 }

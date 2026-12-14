@@ -13,10 +13,11 @@ fn repo_with_articles() -> FakeRepositories {
             ArticleCategory::new(2, "Nefes").unwrap(),
         ],
         articles: vec![
-            Article::new(10, "Sleep basics", 1, None, "", base, base).unwrap(),
+            Article::new(10, "Sleep basics", "", 1, None, "", base, base).unwrap(),
             Article::new(
                 11,
                 "Breathing primer",
+                "",
                 2,
                 None,
                 "",

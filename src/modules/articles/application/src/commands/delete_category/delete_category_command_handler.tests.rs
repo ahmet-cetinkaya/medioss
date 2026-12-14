@@ -24,7 +24,7 @@ async fn category_with_articles_is_refused() {
     let repo = FakeRepositories::with_state(RepositoryState {
         categories: vec![ArticleCategory::new(1, "Uyku").unwrap()],
         articles: vec![
-            Article::new(10, "Başlık", 1, None, "metin", Utc::now(), Utc::now()).unwrap(),
+            Article::new(10, "Başlık", "", 1, None, "metin", Utc::now(), Utc::now()).unwrap(),
         ],
         next_category_id: 1,
         next_article_id: 10,

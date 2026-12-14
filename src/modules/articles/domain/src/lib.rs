@@ -15,6 +15,7 @@ pub use article_category::ArticleCategory;
 pub use article_media::{ArticleMedia, MediaKind};
 pub use error::DomainError;
 pub use text::{
-    excerpt, valid_body, valid_category_name, valid_title, EXCERPT_SOURCE_LENGTH, MAX_BODY_LENGTH,
-    MAX_CATEGORY_NAME_LENGTH, MAX_EXCERPT_LENGTH, MAX_TITLE_LENGTH,
+    excerpt, valid_body, valid_category_name, valid_description, valid_title,
+    EXCERPT_SOURCE_LENGTH, MAX_BODY_LENGTH, MAX_CATEGORY_NAME_LENGTH, MAX_DESCRIPTION_LENGTH,
+    MAX_EXCERPT_LENGTH, MAX_TITLE_LENGTH,
 };

@@ -38,6 +38,7 @@ async fn claim_and_cleanup_claims_deletes_and_objects() {
     let article = articles
         .create(ArticleRecord {
             title: "T".into(),
+            description: "".into(),
             category_id: category.id,
             cover_media_id: None,
             body: String::new(),
@@ -48,6 +49,7 @@ async fn claim_and_cleanup_claims_deletes_and_objects() {
     let other = articles
         .create(ArticleRecord {
             title: "Diğer".into(),
+            description: "".into(),
             category_id: category.id,
             cover_media_id: None,
             body: String::new(),

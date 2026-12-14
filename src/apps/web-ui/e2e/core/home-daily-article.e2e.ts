@@ -7,7 +7,12 @@ import { storageStatePath } from "../support/auth";
 import { expect, test } from "../support/test-fixture";
 
 type Id = { id: number };
-type DailyArticle = { id: number; title: string };
+type DailyArticle = {
+  id: number;
+  title: string;
+  description: string;
+  excerpt: string;
+};
 
 const PHONE = { width: 360, height: 740 };
 const DESKTOP = { width: 1280, height: 900 };
@@ -53,6 +58,11 @@ test("today's article sits below the meditation pick and opens the article", asy
   await expect(meditation.getByRole("link", { name: /^Play / })).toBeVisible();
   const link = article.getByRole("link", { name: pick.title });
   await expect(link).toBeVisible();
+  // The pill shows the start of the body under the title.
+  await expect(link).toHaveAccessibleDescription(/\S/);
+  await expect(link.getByText(pick.description || pick.excerpt)).toBeVisible();
+  // The category shows as a chip above the title.
+  await expect(link).toContainText("Category");
 
   const meditationBox = await meditation.boundingBox();
   const articleBox = await article.boundingBox();

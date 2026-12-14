@@ -20,6 +20,7 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/translate";
   import ArticleCard from "./article-card.svelte";
+  import { summaryText } from "$lib/articles/summary-text";
   import ArticleReader from "./article-reader.svelte";
   import { parseArticleId } from "./article-id";
   import {
@@ -143,7 +144,9 @@
                   <ArticleCard
                     href="/articles/{article.id}/"
                     title={article.title}
-                    excerpt={article.excerpt}
+                    description={summaryText(article)}
+                    categoryName={group.category?.name ?? ""}
+                    categoryLabel={t(m.categoryChipLabel)}
                     coverUrl={coverUrl(article)}
                     artworkSeed={article.id}
                     favorite={article.favorite}

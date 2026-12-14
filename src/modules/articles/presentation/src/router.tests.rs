@@ -360,6 +360,53 @@ async fn unknown_category_on_save_is_not_found() {
 }
 
 #[tokio::test]
+async fn article_description_round_trips_and_validates() {
+    let app = app();
+    let (headers, body) = json(r#"{"name":"Uyku"}"#);
+    call(
+        &app,
+        Some(admin_actor()),
+        "POST",
+        "/articles/categories",
+        headers,
+        body,
+    )
+    .await;
+
+    let (headers, body) = json(
+        r#"{"title":"Heading","description":"My short description","category_id":1,"body":""}"#,
+    );
+    let (status, _, body) = call(
+        &app,
+        Some(admin_actor()),
+        "POST",
+        "/articles/articles",
+        headers,
+        body,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let created: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(created["description"], "My short description");
+
+    let long_desc = "a".repeat(301);
+    let (headers, body) = json(&format!(
+        r#"{{"title":"Heading","description":"{}","category_id":1,"body":""}}"#,
+        long_desc
+    ));
+    let (status, _, _) = call(
+        &app,
+        Some(admin_actor()),
+        "POST",
+        "/articles/articles",
+        headers,
+        body,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn list_orders_newest_first_and_filters() {
     let app = app();
     let (headers, body) = json(r#"{"name":"Uyku"}"#);
@@ -506,6 +553,8 @@ async fn daily_article_is_one_summary_and_stable_across_calls() {
         assert_eq!(status, StatusCode::OK);
         let pick: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert!(pick.get("body").is_none(), "the pick is a summary");
+        assert_eq!(pick["excerpt"], "text");
+        assert_eq!(pick["favorite"], false);
         picks.push(pick["id"].clone());
     }
     assert_eq!(picks[0], picks[1]);

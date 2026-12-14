@@ -19,6 +19,7 @@
   import { failureMessage, reasonOf } from "$lib/api/failure";
   import type { ServerReason } from "$lib/api/server-reason";
   import { renderArticleHtml } from "$lib/articles/render-article-html";
+  import CategoryChip from "$lib/components/content/category-chip.svelte";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
   import AppIcon from "$lib/components/icons/app-icon.svelte";
   import { publishDetailTitle } from "$lib/components/shell/detail-title.svelte";
@@ -150,8 +151,17 @@
             />
           </div>
           {#if categoryName}
-            <p class="text-sm text-ink-muted">
-              {t(m.categoryPrefix, { name: categoryName })}
+            <CategoryChip
+              name={categoryName}
+              label={t(m.categoryChipLabel)}
+              class="border border-chip-outline bg-surface-solid font-normal text-ink-strong"
+            />
+          {/if}
+          {#if article.description}
+            <p
+              class="text-body-lg break-words whitespace-pre-line text-ink-body"
+            >
+              {article.description}
             </p>
           {/if}
           {#if coverUrl(article)}

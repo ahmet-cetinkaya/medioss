@@ -26,6 +26,7 @@ use kernel::UserId;
 pub(crate) struct ArticleDto {
     id: i64,
     title: String,
+    description: String,
     category_id: i64,
     cover_media_id: Option<i64>,
     created_at: String,
@@ -36,6 +37,7 @@ impl From<Article> for ArticleDto {
         Self {
             id: value.id,
             title: value.title,
+            description: value.description,
             category_id: value.category_id,
             cover_media_id: value.cover_media_id,
             created_at: value.created_at.to_rfc3339(),
@@ -86,6 +88,8 @@ pub(crate) struct ArticleDetailDto {
 #[derive(Deserialize)]
 pub(crate) struct ArticleInput {
     title: String,
+    #[serde(default)]
+    description: String,
     category_id: i64,
     cover_media_id: Option<i64>,
     body: String,
@@ -113,10 +117,11 @@ pub(crate) fn register(router: Router<SharedDependencies>) -> Router<SharedDepen
         .route("/articles/daily-article", get(daily_article))
 }
 
-/// `GET /articles/daily-article`: today's article, the same pick for everyone
-/// all day (UTC day); `204` when there are no articles.
+/// `GET /articles/daily-article`: today's article as a list entry (with its
+/// excerpt and the caller's favorite flag), the same pick for everyone all
+/// day (UTC day); `204` when there are no articles.
 async fn daily_article(
-    CurrentActor(_actor): CurrentActor,
+    CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
 ) -> Result<Response, StatusCode> {
     let found = deps
@@ -125,7 +130,10 @@ async fn daily_article(
         .await
         .map_err(status_for)?;
     Ok(match found {
-        Some(article) => Json(ArticleDto::from(article)).into_response(),
+        Some(article) => {
+            let favorite_ids = caller_favorite_ids(&deps, actor.user_id()).await;
+            Json(ArticleSummaryDto::new(article, &favorite_ids)).into_response()
+        }
         None => StatusCode::NO_CONTENT.into_response(),
     })
 }
@@ -213,6 +221,7 @@ async fn create_article(
     deps.create_article
         .handle(CreateArticleCommand {
             title: input.title,
+            description: input.description,
             category_id: input.category_id,
             cover_media_id: input.cover_media_id,
             body: input.body,
@@ -235,6 +244,7 @@ async fn update_article(
         .handle(UpdateArticleCommand {
             id,
             title: input.title,
+            description: input.description,
             category_id: input.category_id,
             cover_media_id: input.cover_media_id,
             body: input.body,

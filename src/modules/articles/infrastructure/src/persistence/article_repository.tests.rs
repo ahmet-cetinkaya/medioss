@@ -7,6 +7,7 @@ use articles_application::ports::{ArticleRepository, CategoryRepository};
 fn record(title: &str, category_id: i64) -> ArticleRecord {
     ArticleRecord {
         title: title.into(),
+        description: String::new(),
         category_id,
         cover_media_id: None,
         body: String::new(),
@@ -206,4 +207,24 @@ async fn count_and_nth_by_id_pick_one_summary_in_id_order() {
         assert_eq!(picked.body.len(), articles_domain::EXCERPT_SOURCE_LENGTH);
     }
     assert!(repo.nth_by_id(3).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn description_round_trips_and_defaults_empty() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+
+    let mut rec = record("Article with desc", category.id);
+    rec.description = "A wonderful description".into();
+    let created = repo.create(rec).await.unwrap();
+    assert_eq!(created.description, "A wonderful description");
+
+    let found = repo.find(created.id).await.unwrap().unwrap();
+    assert_eq!(found.description, "A wonderful description");
+
+    let listed = repo.list(None, None).await.unwrap();
+    assert_eq!(listed[0].description, "A wonderful description");
 }

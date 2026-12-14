@@ -184,6 +184,7 @@ impl ArticleRepository for FakeRepositories {
         let article = Article::new(
             id,
             &record.title,
+            &record.description,
             record.category_id,
             record.cover_media_id,
             &record.body,
@@ -201,6 +202,7 @@ impl ArticleRepository for FakeRepositories {
             return Ok(None);
         };
         article.title = record.title;
+        article.description = record.description;
         article.category_id = record.category_id;
         article.cover_media_id = record.cover_media_id;
         article.body = record.body;

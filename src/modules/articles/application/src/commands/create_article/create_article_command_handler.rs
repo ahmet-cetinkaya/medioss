@@ -70,6 +70,7 @@ impl CommandHandler<CreateArticleCommand> for CreateArticleCommandHandler {
         let referenced = referenced_media_ids(&command);
         let record = ArticleRecord {
             title: command.title,
+            description: command.description,
             category_id: command.category_id,
             cover_media_id: command.cover_media_id,
             body: command.body,
