@@ -57,6 +57,37 @@ async fn create_update_delete_and_list_newest_first() {
 }
 
 #[tokio::test]
+async fn an_edited_description_is_stored_by_both_update_paths() {
+    let db = TestDatabase::open().await;
+    migrate(&db.connection).await.unwrap();
+    let categories = SeaOrmCategoryRepository::new(db.connection.clone());
+    let repo = SeaOrmArticleRepository::new(db.connection.clone());
+    let category = categories.create("Uyku").await.unwrap();
+    let mut described = record("Described", category.id);
+    described.description = "A".into();
+    let created = repo.create(described).await.unwrap();
+    assert_eq!(created.description, "A");
+
+    let mut direct = record("Described", category.id);
+    direct.description = "B".into();
+    repo.update(created.id, direct).await.unwrap().unwrap();
+    assert_eq!(
+        repo.find(created.id).await.unwrap().unwrap().description,
+        "B"
+    );
+
+    let mut transactional = record("Described", category.id);
+    transactional.description = "C".into();
+    repo.save(Some(created.id), transactional, &[])
+        .await
+        .unwrap();
+    assert_eq!(
+        repo.find(created.id).await.unwrap().unwrap().description,
+        "C"
+    );
+}
+
+#[tokio::test]
 async fn search_treats_like_wildcards_literally() {
     let db = TestDatabase::open().await;
     migrate(&db.connection).await.unwrap();
