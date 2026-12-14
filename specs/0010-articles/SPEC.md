@@ -112,7 +112,7 @@ EARS form; "administrator" and "signed-in user" refer to the existing role model
 
 ### Authoring
 
-- **FR-005** The system shall let an administrator create an article with a required non-empty title, a required category, an optional cover image, and a body authored in a markdown editor.
+- **FR-005** The system shall let an administrator create an article with a required non-empty title, a required category, an optional cover image, an optional plain-text description of at most 300 characters, and a body authored in a markdown editor.
 - **FR-006** While editing, the system shall let the administrator embed uploaded images, audio, and video into the body at the editing position, and the markdown editor shall remain the preferred editing surface for all body content.
 - **FR-007** When a body upload's actual content type is not an accepted image, audio, or video kind, or its size exceeds the upload limit, the system shall reject the upload with a clear message and store no partial media.
 - **FR-008** The system shall accept an article whose body is empty or contains media but no text.
@@ -120,8 +120,8 @@ EARS form; "administrator" and "signed-in user" refer to the existing role model
 
 ### Reading and browsing
 
-- **FR-010** The system shall list an article under exactly one category, newest first within the category, with title and cover when present.
-- **FR-011** When a signed-in user opens an article, the system shall show title, category, cover when present, and the rendered body.
+- **FR-010** The system shall list an article under exactly one category, newest first within the category, with its category chip, title, cover when present, and the description under the title (the start of the body when the article has no description).
+- **FR-011** When a signed-in user opens an article, the system shall show title, category chip, description when present, cover when present, and the rendered body.
 - **FR-012** The system shall render image embeds as visible images and audio and video embeds as inline players with standard controls, at their positions in the body.
 - **FR-013** When the rendered body contains markup that would execute script, the system shall render it without executing the script.
 - **FR-014** The system shall make articles, categories, and article media (cover and body media) readable only by signed-in users, and shall refuse management actions to non-administrators.
@@ -129,7 +129,7 @@ EARS form; "administrator" and "signed-in user" refer to the existing role model
 
 ### Maintenance
 
-- **FR-016** When an administrator edits an article's title, cover, category, or body and saves, the system shall apply the change to what every subsequent reader sees.
+- **FR-016** When an administrator edits an article's title, description, cover, category, or body and saves, the system shall apply the change to what every subsequent reader sees.
 - **FR-017** When an administrator deletes an article, the system shall remove it from all lists and direct reading, and remove its cover and body media.
 - **FR-018** When an article is saved with a media embed removed from its body, the system shall delete the media that embed referenced.
 

@@ -55,6 +55,7 @@ async fn delete_guards_against_articles() {
     let again = categories.create("Uyku").await.unwrap();
     let record = ArticleRecord {
         title: "T".into(),
+        description: "".into(),
         category_id: again.id,
         cover_media_id: None,
         body: String::new(),

@@ -26,6 +26,8 @@ fn row(row: &sea_orm::QueryResult) -> Result<Article, String> {
         row.try_get("", "id").map_err(|e| e.to_string())?,
         &row.try_get::<String>("", "title")
             .map_err(|e| e.to_string())?,
+        &row.try_get::<String>("", "description")
+            .map_err(|e| e.to_string())?,
         row.try_get("", "category_id").map_err(|e| e.to_string())?,
         row.try_get::<Option<i64>>("", "cover_media_id")
             .map_err(|e| e.to_string())?,
@@ -38,12 +40,12 @@ fn row(row: &sea_orm::QueryResult) -> Result<Article, String> {
 }
 
 const SELECT: &str =
-    "SELECT id,title,category_id,cover_media_id,body,created_at,updated_at FROM articles";
+    "SELECT id,title,description,category_id,cover_media_id,body,created_at,updated_at FROM articles";
 /// The list view shows a short excerpt, so only the start of each body (up to
 /// 500k characters) is read: enough for the excerpt, not the whole article.
 fn select_summary() -> String {
     format!(
-        "SELECT id,title,category_id,cover_media_id,substr(body,1,{}) AS body,created_at,updated_at FROM articles",
+        "SELECT id,title,description,category_id,cover_media_id,substr(body,1,{}) AS body,created_at,updated_at FROM articles",
         articles_domain::EXCERPT_SOURCE_LENGTH
     )
 }
@@ -67,10 +69,11 @@ async fn insert_article<C: ConnectionTrait>(
     let created = conn
         .query_one_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
-            "INSERT INTO articles(title,category_id,cover_media_id,body,created_at,updated_at) \
-             VALUES(?,?,?,?,?,?) RETURNING id",
+            "INSERT INTO articles(title,description,category_id,cover_media_id,body,created_at,updated_at) \
+             VALUES(?,?,?,?,?,?,?) RETURNING id",
             [
                 record.title.clone().into(),
+                record.description.clone().into(),
                 record.category_id.into(),
                 record.cover_media_id.into(),
                 record.body.clone().into(),
@@ -93,9 +96,10 @@ async fn update_article<C: ConnectionTrait>(
     let result = conn
         .execute_raw(Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Sqlite,
-            "UPDATE articles SET title=?,category_id=?,cover_media_id=?,body=?,updated_at=? WHERE id=?",
+            "UPDATE articles SET title=?,description=?,category_id=?,cover_media_id=?,body=?,updated_at=? WHERE id=?",
             [
                 record.title.clone().into(),
+                record.description.clone().into(),
                 record.category_id.into(),
                 record.cover_media_id.into(),
                 record.body.clone().into(),
@@ -128,10 +132,11 @@ impl ArticleRepository for SeaOrmArticleRepository {
         self.db
             .query_one_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
-                "INSERT INTO articles(title,category_id,cover_media_id,body,created_at,updated_at) \
-                 VALUES(?,?,?,?,?,?) RETURNING id,title,category_id,cover_media_id,body,created_at,updated_at",
+                "INSERT INTO articles(title,description,category_id,cover_media_id,body,created_at,updated_at) \
+                 VALUES(?,?,?,?,?,?,?) RETURNING id,title,description,category_id,cover_media_id,body,created_at,updated_at",
                 [
                     record.title.into(),
+                    record.description.into(),
                     record.category_id.into(),
                     record.cover_media_id.into(),
                     record.body.into(),
@@ -152,9 +157,10 @@ impl ArticleRepository for SeaOrmArticleRepository {
             .db
             .execute_raw(Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Sqlite,
-                "UPDATE articles SET title=?,category_id=?,cover_media_id=?,body=?,updated_at=? WHERE id=?",
+                "UPDATE articles SET title=?,description=?,category_id=?,cover_media_id=?,body=?,updated_at=? WHERE id=?",
                 [
                     record.title.into(),
+                    record.description.into(),
                     record.category_id.into(),
                     record.cover_media_id.into(),
                     record.body.into(),

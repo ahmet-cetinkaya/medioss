@@ -12,6 +12,7 @@ async fn detail_merges_body_media_cover_and_reports_broken() {
         articles: vec![Article::new(
             5,
             "T",
+            "",
             1,
             Some(2),
             "![](media://1) ![](media://9)",

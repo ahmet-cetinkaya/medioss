@@ -44,3 +44,20 @@ fn body_allows_empty_and_media_only() {
     let over = "x".repeat(MAX_BODY_LENGTH + 1);
     assert_eq!(valid_body(&over), Err(DomainError::InvalidBody));
 }
+
+#[test]
+fn description_allows_empty_trims_and_caps_at_300_chars() {
+    assert_eq!(valid_description(""), Ok(String::new()));
+    assert_eq!(valid_description("   "), Ok(String::new()));
+    assert_eq!(
+        valid_description("  Short summary  "),
+        Ok("Short summary".to_owned())
+    );
+    let ok_desc = "é".repeat(MAX_DESCRIPTION_LENGTH);
+    assert_eq!(valid_description(&ok_desc), Ok(ok_desc.clone()));
+    let over = "x".repeat(MAX_DESCRIPTION_LENGTH + 1);
+    assert_eq!(
+        valid_description(&over),
+        Err(DomainError::InvalidDescription)
+    );
+}

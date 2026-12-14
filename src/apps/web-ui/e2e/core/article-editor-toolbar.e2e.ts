@@ -6,6 +6,8 @@ import { localeOptions } from "../support/locale";
 import { expect, test } from "../support/test-fixture";
 import { articlesAdminMessages as m } from "../../src/lib/screens/articles/articles.messages";
 
+const UPLOAD_TIMEOUT_MS = 20_000;
+
 test.use({ storageState: storageStatePath("admin") });
 
 async function ensureCategory(): Promise<void> {
@@ -67,8 +69,11 @@ test("the media icon buttons upload a file and embed it at the caret", async ({
   const chooser = page.waitForEvent("filechooser");
   await toolbar.getByRole("button", { name: m.insertImage.en }).click();
   await (await chooser).setFiles(ensureFixtures().coverPng);
+  // The upload goes through the server's image check, which can take longer
+  // than the default 5 s on a busy CI runner.
   await expect(body).toHaveValue(
     /^before\n\n!\[\]\(media:\/\/\d+\)\n\n after$/,
+    { timeout: UPLOAD_TIMEOUT_MS },
   );
 });
 

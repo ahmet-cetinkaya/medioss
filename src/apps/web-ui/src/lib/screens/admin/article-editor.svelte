@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import {
+    DESCRIPTION_MAX_LENGTH,
     articleMediaUrl,
     createArticle,
     updateArticle,
@@ -62,6 +63,7 @@
   let categoryId = $state<number | undefined>(
     article?.category_id ?? defaultCategoryId ?? categories[0]?.id,
   );
+  let description = $state(article?.description ?? "");
   let body = $state(article?.body ?? "");
   let coverId = $state<number | null>(article?.cover_media_id ?? null);
   let media = $state<ArticleMedia[]>(article?.media ?? []);
@@ -187,6 +189,7 @@
     error = null;
     const payload = {
       title: title.trim(),
+      description: description.trim(),
       category_id: categoryId,
       cover_media_id: coverId,
       body,
@@ -214,6 +217,25 @@
       autocomplete="off"
       required
     />
+  </div>
+  <div class="grid grid-cols-1 gap-2">
+    <Label for="article-description">{t(m.descriptionLabel)}</Label>
+    <Textarea
+      id="article-description"
+      bind:value={description}
+      maxlength={DESCRIPTION_MAX_LENGTH}
+      rows={3}
+      aria-describedby="article-description-hint"
+    />
+    <p id="article-description-hint" class="text-sm text-ink-muted">
+      {t(m.descriptionHint)}
+      <span aria-hidden="true"
+        >{t(m.descriptionCount, {
+          count: [...description].length,
+          max: DESCRIPTION_MAX_LENGTH,
+        })}</span
+      >
+    </p>
   </div>
   <div class="grid grid-cols-1 gap-2">
     <Label for="article-category">{t(m.categoryLabel)}</Label>

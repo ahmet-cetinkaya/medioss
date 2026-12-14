@@ -8,7 +8,17 @@ use chrono::{Datelike, Duration, NaiveDate, Utc};
 fn repo_with_three_articles() -> FakeRepositories {
     let base = Utc::now();
     let article = |id: i64, title: &str, hours: i64| {
-        Article::new(id, title, 1, None, "", base + Duration::hours(hours), base).unwrap()
+        Article::new(
+            id,
+            title,
+            "",
+            1,
+            None,
+            "",
+            base + Duration::hours(hours),
+            base,
+        )
+        .unwrap()
     };
     FakeRepositories::with_state(RepositoryState {
         categories: vec![ArticleCategory::new(1, "Uyku").unwrap()],

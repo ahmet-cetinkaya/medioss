@@ -5,6 +5,7 @@ use chrono::{DateTime, Utc};
 #[derive(Debug, Clone)]
 pub struct ArticleRecord {
     pub title: String,
+    pub description: String,
     pub category_id: i64,
     pub cover_media_id: Option<i64>,
     pub body: String,

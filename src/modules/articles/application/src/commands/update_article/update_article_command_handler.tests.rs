@@ -27,6 +27,7 @@ fn setup() -> (
         articles: vec![Article::new(
             5,
             "Eski",
+            "",
             1,
             Some(1),
             "![](media://1)",
@@ -56,6 +57,7 @@ async fn removed_embed_is_deleted_kept_media_survives() {
         .handle(UpdateArticleCommand {
             id: 5,
             title: "Yeni".into(),
+            description: "New summary".into(),
             category_id: 1,
             cover_media_id: Some(2),
             body: String::new(),
@@ -63,6 +65,7 @@ async fn removed_embed_is_deleted_kept_media_survives() {
         .await
         .unwrap();
     assert_eq!(updated.title, "Yeni");
+    assert_eq!(updated.description, "New summary");
     let state = repo.state.lock().unwrap();
     // Old cover (1) fell out of the referenced set and was deleted; new cover (2) claimed.
     assert!(state
@@ -80,6 +83,7 @@ async fn foreign_media_is_refused_and_article_untouched() {
         .handle(UpdateArticleCommand {
             id: 5,
             title: "Yeni".into(),
+            description: "".into(),
             category_id: 1,
             cover_media_id: Some(2),
             body: String::new(),
@@ -98,6 +102,7 @@ async fn missing_article_is_not_found() {
             .handle(UpdateArticleCommand {
                 id: 99,
                 title: "Yeni".into(),
+                description: "".into(),
                 category_id: 1,
                 cover_media_id: None,
                 body: String::new(),
@@ -119,6 +124,7 @@ async fn removing_every_reference_deletes_the_media_row_and_its_file() {
         .handle(UpdateArticleCommand {
             id: 5,
             title: "Yeni".into(),
+            description: "".into(),
             category_id: 1,
             cover_media_id: None,
             body: String::new(),
@@ -140,6 +146,7 @@ async fn a_cover_that_is_not_an_image_is_refused() {
         .handle(UpdateArticleCommand {
             id: 5,
             title: "Yeni".into(),
+            description: "".into(),
             category_id: 1,
             cover_media_id: Some(2),
             body: String::new(),

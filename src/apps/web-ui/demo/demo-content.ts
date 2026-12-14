@@ -148,7 +148,12 @@ export const ARTICLE_VIDEO = "{video}";
 /** The video lead-in and embed, dropped when no demo clip could be made. */
 export const ARTICLE_VIDEO_BLOCK = `Watch the demo:\n\n![](media://${ARTICLE_VIDEO})\n`;
 
-export type DemoArticle = { title: string; body: string };
+export type DemoArticle = {
+  title: string;
+  /** A one- or two-sentence summary shown under the title. */
+  description: string;
+  body: string;
+};
 export type DemoArticleCategory = {
   name: string;
   articles: readonly DemoArticle[];
@@ -160,10 +165,14 @@ export const DEMO_ARTICLE_CATEGORIES: readonly DemoArticleCategory[] = [
     articles: [
       {
         title: "Falling asleep faster",
+        description:
+          "Small evening habits that help your body wind down and fall asleep sooner.",
         body: `A few habits help you wind down.\n\n## Before bed\n\n- Dim the lights an hour early\n- Keep the phone away\n- Try a body scan\n\nListen to this tone while you settle:\n\n![](media://${ARTICLE_AUDIO})\n`,
       },
       {
         title: "Why a regular schedule matters",
+        description:
+          "How going to bed at the same time each night trains your body clock.",
         body: `Going to bed at the **same time** trains your body clock.\n\n> Consistency beats duration.\n\n![](media://${ARTICLE_IMAGE})\n`,
       },
     ],
@@ -173,10 +182,14 @@ export const DEMO_ARTICLE_CATEGORIES: readonly DemoArticleCategory[] = [
     articles: [
       {
         title: "Box breathing in four steps",
+        description:
+          "A simple four-count breathing pattern you can learn in two minutes.",
         body: `Inhale 4, hold 4, exhale 4, hold 4.\n\n1. Sit upright\n2. Close your eyes\n3. Count each phase\n4. Repeat for two minutes\n\n${ARTICLE_VIDEO_BLOCK}`,
       },
       {
         title: "Breathing when you feel anxious",
+        description:
+          "Why a longer exhale calms the nervous system, and how to use it.",
         body: `Slow your exhale. A longer exhale calms the nervous system.\n\n![](media://${ARTICLE_IMAGE})\n`,
       },
     ],
@@ -186,10 +199,14 @@ export const DEMO_ARTICLE_CATEGORIES: readonly DemoArticleCategory[] = [
     articles: [
       {
         title: "What is mindfulness?",
+        description:
+          "Paying attention to this moment without judging it, explained in plain words.",
         body: `Mindfulness is paying attention to *this moment* without judging it.\n\n### Try it now\n\nNotice five things you can see.\n\n![](media://${ARTICLE_IMAGE})\n`,
       },
       {
         title: "A five-minute daily practice",
+        description:
+          "Start small: a gentle weekly plan that builds a lasting habit.",
         body: "Start small.\n\n| Day | Minutes |\n|---|---|\n| Mon | 5 |\n| Wed | 7 |\n| Fri | 10 |\n",
       },
     ],

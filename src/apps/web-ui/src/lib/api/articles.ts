@@ -1,5 +1,8 @@
 import { request } from "./request";
 
+/** Longest article description, in characters; the server enforces the same. */
+export const DESCRIPTION_MAX_LENGTH = 300;
+
 export interface ArticleCategory {
   id: number;
   name: string;
@@ -16,6 +19,8 @@ export interface ArticleMedia {
 export interface ArticleSummary {
   id: number;
   title: string;
+  /** What the writer says the article is about; empty when none was written. */
+  description: string;
   category_id: number;
   cover_media_id: number | null;
   /** The start of the body as plain text, for the list card; may be empty. */
@@ -29,6 +34,7 @@ export interface ArticleSummary {
 export interface ArticleDetail {
   id: number;
   title: string;
+  description: string;
   category_id: number;
   cover_media_id: number | null;
   body: string;
@@ -116,6 +122,8 @@ export const unfavoriteArticle = (id: number) =>
 
 export interface CreateArticlePayload {
   title: string;
+  /** Up to `DESCRIPTION_MAX_LENGTH` characters; empty for none. */
+  description?: string;
   category_id: number;
   cover_media_id?: number | null;
   body: string;

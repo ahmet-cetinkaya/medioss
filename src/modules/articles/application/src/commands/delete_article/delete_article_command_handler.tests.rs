@@ -10,9 +10,17 @@ use std::sync::Arc;
 async fn delete_removes_article_rows_and_blobs() {
     let repo = FakeRepositories::with_state(RepositoryState {
         categories: vec![ArticleCategory::new(1, "Uyku").unwrap()],
-        articles: vec![
-            Article::new(5, "T", 1, Some(1), "![](media://1)", Utc::now(), Utc::now()).unwrap(),
-        ],
+        articles: vec![Article::new(
+            5,
+            "T",
+            "",
+            1,
+            Some(1),
+            "![](media://1)",
+            Utc::now(),
+            Utc::now(),
+        )
+        .unwrap()],
         media: vec![ArticleMedia::new(
             1,
             Some(5),

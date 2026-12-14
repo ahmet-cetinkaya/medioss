@@ -39,12 +39,14 @@ async fn create_claims_body_and_cover_media() {
     let article = handler
         .handle(CreateArticleCommand {
             title: "Karışık".into(),
+            description: "A summary".into(),
             category_id: 1,
             cover_media_id: Some(2),
             body: "![](media://1)".into(),
         })
         .await
         .unwrap();
+    assert_eq!(article.description, "A summary");
     let state = repo.state.lock().unwrap();
     assert!(state.media.iter().all(|m| m.article_id == Some(article.id)));
 }
@@ -57,6 +59,7 @@ async fn foreign_media_reference_is_refused_and_article_rolled_back() {
     let result = handler
         .handle(CreateArticleCommand {
             title: "Kopya".into(),
+            description: "".into(),
             category_id: 1,
             cover_media_id: Some(2),
             body: String::new(),
@@ -73,6 +76,7 @@ async fn unknown_category_is_not_found() {
         handler
             .handle(CreateArticleCommand {
                 title: "T".into(),
+                description: "".into(),
                 category_id: 42,
                 cover_media_id: None,
                 body: String::new(),
@@ -88,6 +92,7 @@ async fn empty_and_media_only_bodies_are_accepted() {
     handler
         .handle(CreateArticleCommand {
             title: "Boş".into(),
+            description: "".into(),
             category_id: 1,
             cover_media_id: None,
             body: String::new(),
@@ -97,6 +102,7 @@ async fn empty_and_media_only_bodies_are_accepted() {
     handler
         .handle(CreateArticleCommand {
             title: "Sadece medya".into(),
+            description: "".into(),
             category_id: 1,
             cover_media_id: None,
             body: "![](media://1)".into(),

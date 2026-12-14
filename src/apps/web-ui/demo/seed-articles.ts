@@ -69,6 +69,7 @@ export async function seedDemoArticles(
       );
       await postJson(admin, "/api/articles/articles", {
         title: article.title,
+        description: article.description,
         category_id: category.id,
         cover_media_id: cover,
         body: article.body

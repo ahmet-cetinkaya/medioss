@@ -1,5 +1,5 @@
 use crate::error::DomainError;
-use crate::text::{valid_body, valid_title};
+use crate::text::{valid_body, valid_description, valid_title};
 use chrono::{DateTime, Utc};
 
 /// One published article. Saved articles are visible (no draft state,
@@ -8,6 +8,7 @@ use chrono::{DateTime, Utc};
 pub struct Article {
     pub id: i64,
     pub title: String,
+    pub description: String,
     pub category_id: i64,
     pub cover_media_id: Option<i64>,
     pub body: String,
@@ -20,6 +21,7 @@ impl Article {
     pub fn new(
         id: i64,
         title: &str,
+        description: &str,
         category_id: i64,
         cover_media_id: Option<i64>,
         body: &str,
@@ -29,6 +31,7 @@ impl Article {
         Ok(Self {
             id,
             title: valid_title(title)?,
+            description: valid_description(description)?,
             category_id,
             cover_media_id,
             body: valid_body(body)?,
