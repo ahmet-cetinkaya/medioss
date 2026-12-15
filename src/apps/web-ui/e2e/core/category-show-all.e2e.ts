@@ -3,6 +3,7 @@
 // (no sideways scrolling); the overview keeps one sideways row per category.
 import { newApi, postJson } from "../support/api-client";
 import { storageStatePath } from "../support/auth";
+import { localeOptions } from "../support/locale";
 import { readSeed } from "../support/seed-content";
 import { expect, test } from "../support/test-fixture";
 
@@ -81,4 +82,47 @@ test("Articles: each category is a sideways row; Show all lists it as a grid", a
   await expect(
     page.getByRole("button", { name: /^Show all articles in / }),
   ).toHaveCount(0);
+});
+
+test.describe("Turkish", () => {
+  test.use(localeOptions("tr"));
+
+  // The button's name starts with the words it shows, so a voice-control user
+  // who says "Tümünü göster" reaches it (WCAG 2.5.3).
+  test("Show all buttons are named from their visible words", async ({
+    page,
+  }) => {
+    const seed = readSeed();
+    await page.goto("/library/");
+    const library = page.getByRole("button", { name: /^Tümünü göster: / });
+    await expect(library.first()).toHaveText("Tümünü göster");
+
+    const categoryName = Object.values(seed.meditationCategories).find(
+      (category) => category.id === seed.programs.withCover.categoryId,
+    )!.name;
+    await expect(
+      page.getByRole("button", { name: `Tümünü göster: ${categoryName}` }),
+    ).toBeVisible();
+  });
+
+  test("Articles: the Show all button's name starts with its visible words", async ({
+    page,
+  }) => {
+    const stamp = Date.now();
+    const name = `Kısa ${stamp}`;
+    const admin = await newApi(storageStatePath("admin"));
+    const category = await postJson<Id>(admin, "/api/articles/categories", {
+      name,
+    });
+    await postJson(admin, "/api/articles/articles", {
+      title: `Kısa makale ${stamp}`,
+      category_id: category.id,
+      body: "Body",
+    });
+    await admin.dispose();
+
+    await page.goto("/articles/");
+    const button = page.getByRole("button", { name: `Tümünü göster: ${name}` });
+    await expect(button).toHaveText("Tümünü göster");
+  });
 });

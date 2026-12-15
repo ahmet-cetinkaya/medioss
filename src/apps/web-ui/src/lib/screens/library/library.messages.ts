@@ -6,9 +6,11 @@ export const libraryMessages = defineMessages({
   filterLegend: { en: "Show programs", tr: "Programları göster" },
   all: { en: "All", tr: "Tümü" },
   showAll: { en: "Show all", tr: "Tümünü göster" },
+  // The name starts with the visible words, so voice control can reach it
+  // (WCAG 2.5.3).
   showAllIn: {
     en: "Show all programs in {name}",
-    tr: "{name} kategorisindeki tüm programları göster",
+    tr: "Tümünü göster: {name}",
   },
   filterCompleted: { en: "Completed", tr: "Bitirilenler" },
   filterInProgress: { en: "In progress", tr: "Devam edenler" },

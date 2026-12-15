@@ -8,9 +8,11 @@ export const articlesMessages = defineMessages({
   searchLabel: { en: "Search by title", tr: "Başlığa göre ara" },
   showFavorites: { en: "Favorites", tr: "Favoriler" },
   showAll: { en: "Show all", tr: "Tümünü göster" },
+  // The name starts with the visible words, so voice control can reach it
+  // (WCAG 2.5.3).
   showAllIn: {
     en: "Show all articles in {name}",
-    tr: "{name} kategorisindeki tüm yazıları göster",
+    tr: "Tümünü göster: {name}",
   },
   noFavoritesTitle: {
     en: "No favorite articles yet",

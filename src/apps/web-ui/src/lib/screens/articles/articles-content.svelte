@@ -67,7 +67,11 @@
         document.querySelector<HTMLElement>("[id^='articles-group-']")?.focus();
       }
     } catch (error) {
-      if (ticket === latest) failure = reasonOf(error);
+      if (ticket !== latest) return;
+      // A failed load must not leave the request for later: the next load
+      // would pull focus out of whatever the reader is using.
+      focusHeadingAfterLoad = false;
+      failure = reasonOf(error);
     }
   }
 

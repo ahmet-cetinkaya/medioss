@@ -171,7 +171,7 @@ As any visitor or user, I want to choose whether the interface is in English or 
 #### Library (US3)
 
 - **FR-031 (US3):** THE SYSTEM SHALL show Library programs as content cards (cover or generated artwork, title, description, progress label) grouped by meditation category in category order with "Uncategorized" last, each card opening its Program screen.
-- **FR-032 (US3):** THE SYSTEM SHALL offer Library category filter chips consisting of "All" (selected by default), one chip per category that contains at least one program, and "Uncategorized" when uncategorized programs exist, where selecting a chip shows only that group.
+- **FR-032 (US3):** THE SYSTEM SHALL offer the Library's filter dropdown with "All" (selected by default), the program states, "Favorites", one choice per category that contains at least one program, and "Uncategorized" when uncategorized programs exist, where choosing a category shows only that group. The overview shall show each category as one row of cards that scrolls sideways, with a "Show all" control on its heading that chooses that category in the dropdown; a chosen category shall list its programs in a wrapping grid in normal page flow.
 - **FR-033 (US3):** WHEN the user submits a Library search THE SYSTEM SHALL show matching meditations as content cards with name, duration, progress label, and download action, and SHALL keep the query in the screen address so reload and back navigation reproduce the results.
 - **FR-034 (US3):** WHEN the user opens a Library search result THE SYSTEM SHALL open the Player for that meditation.
 - **FR-035 (US3):** WHILE a search is active THE SYSTEM SHALL hide the program groups and offer a clear-search action that restores them.
