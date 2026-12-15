@@ -1,14 +1,16 @@
 <!--
   @component
   Articles reading surface: the list at /articles/, grouped by category like
-  the Library, with medium cards (cover, title, short excerpt) in a wrapping grid (no
-  sideways scroll), and one article at
+  the Library, with medium cards (cover, title, short excerpt). Each category
+  is one row that scrolls sideways, with a "Show all" button that picks the
+  category in the dropdown; a chosen category, a search or the favorites view
+  lists the cards in a wrapping grid instead, and one article at
   /articles/<id>/. The search and the category dropdown live in the shell
   header (see ArticlesPage); this shows the matching articles. Signed-in users
   only (the AppShell gate); admins author in Admin → Articles.
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import {
     coverUrl,
     fetchArticles,
@@ -17,6 +19,10 @@
   import { failureMessage, reasonOf } from "$lib/api/failure";
   import type { ServerReason } from "$lib/api/server-reason";
   import RegionState from "$lib/components/feedback/region-state.svelte";
+  import {
+    cardRowClass,
+    revealFocused,
+  } from "$lib/components/content/card-row";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/translate";
   import ArticleCard from "./article-card.svelte";
@@ -33,6 +39,9 @@
   let articles = $state<ArticleSummary[] | null>(null);
   let failure = $state<ServerReason | null>(null);
   let latest = 0;
+  // After "Show all" the pressed button is gone, so focus moves to the
+  // heading of the category once its list has loaded.
+  let focusHeadingAfterLoad = false;
 
   onMount(() => browse.connect());
 
@@ -52,8 +61,17 @@
       ]);
       if (ticket !== latest) return;
       articles = loaded;
+      if (focusHeadingAfterLoad) {
+        focusHeadingAfterLoad = false;
+        await tick();
+        document.querySelector<HTMLElement>("[id^='articles-group-']")?.focus();
+      }
     } catch (error) {
-      if (ticket === latest) failure = reasonOf(error);
+      if (ticket !== latest) return;
+      // A failed load must not leave the request for later: the next load
+      // would pull focus out of whatever the reader is using.
+      focusHeadingAfterLoad = false;
+      failure = reasonOf(error);
     }
   }
 
@@ -74,12 +92,21 @@
           : "ready",
   );
   const groups = $derived(groupArticles(articles ?? [], browse.categories));
+  // Without a search, a category or the favorites view, each category is one
+  // row that scrolls sideways and offers "Show all"; otherwise the articles
+  // wrap down the page.
+  const overview = $derived(!browse.filtered && !browse.favoritesOnly);
   // The favorites view has its own empty message unless a search or a
   // category narrows it further.
   const noFavorites = $derived(browse.favoritesOnly && !browse.filtered);
   const errorMessage = $derived(
     t(failureMessage(failure, m.loadFailed).message),
   );
+
+  function showCategory(id: number) {
+    focusHeadingAfterLoad = true;
+    browse.category = String(id);
+  }
 
   // One handler for every card link: a plain click opens the article in
   // place; a modified click or a middle click keeps the browser's own
@@ -127,20 +154,43 @@
       {/snippet}
       <div class="flex flex-col gap-8">
         {#each groups as group (group.key)}
+          {@const category = group.category}
           <section
             aria-labelledby="articles-group-{group.key}"
             class="flex flex-col gap-4"
           >
-            <h2
-              id="articles-group-{group.key}"
-              class="text-heading break-words text-ink-strong"
-            >
-              {group.category?.name ?? t(m.uncategorized)}
-            </h2>
+            <div class="flex items-center justify-between gap-3">
+              <h2
+                id="articles-group-{group.key}"
+                tabindex="-1"
+                class="min-w-0 text-heading break-words text-ink-strong outline-none"
+              >
+                {group.category?.name ?? t(m.uncategorized)}
+              </h2>
+              {#if overview && category}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="shrink-0"
+                  aria-label={t(m.showAllIn, { name: category.name })}
+                  onclick={() => showCategory(category.id)}
+                >
+                  {t(m.showAll)}
+                </Button>
+              {/if}
+            </div>
             <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-            <ul class="flex flex-wrap gap-4" onclick={openFromList}>
+            <ul
+              class={overview ? cardRowClass : "flex flex-wrap gap-4"}
+              onclick={openFromList}
+              onfocusin={overview ? revealFocused : undefined}
+            >
               {#each group.articles as article (article.id)}
-                <li class="w-full min-w-0 sm:w-64">
+                <li
+                  class={overview
+                    ? "w-64 shrink-0 snap-start"
+                    : "w-full min-w-0 sm:w-64"}
+                >
                   <ArticleCard
                     href="/articles/{article.id}/"
                     title={article.title}

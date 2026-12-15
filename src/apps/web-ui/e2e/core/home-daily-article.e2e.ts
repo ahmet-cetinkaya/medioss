@@ -58,8 +58,9 @@ test("today's article sits below the meditation pick and opens the article", asy
   await expect(meditation.getByRole("link", { name: /^Play / })).toBeVisible();
   const link = article.getByRole("link", { name: pick.title });
   await expect(link).toBeVisible();
-  // The pill shows the start of the body under the title.
-  await expect(link).toHaveAccessibleDescription(/\S/);
+  // The pill shows the start of the body under the title; its accessible
+  // description carries the category chip with its "Category" prefix.
+  await expect(link).toHaveAccessibleDescription(/Category/);
   await expect(link.getByText(pick.description || pick.excerpt)).toBeVisible();
   // The category shows as a chip under the description.
   await expect(link).toContainText("Category");

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Category, Program } from "../../api/meditation";
 import {
   filterGroups,
+  isCategoryFilter,
   groupPrograms,
   programState,
   UNCATEGORIZED,
@@ -115,5 +116,40 @@ describe("filterGroups", () => {
         "completed",
       ),
     ).toEqual([]);
+  });
+});
+
+describe("category filter", () => {
+  const groups = groupPrograms(
+    [program(10, null), program(11, 1), program(12, 2)],
+    categories,
+  );
+
+  test("keeps only the chosen category, whole", () => {
+    const kept = filterGroups(groups, "category-1");
+    expect(kept.map((group) => group.key)).toEqual(["category-1"]);
+    expect(kept[0].programs).toHaveLength(1);
+  });
+
+  test("the Uncategorized group can be chosen too", () => {
+    expect(
+      filterGroups(groups, UNCATEGORIZED).map((group) => group.key),
+    ).toEqual([UNCATEGORIZED]);
+  });
+
+  test("a category without programs leaves nothing", () => {
+    expect(filterGroups(groups, "category-3")).toEqual([]);
+  });
+
+  test("tells category values from the other dropdown values", () => {
+    expect(isCategoryFilter("category-2")).toBe(true);
+    expect(isCategoryFilter(UNCATEGORIZED)).toBe(true);
+    for (const other of [
+      "all",
+      "completed",
+      "in-progress",
+      "favorites",
+    ] as const)
+      expect(isCategoryFilter(other)).toBe(false);
   });
 });

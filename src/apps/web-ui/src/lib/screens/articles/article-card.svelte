@@ -2,8 +2,9 @@
   @component
   One article in the Articles list: a medium card with the cover on top (or
   generated artwork when there is none) and a white part below with the title
-  its category chip, and the article's description under it. The whole card is
-  one link named by the title; the description is its description.
+  and the article's description under it. The category is a chip on the cover's
+  bottom left. The whole card is one link named by the title; the chip and the
+  description are its description.
 
   Props: `href`, `title`, `description` (plain text, may be empty),
   `categoryName` (empty for no chip), `categoryLabel` (translated "Category"), `coverUrl`
