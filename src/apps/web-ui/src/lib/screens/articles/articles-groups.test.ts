@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import type { ArticleCategory, ArticleSummary } from "../../api/articles";
-import { groupArticles, OTHER } from "./articles-groups";
+import {
+  groupArticles,
+  OTHER,
+  PREVIEW_LIMIT,
+  previewGroup,
+} from "./articles-groups";
 
 const category = (id: number, name: string): ArticleCategory => ({
   id,
@@ -48,5 +53,41 @@ describe("groupArticles", () => {
 
   it("returns no group for no article", () => {
     expect(groupArticles([], [category(1, "Calm")])).toEqual([]);
+  });
+});
+
+describe("previewGroup", () => {
+  const many = Array.from({ length: PREVIEW_LIMIT + 2 }, (_, i) =>
+    article(i + 1, 1),
+  );
+  const [group] = groupArticles(many, [category(1, "Calm")]);
+
+  it("shows the newest few and reports more in the overview", () => {
+    const shown = previewGroup(group, true);
+    expect(shown.articles.map((a) => a.id)).toEqual(
+      many.slice(0, PREVIEW_LIMIT).map((a) => a.id),
+    );
+    expect(shown.more).toBe(true);
+  });
+
+  it("shows everything outside the overview", () => {
+    const shown = previewGroup(group, false);
+    expect(shown.articles).toHaveLength(many.length);
+    expect(shown.more).toBe(false);
+  });
+
+  it("shows a short category whole, with no Show all", () => {
+    const [short] = groupArticles(many.slice(0, PREVIEW_LIMIT), [
+      category(1, "Calm"),
+    ]);
+    expect(previewGroup(short, true).more).toBe(false);
+    expect(previewGroup(short, true).articles).toHaveLength(PREVIEW_LIMIT);
+  });
+
+  it("never cuts articles whose category did not load", () => {
+    const [orphans] = groupArticles(many, []);
+    expect(orphans.key).toBe(OTHER);
+    expect(previewGroup(orphans, true).articles).toHaveLength(many.length);
+    expect(previewGroup(orphans, true).more).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
 <!--
   @component
   The Library filter dropdown for the shell header row, next to the search
-  (one row on desktop). Shares `libraryFilter` with LibraryContent.
+  (one row on desktop): "All", the program states, "Favorites" and one choice
+  per category that has programs. Shares `libraryFilter` with LibraryContent.
 -->
 <script lang="ts">
   import Dropdown from "$lib/components/dropdown.svelte";
@@ -15,6 +16,10 @@
     { value: "in-progress" as const, label: t(m.filterInProgress) },
     { value: "not-started" as const, label: t(m.filterNotStarted) },
     { value: "favorites" as const, label: t(m.filterFavorites) },
+    ...libraryFilter.categories.map((category) => ({
+      value: category.key,
+      label: category.name ?? t(m.uncategorized),
+    })),
   ]);
 </script>
 

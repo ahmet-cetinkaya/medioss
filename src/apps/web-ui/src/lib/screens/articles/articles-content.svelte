@@ -2,13 +2,14 @@
   @component
   Articles reading surface: the list at /articles/, grouped by category like
   the Library, with medium cards (cover, title, short excerpt) in a wrapping grid (no
-  sideways scroll), and one article at
+  sideways scroll). A category with more than a few articles shows its newest
+  ones and a "Show all" button that picks the category in the dropdown, and one article at
   /articles/<id>/. The search and the category dropdown live in the shell
   header (see ArticlesPage); this shows the matching articles. Signed-in users
   only (the AppShell gate); admins author in Admin → Articles.
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import {
     coverUrl,
     fetchArticles,
@@ -28,11 +29,14 @@
     articlesBrowse as browse,
   } from "./articles-browse.svelte";
   import { articlesMessages as m } from "./articles.messages";
-  import { groupArticles } from "./articles-groups";
+  import { groupArticles, previewGroup } from "./articles-groups";
 
   let articles = $state<ArticleSummary[] | null>(null);
   let failure = $state<ServerReason | null>(null);
   let latest = 0;
+  // After "Show all" the pressed button is gone, so focus moves to the
+  // heading of the category once its list has loaded.
+  let focusHeadingAfterLoad = false;
 
   onMount(() => browse.connect());
 
@@ -52,6 +56,11 @@
       ]);
       if (ticket !== latest) return;
       articles = loaded;
+      if (focusHeadingAfterLoad) {
+        focusHeadingAfterLoad = false;
+        await tick();
+        document.querySelector<HTMLElement>("[id^='articles-group-']")?.focus();
+      }
     } catch (error) {
       if (ticket === latest) failure = reasonOf(error);
     }
@@ -74,12 +83,20 @@
           : "ready",
   );
   const groups = $derived(groupArticles(articles ?? [], browse.categories));
+  // Without a search, a category or the favorites view, each category shows
+  // its newest articles and offers "Show all".
+  const overview = $derived(!browse.filtered && !browse.favoritesOnly);
   // The favorites view has its own empty message unless a search or a
   // category narrows it further.
   const noFavorites = $derived(browse.favoritesOnly && !browse.filtered);
   const errorMessage = $derived(
     t(failureMessage(failure, m.loadFailed).message),
   );
+
+  function showCategory(id: number) {
+    focusHeadingAfterLoad = true;
+    browse.category = String(id);
+  }
 
   // One handler for every card link: a plain click opens the article in
   // place; a modified click or a middle click keeps the browser's own
@@ -127,19 +144,34 @@
       {/snippet}
       <div class="flex flex-col gap-8">
         {#each groups as group (group.key)}
+          {@const shown = previewGroup(group, overview)}
+          {@const category = group.category}
           <section
             aria-labelledby="articles-group-{group.key}"
             class="flex flex-col gap-4"
           >
-            <h2
-              id="articles-group-{group.key}"
-              class="text-heading break-words text-ink-strong"
-            >
-              {group.category?.name ?? t(m.uncategorized)}
-            </h2>
+            <div class="flex items-center justify-between gap-3">
+              <h2
+                id="articles-group-{group.key}"
+                tabindex="-1"
+                class="text-heading break-words text-ink-strong outline-none"
+              >
+                {group.category?.name ?? t(m.uncategorized)}
+              </h2>
+              {#if shown.more && category}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t(m.showAllIn, { name: category.name })}
+                  onclick={() => showCategory(category.id)}
+                >
+                  {t(m.showAll)}
+                </Button>
+              {/if}
+            </div>
             <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
             <ul class="flex flex-wrap gap-4" onclick={openFromList}>
-              {#each group.articles as article (article.id)}
+              {#each shown.articles as article (article.id)}
                 <li class="w-full min-w-0 sm:w-64">
                   <ArticleCard
                     href="/articles/{article.id}/"

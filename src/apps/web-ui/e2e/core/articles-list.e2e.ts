@@ -3,6 +3,7 @@
 import { newApi, postJson } from "../support/api-client";
 import { storageStatePath } from "../support/auth";
 import { expect, test } from "../support/test-fixture";
+import { PREVIEW_LIMIT } from "../../src/lib/screens/articles/articles-groups";
 
 type Id = { id: number };
 
@@ -141,7 +142,9 @@ test("the list is grouped by category and never scrolls sideways", async ({
     await expect(
       sleepGroup.getByRole("heading", { name: `Sleep ${stamp}` }),
     ).toBeVisible();
-    await expect(sleepGroup.getByRole("listitem")).toHaveCount(titles.length);
+    // The overview shows a long category's newest few; "Show all" lists the
+    // rest (category-show-all.e2e.ts).
+    await expect(sleepGroup.getByRole("listitem")).toHaveCount(PREVIEW_LIMIT);
     await expect(focusGroup.getByRole("listitem")).toHaveCount(1);
 
     // Every group wraps its cards: nothing scrolls sideways, and the page

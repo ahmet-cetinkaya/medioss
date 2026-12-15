@@ -1,0 +1,83 @@
+// Category choices in the Library dropdown and "Show all" on the category
+// headings: a chosen category lists its programs or articles in normal flow
+// (no sideways scrolling); the overview keeps its rows (Library) or its first
+// few cards (Articles).
+import { newApi, postJson } from "../support/api-client";
+import { storageStatePath } from "../support/auth";
+import { readSeed } from "../support/seed-content";
+import { expect, test } from "../support/test-fixture";
+import { PREVIEW_LIMIT } from "../../src/lib/screens/articles/articles-groups";
+
+type Id = { id: number };
+
+test.use({ storageState: storageStatePath("member") });
+
+test("Library: Show all picks a category and lists it as a grid; All brings the rows back", async ({
+  page,
+}) => {
+  const seed = readSeed();
+  const program = seed.programs.withCover;
+  const category = Object.values(seed.meditationCategories).find(
+    (candidate) => candidate.id === program.categoryId,
+  );
+  expect(category, "the seeded program has a category").toBeDefined();
+  const name = category!.name;
+  const sections = page.locator("section[aria-labelledby^='library-group-']");
+  const filter = page.getByRole("combobox", { name: "Show programs" }).first();
+
+  await page.goto("/library/");
+  const row = page.getByRole("region", { name }).getByRole("list");
+  await expect(row).toHaveCSS("overflow-x", "auto");
+
+  await page
+    .getByRole("button", { name: `Show all programs in ${name}` })
+    .click();
+  await expect(filter).toHaveText(name);
+  await expect(sections).toHaveCount(1);
+  await expect(page.getByRole("heading", { name, level: 2 })).toBeFocused();
+  const grid = page.getByRole("region", { name }).getByRole("list");
+  await expect(grid).not.toHaveCSS("overflow-x", "auto");
+  await expect(grid.getByRole("link", { name: program.title })).toBeVisible();
+  // Show all is for the overview only.
+  await expect(
+    page.getByRole("button", { name: /^Show all programs in / }),
+  ).toHaveCount(0);
+
+  await filter.click();
+  await page.getByRole("option", { name: "All", exact: true }).click();
+  await expect(row).toHaveCSS("overflow-x", "auto");
+  expect(await sections.count()).toBeGreaterThan(0);
+});
+
+test("Articles: a long category shows its newest few and Show all lists it whole", async ({
+  page,
+}) => {
+  const stamp = Date.now();
+  const name = `Long ${stamp}`;
+  const total = PREVIEW_LIMIT + 2;
+  const admin = await newApi(storageStatePath("admin"));
+  const category = await postJson<Id>(admin, "/api/articles/categories", {
+    name,
+  });
+  for (let i = 1; i <= total; i++)
+    await postJson(admin, "/api/articles/articles", {
+      title: `Long read ${i} ${stamp}`,
+      category_id: category.id,
+      body: "Body",
+    });
+  await admin.dispose();
+
+  await page.goto("/articles/");
+  const section = page.getByRole("region", { name });
+  await expect(section.getByRole("link")).toHaveCount(PREVIEW_LIMIT);
+
+  await page
+    .getByRole("button", { name: `Show all articles in ${name}` })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`\\?category=${category.id}`));
+  await expect(section.getByRole("link")).toHaveCount(total);
+  await expect(page.getByRole("heading", { name, level: 2 })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: /^Show all articles in / }),
+  ).toHaveCount(0);
+});

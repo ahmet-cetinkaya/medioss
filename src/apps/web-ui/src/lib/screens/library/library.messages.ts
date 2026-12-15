@@ -5,6 +5,11 @@ import { defineMessages } from "../../i18n/message";
 export const libraryMessages = defineMessages({
   filterLegend: { en: "Show programs", tr: "Programları göster" },
   all: { en: "All", tr: "Tümü" },
+  showAll: { en: "Show all", tr: "Tümünü göster" },
+  showAllIn: {
+    en: "Show all programs in {name}",
+    tr: "{name} kategorisindeki tüm programları göster",
+  },
   filterCompleted: { en: "Completed", tr: "Bitirilenler" },
   filterInProgress: { en: "In progress", tr: "Devam edenler" },
   filterNotStarted: { en: "Not started", tr: "Hiç başlanmamışlar" },

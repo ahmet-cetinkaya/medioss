@@ -46,6 +46,9 @@ test("a description written in the editor shows under the title on the card and 
   await expect(card).toContainText(description);
   await expect(card).not.toContainText("Body text that is not the summary.");
   await expect(card).toContainText(categoryName);
+  await expect(card).toHaveAccessibleDescription(
+    new RegExp(`Category: ${categoryName}`),
+  );
 
   await card.click();
   const article = page.getByRole("article");

@@ -120,7 +120,7 @@ EARS form; "administrator" and "signed-in user" refer to the existing role model
 
 ### Reading and browsing
 
-- **FR-010** The system shall list an article under exactly one category, newest first within the category, with its category chip, title, cover when present, and the description under the title (the start of the body when the article has no description).
+- **FR-010** The system shall list an article under exactly one category, newest first within the category, with its category chip, title, cover when present, and the description under the title (the start of the body when the article has no description). When a category has more than four articles, the overview shall show its newest four and a "Show all" control that selects that category in the category dropdown, where the category lists every article.
 - **FR-011** When a signed-in user opens an article, the system shall show title, category chip, description when present, cover when present, and the rendered body.
 - **FR-012** The system shall render image embeds as visible images and audio and video embeds as inline players with standard controls, at their positions in the body.
 - **FR-013** When the rendered body contains markup that would execute script, the system shall render it without executing the script.

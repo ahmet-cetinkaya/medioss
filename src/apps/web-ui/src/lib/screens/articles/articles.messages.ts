@@ -7,6 +7,11 @@ export const articlesMessages = defineMessages({
   categoryLegend: { en: "Filter articles", tr: "Yazıları filtrele" },
   searchLabel: { en: "Search by title", tr: "Başlığa göre ara" },
   showFavorites: { en: "Favorites", tr: "Favoriler" },
+  showAll: { en: "Show all", tr: "Tümünü göster" },
+  showAllIn: {
+    en: "Show all articles in {name}",
+    tr: "{name} kategorisindeki tüm yazıları göster",
+  },
   noFavoritesTitle: {
     en: "No favorite articles yet",
     tr: "Henüz favori yazı yok",
