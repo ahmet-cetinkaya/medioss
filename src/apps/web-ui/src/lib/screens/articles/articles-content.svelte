@@ -1,9 +1,10 @@
 <!--
   @component
   Articles reading surface: the list at /articles/, grouped by category like
-  the Library, with medium cards (cover, title, short excerpt) in a wrapping grid (no
-  sideways scroll). A category with more than a few articles shows its newest
-  ones and a "Show all" button that picks the category in the dropdown, and one article at
+  the Library, with medium cards (cover, title, short excerpt). Each category
+  is one row that scrolls sideways, with a "Show all" button that picks the
+  category in the dropdown; a chosen category, a search or the favorites view
+  lists the cards in a wrapping grid instead, and one article at
   /articles/<id>/. The search and the category dropdown live in the shell
   header (see ArticlesPage); this shows the matching articles. Signed-in users
   only (the AppShell gate); admins author in Admin → Articles.
@@ -18,6 +19,10 @@
   import { failureMessage, reasonOf } from "$lib/api/failure";
   import type { ServerReason } from "$lib/api/server-reason";
   import RegionState from "$lib/components/feedback/region-state.svelte";
+  import {
+    cardRowClass,
+    revealFocused,
+  } from "$lib/components/content/card-row";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/translate";
   import ArticleCard from "./article-card.svelte";
@@ -29,7 +34,7 @@
     articlesBrowse as browse,
   } from "./articles-browse.svelte";
   import { articlesMessages as m } from "./articles.messages";
-  import { groupArticles, previewGroup } from "./articles-groups";
+  import { groupArticles } from "./articles-groups";
 
   let articles = $state<ArticleSummary[] | null>(null);
   let failure = $state<ServerReason | null>(null);
@@ -83,8 +88,9 @@
           : "ready",
   );
   const groups = $derived(groupArticles(articles ?? [], browse.categories));
-  // Without a search, a category or the favorites view, each category shows
-  // its newest articles and offers "Show all".
+  // Without a search, a category or the favorites view, each category is one
+  // row that scrolls sideways and offers "Show all"; otherwise the articles
+  // wrap down the page.
   const overview = $derived(!browse.filtered && !browse.favoritesOnly);
   // The favorites view has its own empty message unless a search or a
   // category narrows it further.
@@ -144,7 +150,6 @@
       {/snippet}
       <div class="flex flex-col gap-8">
         {#each groups as group (group.key)}
-          {@const shown = previewGroup(group, overview)}
           {@const category = group.category}
           <section
             aria-labelledby="articles-group-{group.key}"
@@ -154,14 +159,15 @@
               <h2
                 id="articles-group-{group.key}"
                 tabindex="-1"
-                class="text-heading break-words text-ink-strong outline-none"
+                class="min-w-0 text-heading break-words text-ink-strong outline-none"
               >
                 {group.category?.name ?? t(m.uncategorized)}
               </h2>
-              {#if shown.more && category}
+              {#if overview && category}
                 <Button
                   variant="ghost"
                   size="sm"
+                  class="shrink-0"
                   aria-label={t(m.showAllIn, { name: category.name })}
                   onclick={() => showCategory(category.id)}
                 >
@@ -170,9 +176,17 @@
               {/if}
             </div>
             <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-            <ul class="flex flex-wrap gap-4" onclick={openFromList}>
-              {#each shown.articles as article (article.id)}
-                <li class="w-full min-w-0 sm:w-64">
+            <ul
+              class={overview ? cardRowClass : "flex flex-wrap gap-4"}
+              onclick={openFromList}
+              onfocusin={overview ? revealFocused : undefined}
+            >
+              {#each group.articles as article (article.id)}
+                <li
+                  class={overview
+                    ? "w-64 shrink-0 snap-start"
+                    : "w-full min-w-0 sm:w-64"}
+                >
                   <ArticleCard
                     href="/articles/{article.id}/"
                     title={article.title}

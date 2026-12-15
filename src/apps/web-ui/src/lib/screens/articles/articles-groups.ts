@@ -34,27 +34,3 @@ export function groupArticles(
     groups.push({ key: OTHER, category: null, articles: rest });
   return groups;
 }
-
-/** How many articles a category shows before "Show all" (one row of cards on
- *  a wide screen). */
-export const PREVIEW_LIMIT = 4;
-
-/**
- * The articles a group shows. In the overview a category with more than
- * `PREVIEW_LIMIT` articles shows only the newest ones and reports `more`, so
- * its heading can offer "Show all"; a group without a category (articles whose
- * category did not load) has no filter to link to and shows everything.
- */
-export function previewGroup(
-  group: ArticleGroup,
-  overview: boolean,
-): { articles: ArticleSummary[]; more: boolean } {
-  const more =
-    overview &&
-    group.category !== null &&
-    group.articles.length > PREVIEW_LIMIT;
-  return {
-    articles: more ? group.articles.slice(0, PREVIEW_LIMIT) : group.articles,
-    more,
-  };
-}

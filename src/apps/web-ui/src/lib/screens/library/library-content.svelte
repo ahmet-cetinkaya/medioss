@@ -27,6 +27,10 @@
   } from "$lib/api/meditation";
   import { type ServerReason } from "$lib/api/server-reason";
   import { failureMessage, reasonOf } from "$lib/api/failure";
+  import {
+    cardRowClass,
+    revealFocused,
+  } from "$lib/components/content/card-row";
   import ContentCard from "$lib/components/content/content-card.svelte";
   import MeditationRow from "$lib/components/content/meditation-row.svelte";
   import { announce } from "$lib/components/feedback/announcer.svelte";
@@ -215,11 +219,6 @@
     void search(query, tagIds);
   });
 
-  // One horizontally scrolling row per category: cards keep their natural
-  // width and pack from the left, so a short row never stretches. Negative
-  // margin + padding keep focus rings and elevation unclipped.
-  const rowClass =
-    "-mx-2 flex scroll-px-2 snap-x snap-proximity gap-4 overflow-x-auto px-2 py-2";
   const itemClass = "w-48 shrink-0 snap-start";
   // A chosen category wraps instead: the same tile width, flowing down the page.
   const gridClass = "flex flex-wrap gap-4";
@@ -235,13 +234,6 @@
     await tick();
     document.getElementById(`library-group-${key}`)?.focus();
   }
-
-  // Browsers skip scrolling a partly visible focus target, so a Tab into a
-  // half-clipped card would leave it half-clipped. Bring it fully into view.
-  const revealFocused = (event: FocusEvent) =>
-    (event.target as HTMLElement)
-      .closest("li")
-      ?.scrollIntoView({ inline: "nearest", block: "nearest" });
 
   const programsLine = (meditation: Meditation) => {
     const names = favoriteProgramNames(meditation.programs);
@@ -431,7 +423,7 @@
               emptyText={t(m.favoriteProgramsEmptyText)}
             >
               <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-              <ul class={rowClass} onfocusin={revealFocused}>
+              <ul class={cardRowClass} onfocusin={revealFocused}>
                 {#each favoritePrograms ?? [] as program (program.id)}
                   <li class={itemClass}>
                     {@render programCard(program)}
@@ -481,7 +473,7 @@
             <h2
               id="library-group-{group.key}"
               tabindex="-1"
-              class="text-heading break-words text-ink-strong outline-none"
+              class="min-w-0 text-heading break-words text-ink-strong outline-none"
             >
               {name}
             </h2>
@@ -489,6 +481,7 @@
               <Button
                 variant="ghost"
                 size="sm"
+                class="shrink-0"
                 aria-label={t(m.showAllIn, { name })}
                 onclick={() => void showCategory(group.key)}
               >
@@ -506,7 +499,7 @@
             </ul>
           {:else}
             <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-            <ul class={rowClass} onfocusin={revealFocused}>
+            <ul class={cardRowClass} onfocusin={revealFocused}>
               {#each group.programs as program (program.id)}
                 <li class={itemClass}>
                   {@render programCard(program)}

@@ -3,7 +3,6 @@
 import { newApi, postJson } from "../support/api-client";
 import { storageStatePath } from "../support/auth";
 import { expect, test } from "../support/test-fixture";
-import { PREVIEW_LIMIT } from "../../src/lib/screens/articles/articles-groups";
 
 type Id = { id: number };
 
@@ -101,7 +100,7 @@ test("a failed category load shows the list error and Retry recovers", async ({
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("the list is grouped by category and never scrolls sideways", async ({
+test("the list is grouped by category, each category a row, and the page never scrolls sideways", async ({
   page,
 }) => {
   const stamp = Date.now();
@@ -142,22 +141,17 @@ test("the list is grouped by category and never scrolls sideways", async ({
     await expect(
       sleepGroup.getByRole("heading", { name: `Sleep ${stamp}` }),
     ).toBeVisible();
-    // The overview shows a long category's newest few; "Show all" lists the
-    // rest (category-show-all.e2e.ts).
-    await expect(sleepGroup.getByRole("listitem")).toHaveCount(PREVIEW_LIMIT);
+    await expect(sleepGroup.getByRole("listitem")).toHaveCount(titles.length);
     await expect(focusGroup.getByRole("listitem")).toHaveCount(1);
 
-    // Every group wraps its cards: nothing scrolls sideways, and the page
-    // itself does not either.
-    const scrollsSideways = await page.evaluate(() => {
-      const wide = (element: Element) =>
-        element.scrollWidth > element.clientWidth;
-      return (
-        wide(document.documentElement) ||
-        [...document.querySelectorAll("main section ul")].some(wide)
-      );
-    });
-    expect(scrollsSideways).toBe(false);
+    // Each category is a row that scrolls inside itself; the page does not.
+    const pageScrollsSideways = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    );
+    expect(pageScrollsSideways).toBe(false);
+    await expect(sleepGroup.getByRole("list")).toHaveCSS("overflow-x", "auto");
   }
 });
 

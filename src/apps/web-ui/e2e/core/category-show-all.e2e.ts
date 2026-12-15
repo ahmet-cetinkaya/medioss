@@ -1,12 +1,10 @@
 // Category choices in the Library dropdown and "Show all" on the category
 // headings: a chosen category lists its programs or articles in normal flow
-// (no sideways scrolling); the overview keeps its rows (Library) or its first
-// few cards (Articles).
+// (no sideways scrolling); the overview keeps one sideways row per category.
 import { newApi, postJson } from "../support/api-client";
 import { storageStatePath } from "../support/auth";
 import { readSeed } from "../support/seed-content";
 import { expect, test } from "../support/test-fixture";
-import { PREVIEW_LIMIT } from "../../src/lib/screens/articles/articles-groups";
 
 type Id = { id: number };
 
@@ -49,12 +47,12 @@ test("Library: Show all picks a category and lists it as a grid; All brings the 
   expect(await sections.count()).toBeGreaterThan(0);
 });
 
-test("Articles: a long category shows its newest few and Show all lists it whole", async ({
+test("Articles: each category is a sideways row; Show all lists it as a grid", async ({
   page,
 }) => {
   const stamp = Date.now();
   const name = `Long ${stamp}`;
-  const total = PREVIEW_LIMIT + 2;
+  const total = 6;
   const admin = await newApi(storageStatePath("admin"));
   const category = await postJson<Id>(admin, "/api/articles/categories", {
     name,
@@ -69,13 +67,16 @@ test("Articles: a long category shows its newest few and Show all lists it whole
 
   await page.goto("/articles/");
   const section = page.getByRole("region", { name });
-  await expect(section.getByRole("link")).toHaveCount(PREVIEW_LIMIT);
+  const row = section.getByRole("list");
+  await expect(section.getByRole("link")).toHaveCount(total);
+  await expect(row).toHaveCSS("overflow-x", "auto");
 
   await page
     .getByRole("button", { name: `Show all articles in ${name}` })
     .click();
   await expect(page).toHaveURL(new RegExp(`\\?category=${category.id}`));
   await expect(section.getByRole("link")).toHaveCount(total);
+  await expect(row).not.toHaveCSS("overflow-x", "auto");
   await expect(page.getByRole("heading", { name, level: 2 })).toBeFocused();
   await expect(
     page.getByRole("button", { name: /^Show all articles in / }),
