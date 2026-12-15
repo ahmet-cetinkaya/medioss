@@ -49,7 +49,12 @@
 <a
   {href}
   aria-labelledby="{id}-title"
-  aria-describedby={description ? `${id}-description` : undefined}
+  aria-describedby={[
+    categoryName ? `${id}-category` : "",
+    description ? `${id}-description` : "",
+  ]
+    .join(" ")
+    .trim() || undefined}
   class="focus-ring elevation-1 flex h-full min-w-0 flex-col overflow-hidden rounded-panel bg-surface-solid"
 >
   <span class="relative block aspect-video overflow-hidden">
@@ -65,6 +70,18 @@
     {:else}
       <GeneratedArtwork seed={artworkSeed} category="library" />
     {/if}
+    {#if categoryName}
+      <span
+        id="{id}-category"
+        class="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)]"
+      >
+        <CategoryChip
+          name={categoryName}
+          label={categoryLabel}
+          class="bg-surface-solid"
+        />
+      </span>
+    {/if}
     {#if favorite}
       <FavoriteBadge
         label={favoriteLabel}
@@ -73,9 +90,6 @@
     {/if}
   </span>
   <span class="flex min-w-0 flex-col gap-1 p-4">
-    {#if categoryName}
-      <CategoryChip name={categoryName} label={categoryLabel} class="mb-1" />
-    {/if}
     <h3
       id="{id}-title"
       class="line-clamp-2 font-medium break-words text-ink-strong"

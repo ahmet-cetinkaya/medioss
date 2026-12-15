@@ -9,8 +9,8 @@
   Props: `title` (user content), `href` (the Player address), `meta`
   (formatted parts, joined by an aria-hidden vertical divider), `description`
   (a short plain-text line under the title, cut after two lines; read as the
-  link's description), `badge` (a small chip above the title, such as a
-  category; `badgeLabel` is its screen-reader prefix),
+  link's description), `badge` (a small chip such as a category, on its own
+  row under the description; `badgeLabel` is its screen-reader prefix),
   `thumbnailUrl` (decorative image), `artworkSeed` + `artworkCategory`
   (artwork when there is no image), `playLabel` (translated), `glyph`
   (icon of the round control: "play" for audio, "article" for a text link;
@@ -68,7 +68,12 @@
 <a
   {href}
   aria-label={playLabel ?? t(contentMessages.play, { title })}
-  aria-describedby={description ? `${id}-description` : undefined}
+  aria-describedby={[
+    description ? `${id}-description` : "",
+    badge ? `${id}-badge` : "",
+  ]
+    .join(" ")
+    .trim() || undefined}
   class={cn(
     "glass-solid focus-ring flex min-h-20 min-w-0 cursor-pointer items-center gap-3 rounded-full p-3 motion-safe:transition-colors motion-safe:duration-(--duration-fast) hover:text-accent-strong",
     className,
@@ -94,9 +99,6 @@
     {/if}
   </span>
   <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-    {#if badge}
-      <CategoryChip name={badge} label={badgeLabel} class="text-meta" />
-    {/if}
     <span
       class="text-body-lg flex min-h-11 items-center font-semibold leading-tight break-words text-ink-strong"
     >
@@ -108,6 +110,11 @@
         class="line-clamp-2 text-meta break-words text-ink-body"
       >
         {description}
+      </span>
+    {/if}
+    {#if badge}
+      <span id="{id}-badge" class="mt-0.5 flex min-w-0">
+        <CategoryChip name={badge} label={badgeLabel} class="text-meta" />
       </span>
     {/if}
     {#if meta.length > 0}

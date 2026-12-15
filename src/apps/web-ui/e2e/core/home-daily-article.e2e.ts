@@ -61,7 +61,7 @@ test("today's article sits below the meditation pick and opens the article", asy
   // The pill shows the start of the body under the title.
   await expect(link).toHaveAccessibleDescription(/\S/);
   await expect(link.getByText(pick.description || pick.excerpt)).toBeVisible();
-  // The category shows as a chip above the title.
+  // The category shows as a chip under the description.
   await expect(link).toContainText("Category");
 
   const meditationBox = await meditation.boundingBox();
