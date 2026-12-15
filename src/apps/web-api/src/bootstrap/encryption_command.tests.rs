@@ -2,13 +2,38 @@ use data_protection::ServerKey;
 use sea_orm::{ConnectionTrait, DatabaseBackend, Statement};
 
 use super::{run_encryption_command, EncryptionCommand, EncryptionCommandError};
-use crate::bootstrap::{database, migrations::migrate_all, try_acquire};
+use crate::bootstrap::{
+    database, encryption_conversion::ConversionReport, migrations::migrate_all, try_acquire,
+};
 use crate::config::EncryptionKey;
 
 const MARKER: &str = "ZXQV-command-marker-4421";
+const LOCK_RETRY_ATTEMPTS: u32 = 50;
+const LOCK_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(20);
 
 fn encryption_key(byte: u8) -> EncryptionKey {
     EncryptionKey::new_for_tests(ServerKey::parse(&format!("{byte:02x}").repeat(32)).unwrap())
+}
+
+/// The first command's lock can look held for a moment after it is dropped:
+/// a process another test starts at that instant carries a copy of the lock
+/// file until it runs its program. A second call on the same directory then
+/// retries instead of failing on that race.
+async fn run_when_unlocked(
+    command: EncryptionCommand,
+    data_dir: &std::path::Path,
+    encryption_key: &EncryptionKey,
+) -> Result<ConversionReport, EncryptionCommandError> {
+    let mut attempts_left = LOCK_RETRY_ATTEMPTS;
+    loop {
+        match run_encryption_command(command, data_dir, encryption_key).await {
+            Err(EncryptionCommandError::Lock(_)) if attempts_left > 0 => {
+                attempts_left -= 1;
+                tokio::time::sleep(LOCK_RETRY_DELAY).await;
+            }
+            outcome => return outcome,
+        }
+    }
 }
 
 async fn data_dir_with_a_plain_note() -> tempfile::TempDir {
@@ -52,11 +77,11 @@ async fn decrypt_after_encrypt_gives_every_value_back() {
     let directory = data_dir_with_a_plain_note().await;
     let key = encryption_key(1);
 
-    let encrypted = run_encryption_command(EncryptionCommand::Encrypt, directory.path(), &key)
+    let encrypted = run_when_unlocked(EncryptionCommand::Encrypt, directory.path(), &key)
         .await
         .unwrap();
     let sealed = stored_note(directory.path()).await;
-    let decrypted = run_encryption_command(EncryptionCommand::Decrypt, directory.path(), &key)
+    let decrypted = run_when_unlocked(EncryptionCommand::Decrypt, directory.path(), &key)
         .await
         .unwrap();
 
@@ -70,7 +95,7 @@ async fn decrypt_after_encrypt_gives_every_value_back() {
 async fn encrypt_again_converts_a_plain_value_planted_after_the_conversion() {
     let directory = data_dir_with_a_plain_note().await;
     let key = encryption_key(1);
-    run_encryption_command(EncryptionCommand::Encrypt, directory.path(), &key)
+    run_when_unlocked(EncryptionCommand::Encrypt, directory.path(), &key)
         .await
         .unwrap();
     let database = database::open(&directory.path().join("medioss.db"))
@@ -86,7 +111,7 @@ async fn encrypt_again_converts_a_plain_value_planted_after_the_conversion() {
         .unwrap();
     database.pool.close().await;
 
-    let report = run_encryption_command(EncryptionCommand::Encrypt, directory.path(), &key)
+    let report = run_when_unlocked(EncryptionCommand::Encrypt, directory.path(), &key)
         .await
         .unwrap();
 
@@ -112,7 +137,7 @@ async fn both_commands_refuse_while_a_server_holds_the_lock_and_change_nothing()
 #[tokio::test]
 async fn the_commands_refuse_a_wrong_key_and_a_missing_database() {
     let directory = data_dir_with_a_plain_note().await;
-    run_encryption_command(
+    run_when_unlocked(
         EncryptionCommand::Encrypt,
         directory.path(),
         &encryption_key(1),
@@ -120,14 +145,14 @@ async fn the_commands_refuse_a_wrong_key_and_a_missing_database() {
     .await
     .unwrap();
 
-    let wrong = run_encryption_command(
+    let wrong = run_when_unlocked(
         EncryptionCommand::Decrypt,
         directory.path(),
         &encryption_key(2),
     )
     .await
     .unwrap_err();
-    let missing = run_encryption_command(
+    let missing = run_when_unlocked(
         EncryptionCommand::Encrypt,
         tempfile::tempdir().unwrap().path(),
         &encryption_key(1),
