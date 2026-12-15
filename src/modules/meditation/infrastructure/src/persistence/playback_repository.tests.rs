@@ -182,3 +182,19 @@ async fn delete_all_for_user_removes_only_that_users_rows() {
         .unwrap()
         .is_some());
 }
+
+#[tokio::test]
+async fn two_first_saves_of_one_row_at_once_both_succeed() {
+    let repository = SeaOrmPlaybackRepository::new(open().await);
+    let alice = UserId::new(ALICE);
+
+    let (position, completion) = tokio::join!(
+        repository.upsert_position(alice, 10, 1000),
+        repository.set_completed(alice, 10, true)
+    );
+
+    position.unwrap();
+    completion.unwrap();
+    let saved = repository.get(alice, 10).await.unwrap().unwrap();
+    assert_eq!((saved.position_ms, saved.completed), (1000, true));
+}
