@@ -138,6 +138,9 @@ impl LoginThrottleRepository for SeaOrmUserRepository {
         &self,
         normalized_identifier: &str,
     ) -> Result<(), RepositoryError> {
+        // A record transaction that read before this delete committed could
+        // otherwise fail its write (SQLite cannot upgrade a stale snapshot).
+        let _one_writer_at_a_time = self.failed_attempt_writes.lock().await;
         login_attempts::Entity::delete_many()
             .filter(login_attempts::Column::NormalizedIdentifier.eq(normalized_identifier))
             .exec(&self.db)
