@@ -3,7 +3,8 @@ use async_trait::async_trait;
 use kernel::UserId;
 use meditation_application::ports::{PlaybackState, PlaybackStateRepository};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    sea_query::OnConflict, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    Set,
 };
 
 use crate::persistence::entities::playback_state as table;
@@ -18,38 +19,33 @@ impl SeaOrmPlaybackRepository {
         Self { db }
     }
 
+    /// Saves one column of the row in a single statement. A read followed by
+    /// an insert lets two first saves of the same row race, and the second
+    /// one fails on the primary key (a 500 for the reader of the position).
     async fn upsert(
         &self,
         user_id: UserId,
         meditation_id: i64,
+        changed: table::Column,
         mutate: impl Fn(&mut table::ActiveModel),
     ) -> Result<(), String> {
-        let existing = table::Entity::find_by_id((user_id.value(), meditation_id))
-            .one(&self.db)
-            .await
-            .map_err(|e| e.to_string())?;
-        // Composite-key ActiveModels cannot rely on `save`/`update` to pick
-        // the right statement: track existence explicitly from the find
-        // above instead of inferring it from which fields are set.
-        let existed = existing.is_some();
-        let mut row: table::ActiveModel = match existing {
-            Some(model) => model.into(),
-            None => table::ActiveModel {
-                user_id: Set(user_id.value()),
-                meditation_id: Set(meditation_id),
-                position_ms: Set(0),
-                completed: Set(false),
-                updated_at: Set(chrono::Utc::now().to_rfc3339()),
-            },
+        let mut row = table::ActiveModel {
+            user_id: Set(user_id.value()),
+            meditation_id: Set(meditation_id),
+            position_ms: Set(0),
+            completed: Set(false),
+            updated_at: Set(chrono::Utc::now().to_rfc3339()),
         };
         mutate(&mut row);
-        row.updated_at = Set(chrono::Utc::now().to_rfc3339());
-        if !existed {
-            row.insert(&self.db).await.map_err(|e| e.to_string())?;
-        } else {
-            row.update(&self.db).await.map_err(|e| e.to_string())?;
-        }
-        Ok(())
+        let on_conflict = OnConflict::columns([table::Column::UserId, table::Column::MeditationId])
+            .update_columns([changed, table::Column::UpdatedAt])
+            .to_owned();
+        table::Entity::insert(row)
+            .on_conflict(on_conflict)
+            .exec_without_returning(&self.db)
+            .await
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     }
 }
 
@@ -61,7 +57,7 @@ impl PlaybackStateRepository for SeaOrmPlaybackRepository {
         meditation_id: i64,
         position_ms: i64,
     ) -> Result<(), String> {
-        self.upsert(user_id, meditation_id, |row| {
+        self.upsert(user_id, meditation_id, table::Column::PositionMs, |row| {
             row.position_ms = Set(position_ms);
         })
         .await
@@ -73,14 +69,14 @@ impl PlaybackStateRepository for SeaOrmPlaybackRepository {
         meditation_id: i64,
         completed: bool,
     ) -> Result<(), String> {
-        self.upsert(user_id, meditation_id, |row| {
+        self.upsert(user_id, meditation_id, table::Column::Completed, |row| {
             row.completed = Set(completed);
         })
         .await
     }
 
     async fn reset_position(&self, user_id: UserId, meditation_id: i64) -> Result<(), String> {
-        self.upsert(user_id, meditation_id, |row| {
+        self.upsert(user_id, meditation_id, table::Column::PositionMs, |row| {
             row.position_ms = Set(0);
         })
         .await
