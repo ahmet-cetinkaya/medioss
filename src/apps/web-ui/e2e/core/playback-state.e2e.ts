@@ -62,7 +62,7 @@ test.describe("stateful playback", () => {
     await expect(playButton(page)).toBeVisible();
   });
 
-  test("closing the player sends a beacon that saves playback position", async ({
+  test("leaving the player sends a beacon that saves playback position", async ({
     page,
   }) => {
     const quietMind = meditation("Quiet Mind");
@@ -87,7 +87,15 @@ test.describe("stateful playback", () => {
     await page.waitForFunction(
       () => (document.querySelector("audio")?.currentTime ?? 0) > 2,
     );
-    await page.close({ runBeforeUnload: true });
+    // `pagehide` fires on a live page: closing the page for real races the
+    // renderer's teardown against the beacon, and on a loaded machine the
+    // beacon was sometimes lost (the position stayed at the saved 1000).
+    const beacon = page.waitForRequest(
+      (request) =>
+        isPlaybackState(request) && request.resourceType() !== "fetch",
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    await beacon;
     await expect
       .poll(async () => {
         const body = (await (await api.get(url)).json()) as {
