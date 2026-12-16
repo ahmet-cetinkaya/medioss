@@ -157,3 +157,41 @@ async fn clear_only_touches_the_target_identifier() {
         .is_some());
     let _ = RepositoryError::OperationFailed;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn failures_recorded_at_the_same_moment_count_like_one_after_another() {
+    const SIMULTANEOUS_FAILURES: usize = 8;
+    let database = TestDatabase::open().await;
+    let repository = std::sync::Arc::new(database.repository());
+    for _ in 0..SIMULTANEOUS_FAILURES {
+        repository
+            .record_failed_attempt("calm@example.com", at(0))
+            .await
+            .unwrap();
+    }
+
+    let attempts: Vec<_> = (0..SIMULTANEOUS_FAILURES)
+        .map(|_| {
+            let repository = repository.clone();
+            tokio::spawn(async move {
+                repository
+                    .record_failed_attempt("busy@example.com", at(0))
+                    .await
+            })
+        })
+        .collect();
+    for attempt in attempts {
+        attempt.await.unwrap().unwrap();
+    }
+
+    assert_eq!(
+        repository
+            .failed_attempts("busy@example.com")
+            .await
+            .unwrap(),
+        repository
+            .failed_attempts("calm@example.com")
+            .await
+            .unwrap()
+    );
+}

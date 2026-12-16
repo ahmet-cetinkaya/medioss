@@ -52,6 +52,7 @@ impl LoginThrottleRepository for SeaOrmUserRepository {
         normalized_identifier: &str,
         attempted_at: DateTime<Utc>,
     ) -> Result<FailedAttempts, RepositoryError> {
+        let _one_writer_at_a_time = self.failed_attempt_writes.lock().await;
         let txn = self
             .db
             .begin()
