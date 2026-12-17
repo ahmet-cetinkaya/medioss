@@ -2,7 +2,7 @@
 
 All notable changes to MediOSS are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is semantic (`MAJOR.MINOR.PATCH`), and only stable tags publish a Docker image (`latest` tracks the last stable release).
 
-## [Unreleased]
+## [1.2.0] — 2026-12-17
 
 ### Added
 
@@ -40,6 +40,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Fixed
 
+- **Formatting from the article toolbar can be undone.** Bold, italic, headings, links, lists, quotes and code now go into the editor's undo history, so Ctrl+Z (Cmd+Z on a Mac) takes them back.
 - **Several wrong passwords for one address at the same moment no longer cause server errors.** The sign-in throttle read the failed-attempt count, raised it and wrote it back, so parallel wrong passwords could fail with a server error and be counted wrongly. They now take turns.
 - **Saving a playback position twice at the same moment no longer fails.** When two saves of the same meditation's position arrived together, for example a pause and a closing page, the second one could end in a server error. Each save is now one atomic statement.
 - **Program, Player and article pages are named and ordered for screen readers and keyboards.** The program title and the article title are now the page's main heading and the browser tab title (before, both said only "Program" or "Articles"). The Player's hidden "Now playing" heading no longer comes before the meditation name. On a wide screen the program's start card comes before its sessions, matching the Tab order. An article is a keyboard stop, so a long one scrolls with the keyboard, and the article title lines up with its text.
