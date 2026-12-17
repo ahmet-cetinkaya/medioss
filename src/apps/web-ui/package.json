@@ -30,7 +30,7 @@
     "@internationalized/date": "^3.12.4",
     "@playwright/test": "^1.63.0",
     "bits-ui": "^2.24.0",
-    "jsdom": "26",
+    "jsdom": "31",
     "prettier": "^3",
     "prettier-plugin-astro": "^1.1",
     "prettier-plugin-svelte": "^4"
