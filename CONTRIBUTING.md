@@ -21,6 +21,8 @@ make test     # bun test, cargo test --workspace, boundary-check self-test
 
 You need Rust (version pinned in `rust-toolchain.toml`), bun, and `ffmpeg` on PATH. Always run cargo with `--workspace` or `-p`.
 
+`src/apps/web-ui/bunfig.toml` makes bun skip npm versions published less than 14 days ago. Keep to the same rule when you bump a Rust crate by hand.
+
 ## Pull requests
 
 - Keep a PR to one topic. Add or update tests with the change.
