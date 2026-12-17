@@ -277,8 +277,9 @@
                 {user.display_name ?? user.email}
               </span>
               {#if user.display_name}
-                <span class="text-sm break-all text-ink-body">{user.email}</span
-                >
+                <span class="text-sm break-all text-ink-body">
+                  {user.email}
+                </span>
               {/if}
               <span class="text-sm text-ink-muted">
                 {t(m.roleStatus, {

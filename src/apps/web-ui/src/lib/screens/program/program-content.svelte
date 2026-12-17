@@ -193,8 +193,9 @@
           <p
             class="inline-flex w-fit max-w-full rounded-full border border-chip-outline bg-surface-solid px-3 py-1 text-sm break-words text-ink-strong"
           >
-            <span class="sr-only">{`${t(m.categoryLabel)}: `}</span
-            >{categoryName}
+            <span class="sr-only">
+              {`${t(m.categoryLabel)}: `}
+            </span>{categoryName}
           </p>
         {/if}
         <div class="flex min-w-0 flex-col items-start gap-4">

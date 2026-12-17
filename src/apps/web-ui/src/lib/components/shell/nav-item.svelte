@@ -73,8 +73,10 @@
     <span
       class={variant === "bar"
         ? "min-w-0 wrap-normal tracking-tight"
-        : "min-w-0 wrap-anywhere"}>{label}</span
+        : "min-w-0 wrap-anywhere"}
     >
+      {label}
+    </span>
   {/if}
 {/snippet}
 

@@ -151,9 +151,9 @@
             onerror={() => (failedSrc = src)}
           />
         {:else if initial}
-          <span aria-hidden="true" class="text-2xl font-semibold"
-            >{initial}</span
-          >
+          <span aria-hidden="true" class="text-2xl font-semibold">
+            {initial}
+          </span>
         {:else}
           <AppIcon name="user" size={32} />
         {/if}

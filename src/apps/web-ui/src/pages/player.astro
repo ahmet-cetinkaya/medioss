@@ -5,5 +5,7 @@ import PlayerPage from "$lib/screens/player/player-page.svelte";
 ---
 
 <AppLayout screen="player">
-  <PlayerPage client:only="svelte"><AppSkeleton slot="fallback" /></PlayerPage>
+  <PlayerPage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </PlayerPage>
 </AppLayout>

@@ -341,9 +341,9 @@
       data-player-idle-clock=""
     >
       <span class="sr-only">{t(m.elapsed)}</span>
-      <span class="text-display text-ink-strong tabular-nums"
-        >{formatClock(position)}</span
-      >
+      <span class="text-display text-ink-strong tabular-nums">
+        {formatClock(position)}
+      </span>
     </div>
   {/if}
   <Panel
@@ -379,9 +379,9 @@
     ></audio>
 
     {#if playbackError}
-      <InlineMessage tone="error" role="alert"
-        >{t(m.playbackError)}</InlineMessage
-      >
+      <InlineMessage tone="error" role="alert">
+        {t(m.playbackError)}
+      </InlineMessage>
     {/if}
 
     <PlayerTransport

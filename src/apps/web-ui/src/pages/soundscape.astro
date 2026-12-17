@@ -5,7 +5,7 @@ import SoundscapePage from "$lib/screens/soundscape/soundscape-page.svelte";
 ---
 
 <AppLayout screen="soundscape">
-  <SoundscapePage client:only="svelte"
-    ><AppSkeleton slot="fallback" /></SoundscapePage
-  >
+  <SoundscapePage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </SoundscapePage>
 </AppLayout>

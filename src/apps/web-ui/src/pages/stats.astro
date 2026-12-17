@@ -5,5 +5,7 @@ import StatsPage from "$lib/screens/stats/stats-page.svelte";
 ---
 
 <AppLayout screen="stats">
-  <StatsPage client:only="svelte"><AppSkeleton slot="fallback" /></StatsPage>
+  <StatsPage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </StatsPage>
 </AppLayout>

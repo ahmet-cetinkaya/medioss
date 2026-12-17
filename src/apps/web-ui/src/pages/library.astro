@@ -5,6 +5,7 @@ import LibraryPage from "$lib/screens/library/library-page.svelte";
 ---
 
 <AppLayout screen="library">
-  <LibraryPage client:only="svelte"><AppSkeleton slot="fallback" /></LibraryPage
-  >
+  <LibraryPage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </LibraryPage>
 </AppLayout>

@@ -47,8 +47,10 @@
     <Select.Trigger
       {id}
       aria-label={legend}
-      aria-required={required || undefined}>{selectedLabel}</Select.Trigger
+      aria-required={required || undefined}
     >
+      {selectedLabel}
+    </Select.Trigger>
     <Select.Content>
       {#each options as option (option.value)}
         <Select.Item value={option.value} label={option.label} />

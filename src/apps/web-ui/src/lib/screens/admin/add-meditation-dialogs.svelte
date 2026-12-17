@@ -200,9 +200,9 @@
               class="flex w-full flex-wrap items-center gap-2 rounded-tile border border-rim bg-surface-solid/50 p-3 text-start hover:bg-surface-solid/80"
               onclick={() => void runAssign(program)}
             >
-              <span class="min-w-0 flex-1 font-medium break-words"
-                >{program.title}</span
-              >
+              <span class="min-w-0 flex-1 font-medium break-words">
+                {program.title}
+              </span>
             </button>
           </li>
         {:else}

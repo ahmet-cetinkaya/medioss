@@ -5,5 +5,7 @@ import MoodPage from "$lib/screens/mood/mood-page.svelte";
 ---
 
 <AppLayout screen="mood">
-  <MoodPage client:only="svelte"><AppSkeleton slot="fallback" /></MoodPage>
+  <MoodPage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </MoodPage>
 </AppLayout>

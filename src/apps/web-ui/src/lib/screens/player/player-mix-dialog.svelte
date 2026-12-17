@@ -81,9 +81,9 @@
         </Button>
       </div>
       {#if state.playBlocked}
-        <InlineMessage tone="error" role="alert"
-          >{t(m.mixBlocked)}</InlineMessage
-        >
+        <InlineMessage tone="error" role="alert">
+          {t(m.mixBlocked)}
+        </InlineMessage>
       {/if}
 
       {#if !mix.loaded}
