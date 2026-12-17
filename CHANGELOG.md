@@ -2,6 +2,12 @@
 
 All notable changes to MediOSS are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is semantic (`MAJOR.MINOR.PATCH`), and only stable tags publish a Docker image (`latest` tracks the last stable release).
 
+## [Unreleased]
+
+### Security
+
+- **The article sanitizer is updated.** DOMPurify 3.4.18 → 3.5.1 closes a published bypass of its template-expression handling (`SAFE_FOR_TEMPLATES`). MediOSS does not turn that option on, so no known attack reached article bodies; the update removes the doubt. A few other web UI packages are updated too. Together they close 11 of the 14 security advisories that `bun audit` listed for the web UI; the 3 left are moderate and sit in a build-time package that is not shipped in the binary.
+
 ## [1.2.0] — 2026-12-17
 
 ### Added
