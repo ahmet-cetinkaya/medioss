@@ -138,9 +138,9 @@
       {t(m.submit)}
     </Button>
     <p id="{id}-help" class="text-sm text-ink-muted">
-      {help[0]}<code class="font-mono text-ink-strong"
-        >{RESET_PASSWORD_COMMAND}</code
-      >{help[1] ?? ""}
+      {help[0]}<code class="font-mono text-ink-strong">
+        {RESET_PASSWORD_COMMAND}
+      </code>{help[1] ?? ""}
     </p>
     {#if setupRequired}
       <p class="flex flex-wrap items-center gap-x-2 text-sm text-ink-body">

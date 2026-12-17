@@ -5,5 +5,7 @@ import HomePage from "$lib/screens/home/home-page.svelte";
 ---
 
 <AppLayout screen="home">
-  <HomePage client:only="svelte"><AppSkeleton slot="fallback" /></HomePage>
+  <HomePage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </HomePage>
 </AppLayout>

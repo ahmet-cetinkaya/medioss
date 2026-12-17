@@ -51,8 +51,9 @@
         {#if meta}
           <span
             class="rounded-full bg-surface-solid px-3 py-1 text-xs font-medium text-ink-strong"
-            >{`v${meta.version}`}</span
           >
+            {`v${meta.version}`}
+          </span>
         {/if}
       </h2>
     {/snippet}

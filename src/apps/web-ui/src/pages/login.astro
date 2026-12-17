@@ -6,5 +6,7 @@ import { screenTitleMessages } from "$lib/i18n/common.messages";
 ---
 
 <AuthLayout title={screenTitleMessages.login}>
-  <LoginPage client:only="svelte"><AuthSkeleton slot="fallback" /></LoginPage>
+  <LoginPage client:only="svelte">
+    <AuthSkeleton slot="fallback" />
+  </LoginPage>
 </AuthLayout>

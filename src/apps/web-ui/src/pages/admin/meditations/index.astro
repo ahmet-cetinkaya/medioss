@@ -5,5 +5,7 @@ import AdminPage from "$lib/screens/admin/admin-page.svelte";
 ---
 
 <AppLayout screen="admin">
-  <AdminPage client:only="svelte"><AppSkeleton slot="fallback" /></AdminPage>
+  <AdminPage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </AdminPage>
 </AppLayout>

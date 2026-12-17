@@ -105,9 +105,9 @@
       <AlertDialog.Title>{title}</AlertDialog.Title>
       <AlertDialog.Description class="grid gap-2">
         {#if itemName}
-          <span class="font-semibold break-words text-ink-strong"
-            >{itemName}</span
-          >
+          <span class="font-semibold break-words text-ink-strong">
+            {itemName}
+          </span>
         {/if}
         <span>{consequence}</span>
       </AlertDialog.Description>

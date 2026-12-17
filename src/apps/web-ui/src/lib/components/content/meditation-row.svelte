@@ -47,8 +47,9 @@
         href={playHref}
         aria-label={playLabel}
         class="focus-ring rounded-thumb after:absolute after:inset-0 after:content-['']"
-        >{title}</a
       >
+        {title}
+      </a>
     </h3>
     <p class="text-meta text-ink-muted">{meta}</p>
     {#if detail}

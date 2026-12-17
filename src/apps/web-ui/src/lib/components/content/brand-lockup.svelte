@@ -32,9 +32,9 @@
 {/snippet}
 
 {#if href}
-  <a {href} class={cn("focus-ring min-h-11 px-0.5", classes)}
-    >{@render body()}</a
-  >
+  <a {href} class={cn("focus-ring min-h-11 px-0.5", classes)}>
+    {@render body()}
+  </a>
 {:else}
   <span class={cn("min-h-11", classes)}>{@render body()}</span>
 {/if}

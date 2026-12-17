@@ -46,5 +46,4 @@
   )}
   {rows}
   bind:value
-  {...restProps}
-></textarea>
+  {...restProps}></textarea>

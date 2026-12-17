@@ -229,12 +229,12 @@
     />
     <p id="article-description-hint" class="text-sm text-ink-muted">
       {t(m.descriptionHint)}
-      <span aria-hidden="true"
-        >{t(m.descriptionCount, {
+      <span aria-hidden="true">
+        {t(m.descriptionCount, {
           count: [...description].length,
           max: DESCRIPTION_MAX_LENGTH,
-        })}</span
-      >
+        })}
+      </span>
     </p>
   </div>
   <div class="grid grid-cols-1 gap-2">
@@ -263,9 +263,13 @@
     />
     {#if coverId !== null}
       <img src={articleMediaUrl(coverId)} alt="" class="h-16 rounded-tile" />
-      <Button type="button" variant="secondary" onclick={() => (coverId = null)}
-        >{t(m.removeCover)}</Button
+      <Button
+        type="button"
+        variant="secondary"
+        onclick={() => (coverId = null)}
       >
+        {t(m.removeCover)}
+      </Button>
     {/if}
   </div>
   <div class={["grid grid-cols-1 gap-4", showPreview && "lg:grid-cols-2"]}>
@@ -302,14 +306,14 @@
   </div>
   {#if busy}<InlineMessage role="status">{t(m.uploading)}</InlineMessage>{/if}
   {#if error}
-    <InlineMessage tone="error" role="alert"
-      >{t(error === "upload" ? m.uploadFailed : m.saveFailed)}</InlineMessage
-    >
+    <InlineMessage tone="error" role="alert">
+      {t(error === "upload" ? m.uploadFailed : m.saveFailed)}
+    </InlineMessage>
   {/if}
   <div class="flex gap-3">
     <Button type="submit" disabled={!canSave}>{t(actionMessages.save)}</Button>
-    <Button type="button" variant="secondary" onclick={() => void cancel()}
-      >{t(actionMessages.cancel)}</Button
-    >
+    <Button type="button" variant="secondary" onclick={() => void cancel()}>
+      {t(actionMessages.cancel)}
+    </Button>
   </div>
 </form>

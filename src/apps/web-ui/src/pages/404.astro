@@ -6,7 +6,7 @@ import { screenTitleMessages } from "$lib/i18n/common.messages";
 ---
 
 <AuthLayout title={screenTitleMessages.notFound}>
-  <NotFoundPage client:only="svelte"
-    ><AuthSkeleton slot="fallback" /></NotFoundPage
-  >
+  <NotFoundPage client:only="svelte">
+    <AuthSkeleton slot="fallback" />
+  </NotFoundPage>
 </AuthLayout>

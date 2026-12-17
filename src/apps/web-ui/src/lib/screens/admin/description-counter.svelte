@@ -19,7 +19,7 @@
     count: descriptionLength(text.trim()),
     max: DESCRIPTION_MAX,
   })}
-  {#if over}<span role="alert"
-      >{t(m.descriptionTooLong, { max: DESCRIPTION_MAX })}</span
-    >{/if}
+  {#if over}<span role="alert">
+      {t(m.descriptionTooLong, { max: DESCRIPTION_MAX })}
+    </span>{/if}
 </p>

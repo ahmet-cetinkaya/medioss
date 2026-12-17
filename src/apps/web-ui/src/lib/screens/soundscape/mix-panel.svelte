@@ -122,9 +122,9 @@
             <div class="min-w-0 flex-1">
               <p class="pt-1 text-sm font-medium break-words text-ink-strong">
                 {soundTitle(entry.sound)}
-                <span class="font-normal text-ink-muted" aria-hidden="true"
-                  >· {entry.volume}</span
-                >
+                <span class="font-normal text-ink-muted" aria-hidden="true">
+                  · {entry.volume}
+                </span>
               </p>
               <Slider
                 value={entry.volume}

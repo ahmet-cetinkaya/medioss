@@ -5,6 +5,7 @@ import ProgramPage from "$lib/screens/program/program-page.svelte";
 ---
 
 <AppLayout screen="program">
-  <ProgramPage client:only="svelte"><AppSkeleton slot="fallback" /></ProgramPage
-  >
+  <ProgramPage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </ProgramPage>
 </AppLayout>

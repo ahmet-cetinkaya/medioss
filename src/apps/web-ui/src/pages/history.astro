@@ -5,6 +5,7 @@ import HistoryPage from "$lib/screens/history/history-page.svelte";
 ---
 
 <AppLayout screen="history">
-  <HistoryPage client:only="svelte"><AppSkeleton slot="fallback" /></HistoryPage
-  >
+  <HistoryPage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </HistoryPage>
 </AppLayout>

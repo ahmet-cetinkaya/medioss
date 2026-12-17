@@ -5,5 +5,7 @@ import AboutPage from "$lib/screens/about/about-page.svelte";
 ---
 
 <AppLayout screen="about">
-  <AboutPage client:only="svelte"><AppSkeleton slot="fallback" /></AboutPage>
+  <AboutPage client:only="svelte">
+    <AppSkeleton slot="fallback" />
+  </AboutPage>
 </AppLayout>
