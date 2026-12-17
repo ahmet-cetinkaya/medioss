@@ -29,7 +29,7 @@
     "@axe-core/playwright": "^4.13.0",
     "@internationalized/date": "^3.12.4",
     "@playwright/test": "^1.63.0",
-    "bits-ui": "^2.22.0",
+    "bits-ui": "^2.24.0",
     "jsdom": "26",
     "prettier": "^3",
     "prettier-plugin-astro": "^0.14",
