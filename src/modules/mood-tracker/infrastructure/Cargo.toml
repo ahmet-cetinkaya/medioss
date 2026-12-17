@@ -12,7 +12,6 @@ mood-tracker-application = { path = "../application" }
 mood-tracker-domain = { path = "../domain" }
 sea-orm.workspace = true
 sea-orm-migration.workspace = true
-thiserror.workspace = true
 
 [dev-dependencies]
 sqlx.workspace = true

@@ -67,4 +67,3 @@ libc = "0.2"
 [dev-dependencies]
 tower = { workspace = true, features = ["util"] }
 tempfile = { workspace = true }
-serde = { workspace = true }
