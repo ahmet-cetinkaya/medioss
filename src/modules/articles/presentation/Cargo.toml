@@ -20,6 +20,5 @@ tracing.workspace = true
 
 [dev-dependencies]
 articles-application = { path = "../application", features = ["test-support"] }
-futures-io.workspace = true
 chrono.workspace = true
 tower = { workspace = true, features = ["util"] }

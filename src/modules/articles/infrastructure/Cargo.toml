@@ -14,7 +14,6 @@ media-store = { path = "../../../shared/media-store" }
 name-order = { path = "../../../shared/name-order" }
 sea-orm.workspace = true
 sea-orm-migration.workspace = true
-thiserror.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 tempfile.workspace = true
