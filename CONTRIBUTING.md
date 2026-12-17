@@ -21,6 +21,8 @@ make test     # bun test, cargo test --workspace, boundary-check self-test
 
 You need Rust (version pinned in `rust-toolchain.toml`), bun, and `ffmpeg` on PATH. Always run cargo with `--workspace` or `-p`.
 
+New dependency versions wait 14 days: `src/apps/web-ui/bunfig.toml` makes bun skip npm versions younger than that, and `.github/dependabot.yml` delays Dependabot's version updates the same way. Keep to the same rule when you bump a dependency by hand.
+
 ## Pull requests
 
 - Keep a PR to one topic. Add or update tests with the change.

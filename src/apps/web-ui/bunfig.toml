@@ -1,0 +1,5 @@
+[install]
+# Resolve only package versions published at least 14 days ago (in seconds),
+# so a freshly hijacked or broken release is not pulled in by `bun install`
+# or `bun update`. A version already in bun.lock still installs.
+minimumReleaseAge = 1209600

@@ -2,18 +2,26 @@ version: 2
 
 # Weekly update PRs. Security advisories for Rust crates are also checked by
 # .github/workflows/audit.yml; this file keeps versions from drifting.
+# A version update waits until the release is 14 days old (the same rule as
+# src/apps/web-ui/bunfig.toml); security updates are not delayed.
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
 
   - package-ecosystem: bun
     directory: /src/apps/web-ui
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
