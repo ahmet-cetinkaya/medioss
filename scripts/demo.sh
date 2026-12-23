@@ -9,6 +9,8 @@ cd "$(dirname "$0")/.."
 
 export E2E_PORT="${DEMO_PORT:-3917}"
 export SESSION_SECRET="${SESSION_SECRET:-$(openssl rand -base64 32)}"
+# The server refuses to start without one; the data it protects is deleted on exit.
+export MEDIOSS_ENCRYPTION_KEY="${MEDIOSS_ENCRYPTION_KEY:-$(openssl rand -hex 32)}"
 health_url="http://127.0.0.1:$E2E_PORT/api/health"
 if curl -sf "$health_url" >/dev/null; then
     echo "port $E2E_PORT already answers; stop it or set DEMO_PORT=<other>" >&2
