@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use data_protection::Protector;
+use tokio_util::compat::TokioAsyncReadCompatExt;
 
 use crate::config::UploadLimits;
 
@@ -157,6 +158,30 @@ impl meditation_application::ports::BlobStore for MediaStoreBlobs {
             .await
             .map_err(|error| error.to_string())?;
         Ok(buffer)
+    }
+
+    async fn open_range(
+        &self,
+        key: &str,
+        start: u64,
+        length: u64,
+    ) -> Result<(meditation_application::ports::BlobReader, u64), String> {
+        let key = media_store::StorageKey::parse_with_separator(key)
+            .map_err(|error| error.to_string())?;
+        let size = self
+            .store
+            .size(&key)
+            .await
+            .map_err(|error| error.to_string())?;
+        let stream = self
+            .store
+            .open_range(&key, start, length)
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok((
+            meditation_application::ports::BlobReader(Box::new(stream.compat())),
+            size,
+        ))
     }
 
     async fn relocate(

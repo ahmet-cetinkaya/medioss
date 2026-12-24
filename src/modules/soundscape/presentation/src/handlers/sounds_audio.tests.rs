@@ -1,4 +1,8 @@
-use axum::{body::Body, http::StatusCode};
+use axum::{
+    body::{Body, HttpBody},
+    http::StatusCode,
+};
+use tower::ServiceExt;
 
 use crate::test_support::*;
 
@@ -111,6 +115,20 @@ async fn audio_requires_a_signed_in_actor() {
     )
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn download_is_streamed_with_a_content_length() {
+    let app = app();
+    let mut request = axum::http::Request::get("/soundscape/sounds/1/download")
+        .body(Body::empty())
+        .unwrap();
+    request.extensions_mut().insert(member_actor());
+    let response = app.router.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["content-length"], "10");
+    // A buffered body knows its own size; a streamed one does not.
+    assert_eq!(response.into_body().size_hint().exact(), None);
 }
 
 #[tokio::test]

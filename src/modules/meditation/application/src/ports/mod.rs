@@ -1,5 +1,6 @@
 //! Ports: the application layer's outward contracts.
 mod audio_validator;
+mod blob_reader;
 mod blob_store;
 mod category_repository;
 mod clock;
@@ -19,6 +20,7 @@ mod staged_upload;
 mod tag_repository;
 
 pub use audio_validator::{AudioFormat, AudioValidator, SniffError};
+pub use blob_reader::BlobReader;
 pub use blob_store::{BlobStore, StoredBlob};
 pub use category_repository::{Category, CategoryRepository, RenameCategoryError};
 pub use clock::Clock;

@@ -1,7 +1,29 @@
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
 
 use super::FakeUploadStaging;
-use crate::ports::{BlobStore, StagedMedia, StoredBlob};
+use crate::ports::{BlobReader, BlobStore, StagedMedia, StoredBlob};
+
+/// An owned buffer read through `futures_io`, which has no cursor of its own.
+struct OwnedBytes {
+    bytes: Vec<u8>,
+    position: usize,
+}
+
+impl futures_io::AsyncRead for OwnedBytes {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        _context: &mut Context<'_>,
+        buffer: &mut [u8],
+    ) -> Poll<std::io::Result<usize>> {
+        let remaining = &self.bytes[self.position..];
+        let length = remaining.len().min(buffer.len());
+        buffer[..length].copy_from_slice(&remaining[..length]);
+        self.position += length;
+        Poll::Ready(Ok(length))
+    }
+}
 
 /// In-memory blob store recording every put and delete.
 #[derive(Clone, Default)]
@@ -11,6 +33,8 @@ pub struct FakeBlobStore {
     pub failures: Arc<Mutex<bool>>,
     /// The staging area `put_staged` moves files out of.
     pub staging: FakeUploadStaging,
+    whole_reads: Arc<Mutex<u64>>,
+    opened_windows: Arc<Mutex<Vec<(u64, u64)>>>,
 }
 
 impl FakeBlobStore {
@@ -33,6 +57,16 @@ impl FakeBlobStore {
     /// Contents of every stored blob, in no particular order.
     pub fn stored_contents(&self) -> Vec<Vec<u8>> {
         self.state.lock().unwrap().values().cloned().collect()
+    }
+
+    /// How many times a blob was read into memory as a whole.
+    pub fn whole_reads(&self) -> u64 {
+        *self.whole_reads.lock().unwrap()
+    }
+
+    /// Every `(start, length)` window that was opened for streaming.
+    pub fn opened_windows(&self) -> Vec<(u64, u64)> {
+        self.opened_windows.lock().unwrap().clone()
     }
 
     pub fn contains_key(&self, key: &str) -> bool {
@@ -100,12 +134,40 @@ impl BlobStore for FakeBlobStore {
         if *self.failures.lock().unwrap() {
             return Err("store down".to_owned());
         }
+        *self.whole_reads.lock().unwrap() += 1;
         self.state
             .lock()
             .unwrap()
             .get(key)
             .cloned()
             .ok_or_else(|| "no blob".to_owned())
+    }
+
+    async fn open_range(
+        &self,
+        key: &str,
+        start: u64,
+        length: u64,
+    ) -> Result<(BlobReader, u64), String> {
+        if *self.failures.lock().unwrap() {
+            return Err("store down".to_owned());
+        }
+        let bytes = self
+            .state
+            .lock()
+            .unwrap()
+            .get(key)
+            .cloned()
+            .ok_or_else(|| "no blob".to_owned())?;
+        self.opened_windows.lock().unwrap().push((start, length));
+        let total = bytes.len() as u64;
+        let from = start.min(total) as usize;
+        let to = start.saturating_add(length).min(total) as usize;
+        let window = OwnedBytes {
+            bytes: bytes[from..to].to_vec(),
+            position: 0,
+        };
+        Ok((BlobReader(Box::new(window)), total))
     }
 
     async fn relocate(

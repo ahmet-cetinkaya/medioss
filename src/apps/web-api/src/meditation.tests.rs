@@ -6,6 +6,7 @@ use super::{ffmpeg_available, CoverNormalizer, MediaStoreBlobs};
 use crate::image_normalization::{normalize, ImageSpec, NORMALIZATION_TEST_LOCK};
 use meditation_application::ports::BlobStore as _;
 use meditation_application::ports::CoverValidator as _;
+use tokio_util::compat::FuturesAsyncReadCompatExt;
 
 fn store(root: &std::path::Path) -> MediaStoreBlobs {
     MediaStoreBlobs::new(
@@ -45,6 +46,30 @@ async fn put_read_and_delete_round_trip_a_blob() {
     blobs.delete(&stored.storage_key).await.unwrap();
     let error = blobs.read(&stored.storage_key).await.unwrap_err();
     assert!(error.contains("no blob at"), "{error}");
+}
+
+#[tokio::test]
+async fn open_range_returns_the_window_and_the_total_size() {
+    let directory = tempfile::tempdir().unwrap();
+    let blobs = store(directory.path());
+    let stored = blobs
+        .put("programs", "evening", "opus", b"0123456789")
+        .await
+        .unwrap();
+
+    let (reader, total) = blobs.open_range(&stored.storage_key, 2, 4).await.unwrap();
+    let mut window = Vec::new();
+    tokio::io::AsyncReadExt::read_to_end(&mut reader.0.compat(), &mut window)
+        .await
+        .unwrap();
+    assert_eq!(window, b"2345");
+    assert_eq!(total, 10);
+
+    assert!(blobs
+        .open_range("programs/absent.opus", 0, 1)
+        .await
+        .is_err());
+    assert!(blobs.open_range("../escape.opus", 0, 1).await.is_err());
 }
 
 #[tokio::test]

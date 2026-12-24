@@ -105,14 +105,6 @@ async fn download_sound(
         .open_range(&sound.storage_key, 0, u64::MAX)
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
-    use tokio::io::AsyncReadExt;
-    use tokio_util::compat::FuturesAsyncReadCompatExt;
-    let mut bytes = Vec::with_capacity(total.min(64 * 1024 * 1024) as usize);
-    reader
-        .compat()
-        .read_to_end(&mut bytes)
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let name: String = sound
         .name
         .chars()
@@ -132,12 +124,18 @@ async fn download_sound(
         _ => "bin",
     };
     let disposition = format!("attachment; filename=\"{name}.{extension}\"");
-    let mut response = Response::new(AxumBody::from(bytes));
+    use tokio_util::compat::FuturesAsyncReadCompatExt;
+    let mut response = Response::new(AxumBody::from_stream(tokio_util::io::ReaderStream::new(
+        reader.compat(),
+    )));
     response.headers_mut().insert(
         header::CONTENT_TYPE,
         HeaderValue::from_str(&sound.content_type)
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
     );
+    response
+        .headers_mut()
+        .insert(header::CONTENT_LENGTH, HeaderValue::from(total));
     if let Ok(value) = HeaderValue::from_str(&disposition) {
         response
             .headers_mut()

@@ -2,6 +2,12 @@
 
 All notable changes to MediOSS are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is semantic (`MAJOR.MINOR.PATCH`), and only stable tags publish a Docker image (`latest` tracks the last stable release).
 
+## [Unreleased]
+
+### Fixed
+
+- **Playing or downloading audio no longer loads the whole file into memory.** Meditation streaming and downloads, and Soundscape sound downloads, are read from disk as they are sent, so memory use no longer grows with the file size or the number of seeks.
+
 ## [1.2.1] — 2026-12-18
 
 ### Security
