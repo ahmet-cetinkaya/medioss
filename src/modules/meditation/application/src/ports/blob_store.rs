@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 
-use super::staged_upload::StagedMedia;
+use super::{blob_reader::BlobReader, staged_upload::StagedMedia};
 
 /// A stored blob's location handle.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,8 +34,17 @@ pub trait BlobStore: Send + Sync {
     ) -> Result<StoredBlob, String>;
     /// Removes the blob at `key`; an absent key is not an error.
     async fn delete(&self, key: &str) -> Result<(), String>;
-    /// Reads the whole blob back. Bounded in practice by the upload caps.
+    /// Reads the whole blob into memory. For small blobs only (covers); audio
+    /// goes through [`BlobStore::open_range`].
     async fn read(&self, key: &str) -> Result<Vec<u8>, String>;
+    /// Opens `length` bytes from `start` without buffering the blob, and
+    /// returns them with the blob's total size.
+    async fn open_range(
+        &self,
+        key: &str,
+        start: u64,
+        length: u64,
+    ) -> Result<(BlobReader, u64), String>;
     /// Moves the blob to `{folder}/{stem}-{suffix}.{ext}` and returns the new
     /// key; used when a program folder goes away.
     async fn relocate(

@@ -2080,6 +2080,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "futures-io",
  "kernel",
  "meditation-domain",
  "thiserror",
@@ -2131,6 +2132,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
  "tower",
  "tower-http",
  "tracing",
@@ -4128,6 +4130,7 @@ dependencies = [
  "thiserror",
  "time",
  "tokio",
+ "tokio-util",
  "tower",
  "tower-http",
  "tower-sessions",

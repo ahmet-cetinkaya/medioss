@@ -83,6 +83,63 @@ async fn range_returns_206_with_content_range() {
 }
 
 #[tokio::test]
+async fn range_read_opens_only_the_requested_window() {
+    let app = app();
+    let meditation = seed_meditation(&app).await;
+    let path = format!("/meditation/{}/audio", meditation.id());
+    let (status, headers, body) = fetch(&app, &path, Some("bytes=2-5")).await;
+    assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(body, b"gS..");
+    assert_eq!(header_value(&headers, "content-length"), Some("4"));
+    assert_eq!(app.store.whole_reads(), 0);
+    let opened: Vec<_> = app
+        .store
+        .opened_windows()
+        .into_iter()
+        .filter(|(_, length)| *length > 0)
+        .collect();
+    assert_eq!(opened, vec![(2, 4)]);
+}
+
+#[tokio::test]
+async fn suffix_and_open_ranges_return_the_end_of_the_blob() {
+    let app = app();
+    let meditation = seed_meditation(&app).await;
+    let path = format!("/meditation/{}/audio", meditation.id());
+    let total = meditation.size_bytes();
+    for range in ["bytes=-4".to_owned(), format!("bytes={}-", total - 4)] {
+        let (status, headers, body) = fetch(&app, &path, Some(&range)).await;
+        assert_eq!(status, StatusCode::PARTIAL_CONTENT, "{range}");
+        assert_eq!(body, b"ests", "{range}");
+        assert_eq!(
+            header_value(&headers, "content-range"),
+            Some(format!("bytes {}-{}/{total}", total - 4, total - 1).as_str())
+        );
+    }
+}
+
+#[tokio::test]
+async fn head_reports_the_full_length_without_a_body() {
+    let app = app();
+    let meditation = seed_meditation(&app).await;
+    let (status, headers, body) = call(
+        &app,
+        Some(member_actor()),
+        "HEAD",
+        &format!("/meditation/{}/audio", meditation.id()),
+        vec![],
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        header_value(&headers, "content-length"),
+        Some(meditation.size_bytes().to_string().as_str())
+    );
+    assert!(body.is_empty());
+}
+
+#[tokio::test]
 async fn unsatisfiable_range_is_416_with_total() {
     let app = app();
     let meditation = seed_meditation(&app).await;
