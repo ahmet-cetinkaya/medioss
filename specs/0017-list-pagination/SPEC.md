@@ -13,7 +13,7 @@ supersedes:
 
 The owner reports that the meditation Library stutters a little when it opens, because it loads and lists all of its content at once. He asked that every list in MediOSS is divided into pages by the server and loads more as the user scrolls. After this change a screen first receives and shows only a bounded part of each list, and the rest arrives when the user gets near it. Searches, filters, favorites, playback order and saved mixes still work on the whole list, not only on the part that is on screen.
 
-On his instance the Library shows the cards of all 173 programs when it opens. The cause of the stutter has not been measured. SC-001 therefore measures it before anything changes.
+On his instance the Library shows the cards of all 173 programs when it opens. SC-001 measured it on a copy with his counts ([MEASUREMENT.md](MEASUREMENT.md)): the list size does not explain the stutter he reports, which did not show on the measuring machine. Loading in batches does cut what the Articles overview downloads before any scroll, from 14.1 MB to 3.4 MB. Card-sized cover images are a separate change that comes first.
 
 ## Terminology
 
@@ -304,7 +304,7 @@ No stored user data is added or changed.
 
 Times are the median of five runs on the reference machine of spec 0013, unless a criterion says otherwise.
 
-- **SC-001** Before the first list changes, opening the Library is measured on the owner data set and recorded in three parts: waiting for the server, showing the list, and loading the images. The Articles overview is measured in the same way for comparison, because it shows more than four times as many cards. The owner sees these numbers before the work goes on. The same measures after the change are recorded beside them.
+- **SC-001** Before the first list changes, opening the Library is measured on the owner data set and recorded in three parts: waiting for the server, showing the list, and loading the images. The Articles overview is measured in the same way for comparison, because it shows more than four times as many cards. The owner sees these numbers before the work goes on. The same measures after the change are recorded beside them. The before-measurement is done (2026-12-25, [MEASUREMENT.md](MEASUREMENT.md)); the after-measurement is still open.
 - **SC-002** On the large data set, the Library shows its first programs, and the Articles overview its first articles, within 1.5 seconds (the limit of spec 0013, SC-3).
 - **SC-003** At 1440 by 900 px, opening the Library or the Articles overview loads at most 80 cards before any scroll, whatever the number of programs or articles. That is less than half of the owner's 173 programs.
 - **SC-004** On the owner data set and on the large data set, while the Library or the Articles overview opens and while a person scrolls it from start to end, no tap, click or key press waits longer than 200 ms for a visible reaction. The longest wait of each run counts.
