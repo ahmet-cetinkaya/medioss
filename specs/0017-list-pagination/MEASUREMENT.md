@@ -42,4 +42,60 @@ The 4× values in this table come from the first run, without a graphics card. I
 
 ## Not reproduced
 
-The stutter the owner reports on the Library did not show on this machine: no freeze at normal speed and smooth scrolling even at 4×. His device, browser, real images and network are not known.
+The stutter the owner reports on the Library did not show on this machine: no freeze at normal speed and smooth scrolling even at 4×. His device, browser, real images and network were not known when this was measured. He named the device, browser and network later: see below.
+
+## Zen Browser (2026-12-25, after the owner's answer)
+
+The owner sees the stutter on this machine, in Zen Browser (Firefox engine), on the Library, Articles and similar screens, over his home network.
+
+### Setup
+
+Installed Zen 1.27.1b with a new, empty profile, in a 2366×1424 window on a hidden virtual screen with the graphics card. The frame-rate limit was off, so a frame time is what the frame costs; one frame at 144 Hz lasts 6.9 ms. Same data as above, served from the same machine. Build with card covers (`39d382c`, released as 1.2.2) unless the row says otherwise. Median of 3 runs. "Only 24 cards" cuts the list answer to 24 items in the browser. Other work was running (load average 7.7).
+
+"Freeze after click" is the longest stop after clicking the menu link on Home. "Freeze on load" is the longest stop when the page is opened by its address. "Slow frames" is the share of frames over 6.9 ms while scrolling.
+
+### Library (173 cards, shown in 0.21 s)
+
+| What was changed | Freeze after click | Freeze on load | Scroll frame: median / 95th / worst, ms | Slow frames |
+| --- | --- | --- | --- | --- |
+| Nothing | 64 ms | 70 ms | 3.3 / 5.2 / 6.5 | 0 % |
+| Nothing, before card covers (`21446c1`) | 62 ms | 67 ms | 3.6 / 6.2 / 7.9 | 0.9 % |
+| Only 24 cards | 17 ms | 40 ms | 2.7 / 4.4 / 5.7 | 0 % |
+| No glass blur | 69 ms | 68 ms | 2.0 / 3.3 / 4.4 | 0 % |
+| No shadows | 69 ms | 67 ms | 3.4 / 5.7 / 6.4 | 0 % |
+| No view transition | 59 ms | 63 ms | 3.6 / 6.1 / 7.4 | 0.9 % |
+| Skip drawing off-screen sections | 64 ms | 65 ms | 3.1 / 5.2 / 8.4 | 0.9 % |
+| No images | 41 ms | 47 ms | 3.6 / 6.8 / 7.6 | 4.3 % |
+| No animation | 57 ms | 54 ms | not comparable | not comparable |
+| No background layer | 59 ms | 54 ms | not comparable | not comparable |
+
+### Articles (754 cards, shown in 0.29 s)
+
+| What was changed | Freeze after click | Freeze on load | Scroll frame: median / 95th / worst, ms | Slow frames |
+| --- | --- | --- | --- | --- |
+| Nothing | 157 ms | 145 ms | 3.7 / 14.2 / 36.4 | 17 % |
+| Nothing, before card covers (`21446c1`) | 126 ms | 126 ms | 5.0 / 10.0 / 13.5 | 20 % |
+| Only 24 cards | 40 ms | 60 ms | 2.8 / 5.6 / 10.8 | 0.7 % |
+| No glass blur | 158 ms | 176 ms | 2.5 / 14.2 / 38.3 | 10 % |
+| No shadows | 182 ms | 155 ms | 3.2 / 13.6 / 58.3 | 14 % |
+| No view transition | 139 ms | 145 ms | 3.2 / 12.1 / 21.5 | 19 % |
+| Skip drawing off-screen sections | 190 ms | 174 ms | 5.1 / 15.1 / 69.0 | 26 % |
+| No images | 99 ms | 171 ms | 3.4 / 11.0 / 55.4 | 14 % |
+| No animation | 204 ms | 102 ms | not comparable | not comparable |
+| No background layer | 157 ms | 492 ms | not comparable | not comparable |
+
+Without animation or without the background layer, the frame timer ran free while the page was at rest, so those scroll numbers cannot be compared with the other rows. The 492 ms is not explained.
+
+Chromium in the same window, one run only: freeze on load 65 ms on the Library and 164 ms on Articles; scroll 3.1 / 6.3 / 8.4 ms and 1.7 / 15.8 / 17.4 ms. The Chromium part of the 3-run measurement failed and was not repeated.
+
+### Result
+
+- **No heavy stutter showed in Zen either.** Articles stops for about 0.15 s when it opens, and about 1 scroll frame in 6 is longer than a 144 Hz frame. The Library stops for about 0.07 s and scrolls without slow frames.
+- **The number of cards in the page is the cause of what did show.** With 24 cards the Articles freeze after a click falls from 157 to 40 ms and its slow frames from 17 % to 0.7 %; the Library freeze falls from 64 to 17 ms.
+- Glass blur makes a typical frame more expensive (3.3 to 2.0 ms and 3.7 to 2.5 ms without it), and without it Articles has 10 % slow frames instead of 17 %, but it does not change the freezes or the worst frames. Shadows, view transitions and skipping off-screen sections give no clear gain.
+- **Card covers gave no gain in opening or scrolling with a local server.** Articles even measured a longer freeze and a longer worst frame with them (157 against 126 ms, 36 against 14 ms). The cause was not checked and may be noise from the other work. Their gain is in bytes over a network (first tables), which this run did not test.
+- **No smaller fix than loading in batches was found.** Batches make opening light. Cards that were loaded stay on the page (spec A10), so scrolling far down brings their cost back.
+
+### Differences from the owner's setup
+
+Not measured: his Zen profile (extensions, Zen Mods, theme, settings), his real images, his server over the home network, frames locked to a 144 Hz screen (the virtual screen is not one, and that run was stopped), two monitors, and other programs running at the same time.
