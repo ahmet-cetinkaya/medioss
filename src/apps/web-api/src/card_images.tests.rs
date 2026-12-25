@@ -1,4 +1,4 @@
-use std::io::Cursor;
+use std::{hash::BuildHasher, io::Cursor, time::Duration};
 
 use axum::{
     body::{to_bytes, Body, Bytes},
@@ -9,7 +9,7 @@ use axum::{
 };
 use tower::ServiceExt;
 
-use super::{shrink_for_cards, CardImages};
+use super::{shrink_for_cards, CardImages, CONCURRENT_SHRINKS};
 
 fn png(width: u32, height: u32) -> Bytes {
     let mut bytes = Cursor::new(Vec::new());
@@ -119,4 +119,45 @@ async fn a_refused_request_stays_refused() {
     .await;
 
     assert_eq!(body, original);
+}
+
+#[tokio::test]
+async fn a_copy_is_kept_when_the_reader_leaves_while_it_is_made() {
+    let cards = CardImages::default();
+    let original = png(1500, 2000);
+    let key = cards.hasher.hash_one(&original);
+
+    // Polled once, then dropped, as when the connection closes.
+    let _ = tokio::time::timeout(Duration::ZERO, cards.card_for(original)).await;
+
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while cards.cached(key).is_none() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the worker stores the copy");
+}
+
+#[tokio::test]
+async fn a_copy_made_during_the_wait_is_used() {
+    let cards = CardImages::default();
+    let original = png(1500, 2000);
+    let key = cards.hasher.hash_one(&original);
+    let all_workers = cards
+        .shrinks
+        .clone()
+        .acquire_many_owned(CONCURRENT_SHRINKS as u32)
+        .await
+        .unwrap();
+    let waiting = tokio::spawn({
+        let cards = cards.clone();
+        async move { cards.card_for(original).await }
+    });
+    tokio::task::yield_now().await;
+
+    cards.keep(key, Bytes::from_static(b"made meanwhile"));
+    drop(all_workers);
+
+    assert_eq!(waiting.await.unwrap().unwrap(), "made meanwhile");
 }

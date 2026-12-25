@@ -23,8 +23,10 @@ use tokio::sync::Semaphore;
 use crate::image_normalization::{normalize_blocking, ImageSpec};
 
 const CARD_QUERY: &str = "size=card";
-/// The longer side fits twice the widest program card (192 CSS px wide, 3:4),
-/// for high-density screens.
+/// The longer side of a copy. A program card (192 CSS px wide, 3:4) gets two
+/// picture pixels for each CSS pixel. An article card is wider (256 px, the full
+/// width on a phone) and looks softer on a sharp screen: accepted, because a
+/// fast list matters more and the article page shows the original.
 const CARD_IMAGE: ImageSpec = ImageSpec {
     maximum_dimension: 512,
     maximum_output_bytes: 512 * 1024,
@@ -63,18 +65,28 @@ impl CardImages {
     /// `None` when the original is already card-sized or cannot be shrunk.
     async fn card_for(&self, original: Bytes) -> Option<Bytes> {
         let key = self.hasher.hash_one(&original);
-        if let Some(card) = self.cache().cards.get(&key) {
-            return Some(card.clone());
+        if let Some(card) = self.cached(key) {
+            return Some(card);
         }
         let permit = self.shrinks.clone().acquire_owned().await.ok()?;
-        let card = tokio::task::spawn_blocking(move || {
+        // Another request may have made it while this one waited.
+        if let Some(card) = self.cached(key) {
+            return Some(card);
+        }
+        let cards = self.clone();
+        // The worker stores the copy itself: it outlives a reader who leaves.
+        tokio::task::spawn_blocking(move || {
             let _permit = permit;
-            shrink(&original)
+            let card = shrink(&original)?;
+            cards.keep(key, card.clone());
+            Some(card)
         })
         .await
-        .ok()??;
-        self.keep(key, card.clone());
-        Some(card)
+        .ok()?
+    }
+
+    fn cached(&self, key: u64) -> Option<Bytes> {
+        self.cache().cards.get(&key).cloned()
     }
 
     fn keep(&self, key: u64, card: Bytes) {
