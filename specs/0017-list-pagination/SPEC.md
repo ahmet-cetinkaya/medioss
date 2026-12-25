@@ -13,7 +13,7 @@ supersedes:
 
 The owner reports that the meditation Library stutters a little when it opens, because it loads and lists all of its content at once. He asked that every list in MediOSS is divided into pages by the server and loads more as the user scrolls. After this change a screen first receives and shows only a bounded part of each list, and the rest arrives when the user gets near it. Searches, filters, favorites, playback order and saved mixes still work on the whole list, not only on the part that is on screen.
 
-On his instance the Library shows the cards of all 173 programs when it opens. SC-001 measured it on a copy with his counts ([MEASUREMENT.md](MEASUREMENT.md)): the list size does not explain the stutter he reports, which did not show on the measuring machine. Loading in batches does cut what the Articles overview downloads before any scroll, from 14.1 MB to 3.4 MB. Card-sized cover images are a separate change that comes first.
+On his instance the Library shows the cards of all 173 programs when it opens. SC-001 measured it on a copy with his counts ([MEASUREMENT.md](MEASUREMENT.md)): the stutter he reports did not show on the measuring machine, so it is not proven that loading in batches fixes it. In a browser-only simulation, loading in batches cut what the Articles overview downloads before any scroll from 14.1 MB to 3.4 MB. Card-sized cover images are a separate change that comes first.
 
 ## Terminology
 
@@ -366,7 +366,7 @@ Times are the median of five runs on the reference machine of spec 0013, unless 
 - Live updates of a list when another user changes it.
 - Drag-and-drop reordering, or moving a meditation by more than one place.
 - Data export and import, which are not list views (PB-9).
-- Any promise about the cause of the present stutter. If SC-001 shows that the list size is not the cause, the fix for the real cause is a separate change, and the owner decides whether this one goes on.
+- Any promise about the cause of the present stutter. SC-001 did not reproduce it; a fix for its cause is a separate change, and this one goes on whatever the cause is, because the owner ordered it for every list.
 - Split: proposed a separate spec for each area (Library with the shared behavior and its admin screens, Program and notes, Articles, Soundscape, Mood and History, admin-only lists); kept as one — the owner asked for all lists under one behavior. The areas ship one after another, in the steps of the _Bounded with_ column.
 
 ## Clarifications
