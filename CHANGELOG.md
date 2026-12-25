@@ -10,6 +10,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ### Fixed
 
+- **Setting tags from a program's page no longer deletes the tags a meditation already had.** In Admin → Meditations, "Manage tags" opened from inside a program started with nothing ticked, and saving replaced the meditation's tags with only what you ticked then. This has been so since 1.2.0. The dialog now shows the current tags. Tags already lost this way are not restored by the update; they can only be read from a database backup taken before.
 - **Playing or downloading audio no longer loads the whole file into memory.** Meditation streaming and downloads, and Soundscape sound downloads, are read from disk as they are sent, so memory use no longer grows with the file size or the number of seeks.
 
 ## [1.2.1] — 2026-12-18
