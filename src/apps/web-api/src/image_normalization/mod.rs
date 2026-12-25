@@ -86,7 +86,7 @@ pub async fn normalize(
     .map_err(|_| ImageNormalizationError::WorkerFailed)?
 }
 
-fn normalize_blocking(
+pub(crate) fn normalize_blocking(
     bytes: &[u8],
     specification: ImageSpec,
 ) -> Result<Vec<u8>, ImageNormalizationError> {

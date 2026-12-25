@@ -1,6 +1,7 @@
 pub mod articles;
 pub mod avatar_store;
 pub mod bootstrap;
+pub mod card_images;
 pub mod config;
 pub mod content_security_policy;
 pub mod image_normalization;

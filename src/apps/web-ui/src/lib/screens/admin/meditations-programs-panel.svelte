@@ -1,5 +1,6 @@
 <!-- @component Programs panel: category-grouped program cards with an overflow menu. -->
 <script lang="ts">
+  import { cardCoverUrl } from "$lib/api/card-cover";
   import { programCoverUrl, type Program } from "$lib/api/meditation";
   import ContentCard from "$lib/components/content/content-card.svelte";
   import AppIcon from "$lib/components/icons/app-icon.svelte";
@@ -84,7 +85,9 @@
                   title={program.title}
                   meta={[program.description || t(m.noProgramDescription)]}
                   coverUrl={program.has_cover
-                    ? programCoverUrl(program.id, coverVersion(program.id))
+                    ? cardCoverUrl(
+                        programCoverUrl(program.id, coverVersion(program.id)),
+                      )
                     : null}
                   artworkSeed={program.id}
                   artworkCategory="meditation"

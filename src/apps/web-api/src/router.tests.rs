@@ -473,3 +473,50 @@ async fn switching_compression_off_sends_identity() {
     assert!(response.headers().get("content-encoding").is_none());
     assert_eq!(body_text(response).await, TEXT);
 }
+
+#[tokio::test]
+async fn a_cover_is_served_card_sized_through_the_router() {
+    let _lock = crate::image_normalization::NORMALIZATION_TEST_LOCK
+        .lock()
+        .await;
+    let (state, _directory) = test_state().await;
+    let app = router(state);
+    let set_cookie = login_set_cookie(&app).await;
+    let cookie = set_cookie.split(';').next().unwrap();
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::new_rgb8(2000, 1000)
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let mut form = b"--card\r\ncontent-disposition: form-data; name=\"kind\"\r\n\r\nimage\r\n--card\r\ncontent-disposition: form-data; name=\"file\"; filename=\"c.png\"\r\n\r\n".to_vec();
+    form.extend(png.into_inner());
+    form.extend(b"\r\n--card--\r\n");
+    let upload = Request::post("/api/articles/media")
+        .header("origin", ORIGIN)
+        .header("cookie", cookie)
+        .header("content-type", "multipart/form-data; boundary=card")
+        .header("content-length", form.len())
+        .body(Body::from(form))
+        .unwrap();
+    let upload = app.clone().oneshot(upload).await.unwrap();
+    assert_eq!(upload.status(), StatusCode::CREATED);
+    let media: serde_json::Value = serde_json::from_str(&body_text(upload).await).unwrap();
+    let address = format!("/api/articles/media/{}", media["id"]);
+
+    // The second card read comes from memory and must look the same.
+    for (uri, width) in [
+        (format!("{address}?size=card"), 512),
+        (format!("{address}?size=card"), 512),
+        (address.clone(), 2000),
+    ] {
+        let read = Request::get(uri)
+            .header("cookie", cookie)
+            .body(Body::empty())
+            .unwrap();
+        let response = app.clone().oneshot(read).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert_eq!(image::load_from_memory(&bytes).unwrap().width(), width);
+    }
+}

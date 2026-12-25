@@ -156,6 +156,16 @@
     }
   }
 
+  // Only library rows carry tags, and Save replaces them all, so the dialog
+  // never opens from any other row. A row missing from the library was added
+  // since the last load.
+  async function manageTags(meditation: Meditation) {
+    const find = () => data?.library.find((row) => row.id === meditation.id);
+    if (!find()) await load(false);
+    const row = find();
+    if (row) tagPickerDialog?.ask(row);
+  }
+
   // Reload the lists; also the members when the changed program is open.
   async function refresh(programId?: number) {
     await load(false);
@@ -324,7 +334,7 @@
               memberDialogs?.askEditDescription(meditation)}
             onRename={(meditation) => memberDialogs?.askRename(meditation)}
             onDelete={(meditation) => memberDialogs?.askDelete(meditation)}
-            onManageTags={(meditation) => tagPickerDialog?.ask(meditation)}
+            onManageTags={(meditation) => void manageTags(meditation)}
           />
         </div>
       {/if}
@@ -357,7 +367,7 @@
           onRename={(meditation) => memberDialogs?.askRename(meditation)}
           onDeleteMeditation={(meditation) =>
             memberDialogs?.askDelete(meditation)}
-          onManageTags={(meditation) => tagPickerDialog?.ask(meditation)}
+          onManageTags={(meditation) => void manageTags(meditation)}
         />
       </div>
     </div>

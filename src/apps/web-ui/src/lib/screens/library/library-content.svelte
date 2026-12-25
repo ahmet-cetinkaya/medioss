@@ -7,6 +7,7 @@
   tags) are active, matching meditations show as cards.
 -->
 <script lang="ts">
+  import { cardCoverUrl } from "$lib/api/card-cover";
   import OverflowMenu from "$lib/components/ui/menu/overflow-menu.svelte";
   import OverflowItem from "$lib/components/ui/menu/overflow-item.svelte";
   import { downloadFile } from "$lib/download-file";
@@ -264,7 +265,9 @@
     progress={program.progress}
     progressLabel={programProgressLabel(program.progress, locale.current) ??
       undefined}
-    coverUrl={program.has_cover ? programCoverUrl(program.id) : null}
+    coverUrl={program.has_cover
+      ? cardCoverUrl(programCoverUrl(program.id))
+      : null}
     artworkSeed={program.id}
     artworkCategory="meditation"
     completed={program.progress >= 1}
@@ -294,7 +297,7 @@
           progressLabel={meditationProgressLabel(meditation, locale.current) ??
             undefined}
           coverUrl={meditation.program_has_cover && meditation.program_id
-            ? programCoverUrl(meditation.program_id)
+            ? cardCoverUrl(programCoverUrl(meditation.program_id))
             : null}
           artworkSeed={meditation.id}
           artworkCategory="meditation"
