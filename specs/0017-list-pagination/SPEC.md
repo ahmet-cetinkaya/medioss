@@ -13,7 +13,7 @@ supersedes:
 
 The owner reports that the meditation Library stutters a little when it opens, because it loads and lists all of its content at once. He asked that every list in MediOSS is divided into pages by the server and loads more as the user scrolls. After this change a screen first receives and shows only a bounded part of each list, and the rest arrives when the user gets near it. Searches, filters, favorites, playback order and saved mixes still work on the whole list, not only on the part that is on screen.
 
-On his instance the Library shows the cards of all 173 programs when it opens. SC-001 measured it on a copy with his counts ([MEASUREMENT.md](MEASUREMENT.md)): the stutter he reports did not show on the measuring machine, so it is not proven that loading in batches fixes it. In a browser-only simulation, loading in batches cut what the Articles overview downloads before any scroll from 14.1 MB to 3.4 MB. Card-sized cover images are a separate change that comes first.
+On his instance the Library shows the cards of all 173 programs when it opens. SC-001 measured it on a copy with his counts ([MEASUREMENT.md](MEASUREMENT.md)): the stutter he reports did not show on the measuring machine, so it is not proven that loading in batches fixes it. In a browser-only simulation that loaded 24 items, batching cut what the Articles overview downloads before any scroll from 14.1 MB to 3.4 MB. Card-sized cover images are a separate change that comes first.
 
 ## Terminology
 
