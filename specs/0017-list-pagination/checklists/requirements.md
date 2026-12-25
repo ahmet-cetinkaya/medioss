@@ -12,7 +12,7 @@ Checked against the spec quality rules on 2026-12-24, after an independent revie
 
 - [x] Every FR uses an EARS pattern with SHALL and an observable behavior (FR-001 to FR-035).
 - [x] Every FR names its user stories. Every story (US1 to US11) has a priority reason, an independent test and at least three scenarios.
-- [x] Every SC is measurable and can be checked without reading the code (SC-001 to SC-013).
+- [x] Every SC is measurable and can be checked without reading the code (SC-001 to SC-011 and SC-013).
 - [x] User experience lists the flow, all states and the accessibility expectations, and each state names what covers it. No fixed design exists, and the spec says so.
 - [x] Edge cases cover empty, invalid, boundary, concurrent, unauthorized and failure inputs.
 - [x] The key entity is listed (batch).

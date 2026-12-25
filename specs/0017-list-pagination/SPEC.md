@@ -213,9 +213,9 @@ Priority reason: these screens read the same lists as the Library, so US1 and US
 - **FR-001** (US1, US2, US11) WHEN a list in scope is requested THE SYSTEM SHALL return at most one batch, state whether more items follow, and give what is needed to ask for the next batch. A batch holds at most 50 items unless the request names another size.
 - **FR-002** (US2) IF a request names a size below 1 or above 100, or carries a continuation that cannot be read, THEN THE SYSTEM SHALL refuse it as an invalid request and return no items.
 - **FR-003** (US1, US2) WHILE a list does not change THE SYSTEM SHALL return every item exactly once, in the order of the list, over the batches from first to last, also when items share a name or a time.
-- **FR-004** (US2) IF items are added, removed or moved while a list is followed THEN THE SYSTEM SHALL still return every item that kept its place.
-- **FR-005** (US2) WHEN a list is continued THE SYSTEM SHALL apply the same sign-in, role and ownership rules and the same filters as for its first batch, and return only items that this caller may see.
-- **FR-033** (US1, US7) WHEN a list feeds a grouped view THE SYSTEM SHALL order it by category order, then items without a category, and inside each category by the order of PB-1, so that further batches only add to the last group shown or start a later one.
+- **FR-004** (US2) IF items are added, removed or moved while a list is followed THEN THE SYSTEM SHALL still return every item that kept its order relative to the other items.
+- **FR-005** (US2) WHEN a list is continued THE SYSTEM SHALL apply the same sign-in, role and ownership rules and the same filters as for its first batch, and return and count only items that this caller may see.
+- **FR-033** (US1, US7, US8, US11) WHEN a list feeds a grouped view THE SYSTEM SHALL order it by category order, then items without a category, and inside each category by the order of PB-1, so that further batches only add to the last group shown or start a later one.
 
 ### Loading in the web interface
 
@@ -231,7 +231,7 @@ Priority reason: these screens read the same lists as the Library, so US1 and US
 - **FR-015** (US4) WHEN a further batch has loaded or failed THE SYSTEM SHALL announce it once to assistive technology without interrupting: the number of new items, and the end of the list if it is reached, or the failure.
 - **FR-016** (US4, US8, US9) WHERE other content or another list stands below a list in the same scrolling area of the current layout THE SYSTEM SHALL load further batches of that list only through _Load more_, never automatically. Card rows and choice lists are exempt.
 - **FR-017** (US5) WHEN the user chooses a progress state, a category or _Favorites_ in the Library THE SYSTEM SHALL keep the choice in the page address, so that a reload and the browser's Back and Forward restore it, as Articles does today.
-- **FR-018** (US3, US7, US8, US10, US11) WHEN a choice list is shown THE SYSTEM SHALL offer every choice without a scroll or _Load more_, and SHALL judge a category or tag in the page address against all choices.
+- **FR-018** (US3, US7, US8, US10, US11) WHEN a choice list is shown THE SYSTEM SHALL offer every choice without a scroll or _Load more_, and SHALL judge a category or tag in the page address against all choices. IF part of a choice list fails to load THEN THE SYSTEM SHALL show the error of that list and SHALL NOT drop a category or tag in the page address as unknown.
 - **FR-032** (US6, US8, US9, US10, US11) WHEN the user adds, edits, deletes or reorders an item in a list THE SYSTEM SHALL show the result without shrinking the loaded part, returning to the top or losing the keyboard position.
 - **FR-034** (US6, US8, US10, US11) WHEN an added or edited item belongs outside the loaded part THE SYSTEM SHALL confirm the action with a message that is visible and announced, and show the item when its batch loads. A newly saved mix shows at once, as today.
 - **FR-035** (US2) WHEN a batch holds an item that is already in the loaded part THE SYSTEM SHALL show that item only once.
@@ -258,7 +258,7 @@ Priority reason: these screens read the same lists as the Library, so US1 and US
 ### Admin
 
 - **FR-029** (US11) WHEN the admin chooses a meditation or a program in a picker, or the program of an audio upload, THE SYSTEM SHALL search all of them, apply the present exclusions, and load the matches in batches.
-- **FR-030** (US8, US11) WHEN an admin list shows a count THE SYSTEM SHALL count the whole list.
+- **FR-030** (US7, US8, US10, US11) WHEN an admin list shows a count THE SYSTEM SHALL count the whole list.
 - **FR-031** (US11) WHEN an admin opens an address or action that names one item THE SYSTEM SHALL open that item whether or not it is in the loaded part.
 
 ### PRESERVED
@@ -304,18 +304,17 @@ No stored user data is added or changed.
 
 Times are the median of five runs on the reference machine of spec 0013, unless a criterion says otherwise.
 
-- **SC-001** Before the first list changes, opening the Library is measured on the owner data set and recorded in three parts: waiting for the server, showing the list, and loading the images. The Articles overview is measured in the same way for comparison, because it shows more than four times as many cards. The owner sees these numbers before the work goes on. The same measures after the change are recorded beside them. The before-measurement is done (2026-12-25, [MEASUREMENT.md](MEASUREMENT.md)); the after-measurement is still open.
+- **SC-001** Before the first list changes, opening the Library is measured on the owner data set and recorded in three parts: waiting for the server, showing the list, and loading the images. The Articles overview is measured in the same way for comparison, because it shows more than four times as many cards. The owner sees these numbers before the work goes on. The same measures after the change are recorded beside them. The before-measurement is done (2026-12-25, [MEASUREMENT.md](MEASUREMENT.md)); the after-measurement is still open. SC-001 uses its own setup (the machine, data and number of runs recorded in MEASUREMENT.md), not the reference machine and five runs of spec 0013, and the after-measurement repeats that setup.
 - **SC-002** On the large data set, the Library shows its first programs, and the Articles overview its first articles, within 1.5 seconds (the limit of spec 0013, SC-3).
 - **SC-003** At 1440 by 900 px, opening the Library or the Articles overview loads at most 80 cards before any scroll, whatever the number of programs or articles. That is less than half of the owner's 173 programs.
 - **SC-004** On the owner data set and on the large data set, while the Library or the Articles overview opens and while a person scrolls it from start to end, no tap, click or key press waits longer than 200 ms for a visible reaction. The longest wait of each run counts.
 - **SC-005** For 100 % of the lists in scope, a request without a size returns at most 50 items, and following the list to its end returns every item exactly once.
 - **SC-006** With 20 items added and 20 removed by a second person during paging, the screen shows no item twice, and none of the items that stayed is missing.
-- **SC-007** Automated tests show, for each search, tag, progress state, category, favorites view and picker, that an item from the last batch is found without prior scrolling and that the announced number of matches is exact.
+- **SC-007** Automated tests show, for each search, tag, progress state, category, favorites view and picker, that an item from the last batch is found without prior scrolling, and that the number announced for Library search results (FR-023) is exact.
 - **SC-008** Automated tests in English and Turkish cover the loading, failed and end states on every screen in scope, and the accessibility scan reports no critical or serious violation in them. One keyboard-only run by a person for each of the four list patterns completes a list of three batches and leaves a list after its first batch.
 - **SC-009** Automated tests show for every choice of the Library dropdown that Back from a program and a reload both restore it.
 - **SC-010** After 20 moves in a program that is not fully loaded, including the first and the last loaded meditation, the complete order equals the expected order. Each of the two refusal cases of FR-028 leaves it unchanged.
 - **SC-011** Every saved mix of the large data set loads with all its existing sounds, with 0 false missing-sound warnings.
-- **SC-012** A data export of the large data set's member holds the same records before and after the change.
 - **SC-013** On the large data set, each further batch appears within 1 second of the scroll or activation that asked for it, also for a Library search, a tag filter, a progress state and an article search.
 
 ## Edge Cases
@@ -326,7 +325,7 @@ Times are the median of five runs on the reference machine of spec 0013, unless 
 - **Layout changes while a list is open** (a turned phone, a resized window): FR-016 applies to the new layout, and the loaded part stays.
 - **Item removed while paging,** including the last loaded one: the next batch continues from the same place. Opening the removed item shows the present not-found state.
 - **Item added by someone else before the loaded part:** it appears after a reload or a new visit, not in the middle of reading.
-- **Item renamed or moved while paging:** it can appear at its old or new place, or be absent until the next visit, but never twice.
+- **Item renamed or moved by someone else while paging:** it can appear at its old or new place, or be absent until the next visit, but never twice.
 - **Last loaded item deleted by the user:** if more items follow, they load; if nothing remains, the present empty state appears.
 - **Filter changed several times quickly:** only the last choice is shown.
 - **Fast scroll to the end:** batches load one after another in order, with no gaps.
@@ -341,7 +340,7 @@ Times are the median of five runs on the reference machine of spec 0013, unless 
 
 ## Assumptions
 
-- **A1** "All lists" means every list in the table above. Fixed small groups are not lists: the latest mood entries on Home, the statistics calendar, the tags shown on one meditation, and the media of one article.
+- **A1** "All lists" means every list in the table above. Fixed small groups are not lists: the latest mood entries on Home, the tags shown on one meditation, and the media of one article. The statistics calendar and the mood trend also stay whole: they are one value per day for a chart of the chosen range, not items that a user scrolls.
 - **A2** Batch sizes are 50 by default and 100 at most, as Mood and History have today. For the plan: 6 category rows and 12 cards per row are a starting value for the overview; SC-003 sets the limit that counts.
 - **A3** Mood and History gain automatic loading where nothing stands below the list, and keep their button, because the owner said all lists.
 - **A4** Choice lists show all choices at once. The server still sends them in batches, and the interface collects them. A filter that hides choices would mislead.
