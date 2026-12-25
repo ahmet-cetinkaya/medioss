@@ -1,7 +1,7 @@
 ---
 title: List pagination
 id: 0017-list-pagination
-status: approved
+status: in_progress
 capability: web-experience
 created: 2026-12-24
 supersedes:

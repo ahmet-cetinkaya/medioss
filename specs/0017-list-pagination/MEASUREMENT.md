@@ -44,6 +44,23 @@ The 4× values in this table come from the first run, without a graphics card. I
 
 The stutter the owner reports on the Library did not show on this machine: no freeze at normal speed and smooth scrolling even at 4×. His device, browser, real images and network were not known when this was measured. He named the device, browser and network later: see below.
 
+## With card covers, before paging (2026-12-25)
+
+Build of `39d382c` (released as 1.2.2), same data, script and headless Chromium as the first tables, median of 3 runs. Other work was running (load average about 11), so these times must not be compared with the first tables; bytes and image counts can be. The paged build is compared with this one.
+
+| Screen | Shown | Shown, CPU 4× slower | Longest freeze, 4× | Slow frames while scrolling, 4× |
+| --- | --- | --- | --- | --- |
+| Library (173 cards) | 0.86 s | 1.10 s | 0.17 s | 0 % |
+| Articles (754 cards) | 0.83 s | 2.02 s | 0.27 s | 19 % |
+| Admin → Meditations | 0.85 s | 1.35 s | 0.44 s | 0 % |
+
+| Screen, 10 Mbit/s | Downloaded before any scroll | Everything loaded |
+| --- | --- | --- |
+| Library | 0.2 MB (45 covers, 99 more on scroll) | 1.6 s |
+| Articles | 0.2 MB (42 covers, 91 more on scroll) | 1.7 s |
+
+Server time per list request in the same run: Library programs 84 ms, admin library 128 ms.
+
 ## Zen Browser (2026-12-25, after the owner's answer)
 
 The owner sees the stutter on this machine, in Zen Browser (Firefox engine), on the Library, Articles and similar screens, over his home network.
