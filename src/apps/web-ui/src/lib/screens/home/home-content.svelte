@@ -9,6 +9,7 @@
   on its own, with its own error and Retry (FR-029).
 -->
 <script lang="ts">
+  import { cardCoverUrl } from "$lib/api/card-cover";
   import { onMount } from "svelte";
   import GreetingHero from "$lib/components/content/greeting-hero.svelte";
   import { session } from "$lib/session/session.svelte";
@@ -148,7 +149,7 @@
                   ) ?? "",
                 ]}
                 coverUrl={entry.program.has_cover
-                  ? programCoverUrl(entry.program.id)
+                  ? cardCoverUrl(programCoverUrl(entry.program.id))
                   : null}
                 artworkSeed={entry.program.id}
                 artworkCategory="meditation"

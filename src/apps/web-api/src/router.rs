@@ -18,6 +18,7 @@ use tower_http::{
 use tower_sessions::{Expiry, SessionManagerLayer};
 
 use crate::{
+    card_images::{shrink_for_cards, CardImages},
     config::{CompressionMode, PerfTiming},
     content_security_policy::{apply_content_security_policy, ContentSecurityPolicyHeader},
     server_timing::add_server_timing,
@@ -60,6 +61,10 @@ pub fn router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             resolve_actor,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            CardImages::default(),
+            shrink_for_cards,
         ))
         .fallback(unknown_api_route);
 

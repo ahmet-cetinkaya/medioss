@@ -11,6 +11,7 @@
   Props: `featured` (default false).
 -->
 <script lang="ts">
+  import { cardCoverUrl } from "$lib/api/card-cover";
   import { onMount } from "svelte";
   import {
     fetchDailySuggestion,
@@ -114,7 +115,7 @@
               formatDuration(suggestion.duration_ms, locale.current),
           ]}
           thumbnailUrl={suggestion.program_has_cover && suggestion.program_id
-            ? programCoverUrl(suggestion.program_id)
+            ? cardCoverUrl(programCoverUrl(suggestion.program_id))
             : null}
           artworkSeed={suggestion.id}
           href={playerHref(suggestion.id)}

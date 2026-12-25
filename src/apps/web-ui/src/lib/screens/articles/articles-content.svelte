@@ -10,6 +10,7 @@
   only (the AppShell gate); admins author in Admin → Articles.
 -->
 <script lang="ts">
+  import { cardCoverUrl } from "$lib/api/card-cover";
   import { onMount, tick } from "svelte";
   import {
     coverUrl,
@@ -197,7 +198,7 @@
                     description={summaryText(article)}
                     categoryName={group.category?.name ?? ""}
                     categoryLabel={t(m.categoryChipLabel)}
-                    coverUrl={coverUrl(article)}
+                    coverUrl={cardCoverUrl(coverUrl(article))}
                     artworkSeed={article.id}
                     favorite={article.favorite}
                     favoriteLabel={t(m.favorite)}

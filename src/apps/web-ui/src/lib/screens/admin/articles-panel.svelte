@@ -1,5 +1,6 @@
 <!-- @component Articles panel: category-grouped article cards with an overflow menu. -->
 <script lang="ts">
+  import { cardCoverUrl } from "$lib/api/card-cover";
   import { coverUrl, type ArticleSummary } from "$lib/api/articles";
   import ContentCard from "$lib/components/content/content-card.svelte";
   import AppIcon from "$lib/components/icons/app-icon.svelte";
@@ -66,7 +67,7 @@
                   ariaLabel={t(m.editArticle, { title: article.title })}
                   onselect={() => onEdit(article)}
                   title={article.title}
-                  coverUrl={coverUrl(article)}
+                  coverUrl={cardCoverUrl(coverUrl(article))}
                   artworkSeed={article.id}
                   artworkCategory="library"
                 />

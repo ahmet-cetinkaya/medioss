@@ -9,6 +9,7 @@
   Props: `headingLevel` (level of the empty-state title).
 -->
 <script lang="ts">
+  import { cardCoverUrl } from "$lib/api/card-cover";
   import { onMount } from "svelte";
   import {
     coverUrl,
@@ -95,7 +96,7 @@
       badge={categoryName}
       badgeLabel={t(contentMessages.category)}
       href={`${ROUTES.articles.path}${article.id}/`}
-      thumbnailUrl={coverUrl(article)}
+      thumbnailUrl={cardCoverUrl(coverUrl(article))}
       artworkSeed={article.id}
       artworkCategory="library"
       playLabel={t(contentMessages.open, { title: article.title })}
