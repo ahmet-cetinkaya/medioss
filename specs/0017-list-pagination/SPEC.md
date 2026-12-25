@@ -1,10 +1,12 @@
 ---
 title: List pagination
 id: 0017-list-pagination
-status: draft
+status: approved
 capability: web-experience
 created: 2026-12-24
 supersedes:
+approved_by: Ahmet Çetinkaya (by delegated review)
+approved_at: 2026-12-25
 ---
 
 # Spec 0017 — List pagination
