@@ -361,7 +361,7 @@ Times are the median of five runs on the reference machine of spec 0013, unless 
 - Keeping the ranges of Mood and History, the Soundscape category or the admin filters in the page address.
 - Numbered pages, "jump to page" and a "back to top" button.
 - New sorting and new filters, and a new search for users, notes, mixes or sounds.
-- Smaller cover images, changes to media delivery, and offline use.
+- Smaller cover images and changes to media delivery (a separate change that comes first), and offline use.
 - A change to the grouping or look of cards.
 - Live updates of a list when another user changes it.
 - Drag-and-drop reordering, or moving a meditation by more than one place.
