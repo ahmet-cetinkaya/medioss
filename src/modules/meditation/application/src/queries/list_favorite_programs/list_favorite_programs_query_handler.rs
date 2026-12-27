@@ -1,9 +1,12 @@
 use std::sync::Arc;
 
+use kernel::Page;
+
 use super::list_favorite_programs_query::ListFavoriteProgramsQuery;
 use super::list_favorite_programs_query_validator::ListFavoriteProgramsQueryValidator;
 use crate::ports::QueryHandler;
 use crate::ports::{Program, ProgramFavoriteRepository, ProgramRepository};
+use crate::services::name_continuation;
 use crate::ApplicationError;
 
 /// The caller's favorite programs, in name order (matching the program
@@ -29,30 +32,30 @@ impl ListFavoriteProgramsQueryHandler {
 
 #[async_trait::async_trait]
 impl QueryHandler<ListFavoriteProgramsQuery> for ListFavoriteProgramsQueryHandler {
-    type Output = Vec<Program>;
+    type Output = Page<Program>;
 
     async fn handle(
         &self,
         query: ListFavoriteProgramsQuery,
     ) -> Result<Self::Output, ApplicationError> {
-        self.validator.validate(&query)?;
+        let cursor = self.validator.cursor(&query)?;
         let favorite_ids = self
             .program_favorites
             .ids_for_user(query.user_id)
             .await
             .map_err(ApplicationError::Repository)?;
-        let library = self
+        let (mut programs, start) = self
             .programs
-            .list_all()
+            .list_after(cursor.as_ref().map(|(title, id)| (title.as_str(), *id)))
             .await
             .map_err(ApplicationError::Repository)?;
-        let mut listed = Vec::new();
-        for program in library {
-            if favorite_ids.contains(&program.id) {
-                listed.push(program);
-            }
-        }
-        Ok(listed)
+        let following = programs
+            .split_off(start)
+            .into_iter()
+            .filter(|program| favorite_ids.contains(&program.id));
+        Ok(Page::take(following, query.limit, |last| {
+            name_continuation(&last.title, last.id)
+        }))
     }
 }
 

@@ -36,9 +36,9 @@ async fn offers_only_tags_carried_by_a_listed_meditation() {
     deps.tags.0.tag_links.lock().unwrap().push((999, ghost.id));
 
     let offered = ListOfferedTagsQueryHandler::new(deps.meditations.clone(), deps.tags.clone())
-        .handle(ListOfferedTagsQuery)
+        .handle(ListOfferedTagsQuery::default())
         .await
         .unwrap();
-    let names: Vec<&str> = offered.iter().map(|tag| tag.name.as_str()).collect();
+    let names: Vec<&str> = offered.items.iter().map(|tag| tag.name.as_str()).collect();
     assert_eq!(names, ["Sleep"]);
 }

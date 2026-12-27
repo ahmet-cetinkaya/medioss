@@ -14,6 +14,17 @@ pub(crate) async fn offered_tags(
     meditations: &dyn MeditationRepository,
     tags: &dyn TagRepository,
 ) -> Result<OfferedTags, ApplicationError> {
+    let (tags, links) = tags_in_use(meditations, tags, tags.list_all().await).await?;
+    Ok(OfferedTags { tags, links })
+}
+
+/// Keeps of `all_tags` those carried by a listed meditation, with each listed
+/// meditation's tag ids.
+pub(crate) async fn tags_in_use(
+    meditations: &dyn MeditationRepository,
+    tags: &dyn TagRepository,
+    all_tags: Result<Vec<Tag>, String>,
+) -> Result<(Vec<Tag>, HashMap<i64, Vec<i64>>), ApplicationError> {
     let listed: HashSet<i64> = meditations
         .list_all()
         .await
@@ -27,14 +38,12 @@ pub(crate) async fn offered_tags(
         .map_err(ApplicationError::Repository)?;
     links.retain(|meditation_id, _| listed.contains(meditation_id));
     let in_use: HashSet<i64> = links.values().flatten().copied().collect();
-    let tags = tags
-        .list_all()
-        .await
+    let tags = all_tags
         .map_err(ApplicationError::Repository)?
         .into_iter()
         .filter(|tag| in_use.contains(&tag.id))
         .collect();
-    Ok(OfferedTags { tags, links })
+    Ok((tags, links))
 }
 
 #[cfg(test)]

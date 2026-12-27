@@ -379,6 +379,7 @@ fn meditation_dependencies_with_ports(
         list_program_members: Arc::new(ListProgramMembersQueryHandler::new(
             programs.clone(),
             memberships.clone(),
+            tags.clone(),
         )),
         add_member: Arc::new(AddMemberCommandHandler::new(
             meditations.clone(),

@@ -62,6 +62,16 @@ impl TagRepository for FakeTagRepository {
         Ok(rows)
     }
 
+    async fn list_after(&self, after: Option<(&str, i64)>) -> Result<(Vec<Tag>, usize), String> {
+        let rows = self.list_all().await?;
+        // The fake orders by folded name, so the position is looked up there.
+        let start = after.map_or(0, |(name, id)| {
+            let key = (name.to_lowercase(), id);
+            rows.partition_point(|tag| (tag.folded_name.clone(), tag.id) <= key)
+        });
+        Ok((rows, start))
+    }
+
     async fn delete(&self, id: i64) -> Result<bool, String> {
         let mut rows = self.0.tags.lock().unwrap();
         let len = rows.len();

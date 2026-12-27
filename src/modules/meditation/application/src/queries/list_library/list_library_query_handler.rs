@@ -1,7 +1,11 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use kernel::Page;
+
 use super::library_entry::{LibraryEntry, LibraryProgram, LibraryTag};
+use super::library_membership::LibraryMembership;
+use super::library_page::LibraryPage;
 use super::list_library_query::ListLibraryQuery;
 use super::list_library_query_validator::ListLibraryQueryValidator;
 use super::matches::matches;
@@ -11,7 +15,7 @@ use crate::ports::{
     CategoryRepository, MeditationRepository, MembershipRepository, ProgramRepository,
     TagRepository,
 };
-use crate::services::offered_tags;
+use crate::services::{name_continuation, offered_tags};
 use crate::ApplicationError;
 
 pub struct ListLibraryQueryHandler {
@@ -44,31 +48,45 @@ impl ListLibraryQueryHandler {
 
 #[async_trait::async_trait]
 impl QueryHandler<ListLibraryQuery> for ListLibraryQueryHandler {
-    type Output = Vec<LibraryEntry>;
+    type Output = LibraryPage;
 
     async fn handle(&self, query: ListLibraryQuery) -> Result<Self::Output, ApplicationError> {
-        self.validator.validate(&query)?;
-        let library = self
+        let cursor = self.validator.cursor(&query)?;
+        let (library, start) = self
             .meditations
-            .list_all()
+            .list_after(cursor.as_ref().map(|(name, id)| (name.as_str(), *id)))
             .await
             .map_err(ApplicationError::Repository)?;
-        let library = if let Some(search) = self.validator.non_blank_search(&query) {
-            let index = SearchIndex::build(
-                self.memberships.as_ref(),
-                self.programs.as_ref(),
-                self.categories.as_ref(),
-            )
-            .await?;
-            library
-                .into_iter()
-                .filter(|meditation| matches(search, &index.haystack_for(meditation)))
-                .collect()
-        } else {
-            library
-        };
         let offered = offered_tags(self.meditations.as_ref(), self.tags.as_ref()).await?;
-        let library = self.filter_by_tags(library, &query, &offered);
+        let programs_by_meditation = self.programs_by_meditation().await?;
+        let index = match self.validator.non_blank_search(&query) {
+            Some(search) => Some((
+                search,
+                SearchIndex::build(
+                    self.memberships.as_ref(),
+                    self.programs.as_ref(),
+                    self.categories.as_ref(),
+                )
+                .await?,
+            )),
+            None => None,
+        };
+        let chosen = chosen_tags(&query, &offered);
+        // Every match is counted, also those before the continuation.
+        let matching: Vec<(usize, meditation_domain::Meditation)> = library
+            .into_iter()
+            .enumerate()
+            .filter(|(_, meditation)| {
+                is_member_wanted(
+                    query.membership,
+                    programs_by_meditation.get(&meditation.id()),
+                ) && carries_all(offered.links.get(&meditation.id()), &chosen)
+                    && index.as_ref().is_none_or(|(search, index)| {
+                        matches(search, &index.haystack_for(meditation))
+                    })
+            })
+            .collect();
+        let total = matching.len();
         // Home-program decoration ships with the library list so the client
         // renders program links without a second request.
         let homes = self
@@ -76,12 +94,10 @@ impl QueryHandler<ListLibraryQuery> for ListLibraryQueryHandler {
             .home_programs()
             .await
             .map_err(ApplicationError::Repository)?;
-        // Every program each meditation belongs to, for list cards that name
-        // all memberships.
-        let programs_by_meditation = self.programs_by_meditation().await?;
-        Ok(library
+        let following = matching
             .into_iter()
-            .map(|meditation| {
+            .filter(|(position, _)| *position >= start)
+            .map(|(_, meditation)| {
                 let home = homes.get(&meditation.id()).copied();
                 LibraryEntry {
                     program_id: home.map(|(id, _)| id),
@@ -93,37 +109,42 @@ impl QueryHandler<ListLibraryQuery> for ListLibraryQueryHandler {
                     tags: tags_for(meditation.id(), &offered),
                     meditation,
                 }
-            })
-            .collect())
+            });
+        let page = Page::take(following, query.limit, |last| {
+            name_continuation(last.meditation.name(), last.meditation.id())
+        });
+        Ok(LibraryPage { page, total })
+    }
+}
+
+/// The chosen tags that are offered. Another one is ignored, never an empty
+/// result.
+fn chosen_tags(query: &ListLibraryQuery, offered: &crate::services::OfferedTags) -> Vec<i64> {
+    query
+        .tag_ids
+        .iter()
+        .copied()
+        .filter(|id| offered.tags.iter().any(|tag| tag.id == *id))
+        .collect()
+}
+
+fn carries_all(carried: Option<&Vec<i64>>, chosen: &[i64]) -> bool {
+    chosen
+        .iter()
+        .all(|id| carried.is_some_and(|ids| ids.contains(id)))
+}
+
+fn is_member_wanted(wanted: LibraryMembership, programs: Option<&Vec<LibraryProgram>>) -> bool {
+    match wanted {
+        LibraryMembership::Any => true,
+        LibraryMembership::Unassigned => programs.is_none_or(Vec::is_empty),
+        LibraryMembership::NotInProgram(program_id) => {
+            programs.is_none_or(|held| held.iter().all(|program| program.id != program_id))
+        }
     }
 }
 
 impl ListLibraryQueryHandler {
-    /// Keeps the meditations that carry every chosen tag.
-    /// A chosen tag that is not offered is ignored, never an empty result.
-    fn filter_by_tags(
-        &self,
-        library: Vec<meditation_domain::Meditation>,
-        query: &ListLibraryQuery,
-        offered: &crate::services::OfferedTags,
-    ) -> Vec<meditation_domain::Meditation> {
-        let chosen: Vec<i64> = query
-            .tag_ids
-            .iter()
-            .copied()
-            .filter(|id| offered.tags.iter().any(|tag| tag.id == *id))
-            .collect();
-        library
-            .into_iter()
-            .filter(|meditation| {
-                let carried = offered.links.get(&meditation.id());
-                chosen
-                    .iter()
-                    .all(|id| carried.is_some_and(|ids| ids.contains(id)))
-            })
-            .collect()
-    }
-
     /// Meditation id -> the programs it belongs to, in the order of the program list
     /// (by title).
     async fn programs_by_meditation(

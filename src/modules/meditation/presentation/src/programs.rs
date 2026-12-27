@@ -102,7 +102,7 @@ pub(crate) async fn progress_for(
     for member in &members {
         if deps
             .playback
-            .get(user_id, member.meditation_id)
+            .get(user_id, member.membership.meditation_id)
             .await
             .ok()
             .flatten()

@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use kernel::Page;
+
 use super::favorite_entry::FavoriteEntry;
 use super::favorite_program::FavoriteProgram;
 use super::list_favorite_meditations_query::ListFavoriteMeditationsQuery;
@@ -9,6 +11,7 @@ use crate::ports::QueryHandler;
 use crate::ports::{
     FavoriteRepository, MeditationRepository, MembershipRepository, ProgramRepository,
 };
+use crate::services::name_continuation;
 use crate::ApplicationError;
 
 /// The caller's favorite meditations, in name order, each
@@ -71,37 +74,37 @@ impl ListFavoriteMeditationsQueryHandler {
 
 #[async_trait::async_trait]
 impl QueryHandler<ListFavoriteMeditationsQuery> for ListFavoriteMeditationsQueryHandler {
-    type Output = Vec<FavoriteEntry>;
+    type Output = Page<FavoriteEntry>;
 
     async fn handle(
         &self,
         query: ListFavoriteMeditationsQuery,
     ) -> Result<Self::Output, ApplicationError> {
-        self.validator.validate(&query)?;
+        let cursor = self.validator.cursor(&query)?;
         let favorite_ids = self
             .favorites
             .ids_for_user(query.user_id)
             .await
             .map_err(ApplicationError::Repository)?;
-        let library = self
+        let (mut library, start) = self
             .meditations
-            .list_all()
+            .list_after(cursor.as_ref().map(|(name, id)| (name.as_str(), *id)))
             .await
             .map_err(ApplicationError::Repository)?;
         // Favorite rows are not cascaded away on every path, so a favorite
         // whose meditation is gone is skipped rather than failing the list.
         let mut programs = self.programs_by_meditation().await?;
-        let mut listed = Vec::new();
-        for meditation in library {
-            let id = meditation.id();
-            if favorite_ids.contains(&id) {
-                listed.push(FavoriteEntry {
-                    meditation,
-                    programs: programs.remove(&id).unwrap_or_default(),
-                });
-            }
-        }
-        Ok(listed)
+        let following = library
+            .split_off(start)
+            .into_iter()
+            .filter(|meditation| favorite_ids.contains(&meditation.id()))
+            .map(|meditation| FavoriteEntry {
+                programs: programs.remove(&meditation.id()).unwrap_or_default(),
+                meditation,
+            });
+        Ok(Page::take(following, query.limit, |last| {
+            name_continuation(last.meditation.name(), last.meditation.id())
+        }))
     }
 }
 

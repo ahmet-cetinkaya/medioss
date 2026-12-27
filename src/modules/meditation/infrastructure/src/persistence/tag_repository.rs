@@ -95,6 +95,14 @@ impl TagRepository for SeaOrmTagRepository {
         Ok(tags)
     }
 
+    async fn list_after(&self, after: Option<(&str, i64)>) -> Result<(Vec<Tag>, usize), String> {
+        let tags = self.list_all().await?;
+        let start = after.map_or(0, |(name, id)| {
+            name_order::first_after_name(&tags, name, &id, |tag| &tag.name, |tag| tag.id)
+        });
+        Ok((tags, start))
+    }
+
     async fn delete(&self, id: i64) -> Result<bool, String> {
         let tx = self.db.begin().await.map_err(|e| e.to_string())?;
         link_table::Entity::delete_many()

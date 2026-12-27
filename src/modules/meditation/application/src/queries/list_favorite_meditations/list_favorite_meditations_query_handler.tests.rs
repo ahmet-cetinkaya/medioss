@@ -28,11 +28,19 @@ async fn lists_in_name_order_and_only_the_callers() {
     deps.favorites.add(user_b(), other.id(), now).await.unwrap();
 
     let listed = service(&deps)
-        .handle(ListFavoriteMeditationsQuery { user_id: user_a() })
+        .handle(ListFavoriteMeditationsQuery {
+            user_id: user_a(),
+            limit: Default::default(),
+            after: None,
+        })
         .await
         .unwrap();
 
-    let names: Vec<&str> = listed.iter().map(|entry| entry.meditation.name()).collect();
+    let names: Vec<&str> = listed
+        .items
+        .iter()
+        .map(|entry| entry.meditation.name())
+        .collect();
     assert_eq!(names, vec!["A Meditation", "B Meditation"]);
 }
 
@@ -48,11 +56,15 @@ async fn skips_a_favorite_whose_meditation_no_longer_exists() {
         .unwrap();
 
     let listed = service(&deps)
-        .handle(ListFavoriteMeditationsQuery { user_id: user_a() })
+        .handle(ListFavoriteMeditationsQuery {
+            user_id: user_a(),
+            limit: Default::default(),
+            after: None,
+        })
         .await
         .unwrap();
 
-    assert_eq!(listed.len(), 1);
+    assert_eq!(listed.items.len(), 1);
 }
 
 #[tokio::test]
@@ -70,11 +82,15 @@ async fn names_every_program_a_favorite_belongs_to_earliest_membership_first() {
         .unwrap();
 
     let listed = service(&deps)
-        .handle(ListFavoriteMeditationsQuery { user_id: user_a() })
+        .handle(ListFavoriteMeditationsQuery {
+            user_id: user_a(),
+            limit: Default::default(),
+            after: None,
+        })
         .await
         .unwrap();
 
-    let titles: Vec<&str> = listed[0]
+    let titles: Vec<&str> = listed.items[0]
         .programs
         .iter()
         .map(|program| program.title.as_str())
@@ -97,9 +113,13 @@ async fn a_favorite_outside_every_program_has_no_program_labels() {
         .unwrap();
 
     let listed = service(&deps)
-        .handle(ListFavoriteMeditationsQuery { user_id: user_a() })
+        .handle(ListFavoriteMeditationsQuery {
+            user_id: user_a(),
+            limit: Default::default(),
+            after: None,
+        })
         .await
         .unwrap();
 
-    assert!(listed[0].programs.is_empty());
+    assert!(listed.items[0].programs.is_empty());
 }

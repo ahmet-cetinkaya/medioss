@@ -1,9 +1,12 @@
 use std::sync::Arc;
 
+use kernel::Page;
+
 use super::list_tags_query::ListTagsQuery;
 use super::list_tags_query_validator::ListTagsQueryValidator;
 use super::tag_with_count::TagWithCount;
 use crate::ports::{QueryHandler, TagRepository};
+use crate::services::name_continuation;
 use crate::ApplicationError;
 
 /// Every tag with its meditation count, unused tags included (admin view).
@@ -23,28 +26,28 @@ impl ListTagsQueryHandler {
 
 #[async_trait::async_trait]
 impl QueryHandler<ListTagsQuery> for ListTagsQueryHandler {
-    type Output = Vec<TagWithCount>;
+    type Output = Page<TagWithCount>;
 
     async fn handle(&self, query: ListTagsQuery) -> Result<Self::Output, ApplicationError> {
-        self.validator.validate(&query)?;
+        let cursor = self.validator.cursor(&query)?;
         let links = self
             .tags
             .links_by_meditation()
             .await
             .map_err(ApplicationError::Repository)?;
-        let tags = self
+        let (mut tags, start) = self
             .tags
-            .list_all()
+            .list_after(cursor.as_ref().map(|(name, id)| (name.as_str(), *id)))
             .await
             .map_err(ApplicationError::Repository)?;
-        Ok(tags
-            .into_iter()
-            .map(|tag| TagWithCount {
-                meditation_count: links.values().filter(|ids| ids.contains(&tag.id)).count(),
-                id: tag.id,
-                name: tag.name,
-            })
-            .collect())
+        let following = tags.split_off(start).into_iter().map(|tag| TagWithCount {
+            meditation_count: links.values().filter(|ids| ids.contains(&tag.id)).count(),
+            id: tag.id,
+            name: tag.name,
+        });
+        Ok(Page::take(following, query.limit, |last| {
+            name_continuation(&last.name, last.id)
+        }))
     }
 }
 

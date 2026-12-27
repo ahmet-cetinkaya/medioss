@@ -59,6 +59,18 @@ impl crate::ports::MeditationRepository for FakeMeditationRepository {
         Ok(rows)
     }
 
+    async fn list_after(
+        &self,
+        after: Option<(&str, i64)>,
+    ) -> Result<(Vec<meditation_domain::Meditation>, usize), String> {
+        let rows = self.list_all().await?;
+        let start = after.map_or(0, |(name, id)| {
+            let key = (name.to_lowercase(), id);
+            rows.partition_point(|row| (row.name().to_lowercase(), row.id()) <= key)
+        });
+        Ok((rows, start))
+    }
+
     async fn delete(&self, id: i64) -> Result<bool, String> {
         let mut rows = self.0.meditations.lock().unwrap();
         let len = rows.len();

@@ -52,6 +52,12 @@ where
     }
 }
 
+/// The query of a list that takes no filter.
+#[derive(serde::Deserialize)]
+pub(crate) struct ListParameters {
+    pub limit: Option<usize>,
+}
+
 /// The batch size a `limit` parameter asks for; refused outside 1..=100.
 pub(crate) fn page_limit(requested: Option<usize>, default: usize) -> Result<PageLimit, ApiError> {
     PageLimit::new(requested.unwrap_or(default))

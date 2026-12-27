@@ -49,7 +49,7 @@ async fn library_detail_daily_suggestion_and_program_members_still_answer() {
     seed_search_library(&app).await;
 
     let library = get_json(&app, "/meditation/library").await;
-    let entries = library.as_array().unwrap();
+    let entries = library["items"].as_array().unwrap();
     assert!(!entries.is_empty());
     assert!(entries.iter().all(|entry| entry["favorite"] == false));
 

@@ -156,7 +156,7 @@ async fn members_see_only_tags_in_use_and_the_library_filters_by_them() {
     let offered: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(
         offered,
-        serde_json::json!([{ "id": sleep_id, "name": "Sleep" }])
+        serde_json::json!({"items": [{ "id": sleep_id, "name": "Sleep" }], "next": null})
     );
 
     let (_, _, body) = call(
@@ -169,9 +169,10 @@ async fn members_see_only_tags_in_use_and_the_library_filters_by_them() {
     )
     .await;
     let listed: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(listed.as_array().unwrap().len(), 1);
-    assert_eq!(listed[0]["id"], 2);
-    assert_eq!(listed[0]["tags"][0]["name"], "Sleep");
+    assert_eq!(listed["total"], 1);
+    assert_eq!(listed["items"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["items"][0]["id"], 2);
+    assert_eq!(listed["items"][0]["tags"][0]["name"], "Sleep");
 
     // An unknown tag in the address is ignored; the whole library comes back.
     let (_, _, body) = call(
@@ -184,7 +185,8 @@ async fn members_see_only_tags_in_use_and_the_library_filters_by_them() {
     )
     .await;
     let listed: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(listed.as_array().unwrap().len(), 120);
+    assert_eq!(listed["total"], 120);
+    assert_eq!(listed["items"].as_array().unwrap().len(), 50);
 }
 
 #[tokio::test]
@@ -203,6 +205,9 @@ async fn the_admin_list_shows_unused_tags_with_counts() {
     let listed: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(
         listed,
-        serde_json::json!([{ "id": 1, "name": "Unused", "meditation_count": 0 }])
+        serde_json::json!({
+            "items": [{ "id": 1, "name": "Unused", "meditation_count": 0 }],
+            "next": null
+        })
     );
 }

@@ -21,10 +21,14 @@ async fn lists_favorite_programs_in_name_order_and_only_the_callers() {
     deps.program_favorites.add(user_b(), p3, now).await.unwrap();
 
     let listed = service(&deps)
-        .handle(ListFavoriteProgramsQuery { user_id: user_a() })
+        .handle(ListFavoriteProgramsQuery {
+            user_id: user_a(),
+            limit: Default::default(),
+            after: None,
+        })
         .await
         .unwrap();
 
-    let titles: Vec<&str> = listed.iter().map(|p| p.title.as_str()).collect();
+    let titles: Vec<&str> = listed.items.iter().map(|p| p.title.as_str()).collect();
     assert_eq!(titles, vec!["Alpha Program", "Beta Program"]);
 }

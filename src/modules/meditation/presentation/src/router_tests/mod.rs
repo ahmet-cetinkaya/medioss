@@ -8,6 +8,7 @@ mod description;
 mod favorite_ids_unavailable;
 mod helpers;
 mod library;
+mod library_pages;
 mod listening;
 mod program_pages;
 mod reorder;
