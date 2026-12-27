@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use kernel::{Continuation, Page};
 
 use super::list_notes_query::ListNotesQuery;
@@ -51,18 +52,24 @@ impl QueryHandler<ListNotesQuery> for ListNotesQueryHandler {
             .await
             .map_err(ApplicationError::Repository)?;
         Ok(Page::take(remaining, limit, |note| {
-            Continuation::new([note.id.to_string()])
+            Continuation::new([note.created_at.to_rfc3339(), note.id.to_string()])
         }))
     }
 }
 
-fn note_key(after: Option<&Continuation>) -> Result<Option<i64>, ApplicationError> {
+fn note_key(
+    after: Option<&Continuation>,
+) -> Result<Option<(DateTime<Utc>, i64)>, ApplicationError> {
     let Some(continuation) = after else {
         return Ok(None);
     };
     let unreadable = || ApplicationError::InvalidInput("unreadable list continuation");
-    let [id] = continuation.fields().map_err(|_| unreadable())?;
-    id.parse().map(Some).map_err(|_| unreadable())
+    let [created_at, id] = continuation.fields().map_err(|_| unreadable())?;
+    let created_at = DateTime::parse_from_rfc3339(created_at).map_err(|_| unreadable())?;
+    Ok(Some((
+        created_at.with_timezone(&Utc),
+        id.parse().map_err(|_| unreadable())?,
+    )))
 }
 
 #[cfg(test)]

@@ -1,10 +1,11 @@
 import type {
   Category,
-  Meditation,
   Program,
   ProgramState,
   ContinueProgram,
   RecentProgram,
+  MoveDirection,
+  ProgramDetail,
 } from "./meditation-types";
 import type { Page } from "./page";
 import { request } from "./request";
@@ -61,19 +62,14 @@ export function programGroupsUrl(state?: ProgramState): string {
   return withParameters(`${PROGRAMS}/groups`, parameters);
 }
 
-export async function fetchProgram(id: number): Promise<Program> {
-  return request<Program>(`/api/meditation/programs/${id}`, undefined, {
+export async function fetchProgram(id: number): Promise<ProgramDetail> {
+  return request<ProgramDetail>(`/api/meditation/programs/${id}`, undefined, {
     action: "program.load",
   });
 }
 
-export async function fetchProgramMembers(id: number): Promise<Meditation[]> {
-  return request<Meditation[]>(
-    `/api/meditation/programs/${id}/members`,
-    undefined,
-    { action: "program.members.load" },
-  );
-}
+/** A program's meditations in program order, in batches, with their total. */
+export const programMembersUrl = (id: number) => `${PROGRAMS}/${id}/members`;
 
 export async function fetchContinueProgram(): Promise<ContinueProgram | null> {
   return (
@@ -189,19 +185,22 @@ export async function removeMember(
   );
 }
 
-export async function reorderProgramMeditations(
+/** One place up or down. `neighborId` is the member seen beside it, `null`
+ *  when that one was not loaded; refused (409) when it no longer is. */
+export async function moveMember(
   programId: number,
-  meditationIds: number[],
-): Promise<number[]> {
-  const result = await request<{ meditation_ids: number[] }>(
-    `/api/meditation/programs/${programId}/meditations/order`,
+  meditationId: number,
+  direction: MoveDirection,
+  neighborId: number | null,
+): Promise<void> {
+  await request(
+    `/api/meditation/programs/${programId}/members/${meditationId}/move`,
     {
-      method: "PUT",
-      body: JSON.stringify({ meditation_ids: meditationIds }),
+      method: "POST",
+      body: JSON.stringify({ direction, neighbor_id: neighborId }),
     },
-    { action: "program.members.reorder" },
+    { action: "program.member.move" },
   );
-  return result.meditation_ids;
 }
 
 /** The signed-in user's favorite programs, by title, in batches. */

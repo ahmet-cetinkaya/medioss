@@ -8,6 +8,7 @@
     type Program,
   } from "$lib/api/meditation";
   import { type Failure } from "$lib/components/dialogs/form-dialog.svelte";
+  import LoadMore from "$lib/components/content/load-more.svelte";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import AppIcon from "$lib/components/icons/app-icon.svelte";
@@ -18,6 +19,7 @@
   import { actionMessages } from "$lib/i18n/common.messages";
   import { formatDuration } from "$lib/i18n/formatting/duration-format";
   import { locale, t } from "$lib/i18n/locale.svelte";
+  import type { PagedList } from "$lib/list/paged-list.svelte";
   import { playerHref } from "$lib/navigation/routes";
   import { meditationAdminMessages as m } from "./admin.messages";
 
@@ -26,7 +28,7 @@
     selected,
     categories,
     members,
-    membersFailure,
+    addedOutOfView,
     reordering,
     reorderFailure,
     memberFailure,
@@ -49,8 +51,9 @@
     id: string;
     selected: Program | null;
     categories: Category[];
-    members: Meditation[] | null;
-    membersFailure: boolean;
+    members: PagedList<Meditation>;
+    /** The name of an added meditation that is not in the loaded part. */
+    addedOutOfView: string | null;
     reordering: boolean;
     reorderFailure: Failure | null;
     memberFailure: Failure | null;
@@ -143,14 +146,13 @@
     </div>
     {@render failureMessage(reorderFailure)}
     {@render failureMessage(memberFailure)}
+    {#if addedOutOfView}
+      <InlineMessage tone="info" class="mb-3">
+        {t(m.savedMeditationOutOfView, { title: addedOutOfView })}
+      </InlineMessage>
+    {/if}
     <RegionState
-      status={membersFailure
-        ? "error"
-        : !members
-          ? "loading"
-          : members.length
-            ? "ready"
-            : "empty"}
+      status={members.status}
       minHeight="8rem"
       errorMessage={t(m.membersLoadFailed)}
       onRetry={onRetryMembers}
@@ -158,7 +160,7 @@
       emptyText={t(m.noMembersText)}
     >
       <ol class="grid grid-cols-1 gap-3">
-        {#each members ?? [] as meditation, index (meditation.id)}
+        {#each members.items as meditation, index (meditation.id)}
           <li
             id="{id}-row-{meditation.id}"
             class="flex flex-wrap items-center gap-2 rounded-tile bg-surface-solid/50 p-2 ps-4"
@@ -175,7 +177,7 @@
                 )}
                 · {t(m.positionOf, {
                   position: index + 1,
-                  total: members?.length ?? 0,
+                  total: members.total ?? members.items.length,
                 })}
               </span>
               <span class="text-sm break-words text-ink-body">
@@ -208,7 +210,9 @@
                 variant="ghost"
                 size="icon-sm"
                 data-move="down"
-                disabled={index === (members?.length ?? 0) - 1 || reordering}
+                disabled={(members.next === null &&
+                  index === members.items.length - 1) ||
+                  reordering}
                 aria-label={t(m.moveDown, { name: meditation.name })}
                 onclick={() => onMove(index, 1)}
               >
@@ -270,6 +274,13 @@
           </li>
         {/each}
       </ol>
+      <div class="mt-4">
+        <LoadMore
+          list={members}
+          name={selected ? t(m.meditationsOf, { title: selected.title }) : ""}
+          automatic
+        />
+      </div>
     </RegionState>
   {:else}
     <p class="text-sm text-ink-muted">{t(m.pickProgram)}</p>

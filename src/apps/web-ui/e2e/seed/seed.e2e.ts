@@ -196,7 +196,7 @@ test("seed a fresh instance through the API", async () => {
           result[key].push({ id: meditation.id, name: meditation.name });
         }
       }
-      const members = await getJson<Meditation[]>(
+      const members = await getAllItems<Meditation>(
         admin,
         `/api/meditation/programs/${programs.withCover.id}/members`,
       );

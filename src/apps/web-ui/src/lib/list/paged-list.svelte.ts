@@ -48,7 +48,9 @@ export class PagedList<T> {
 
   get status(): ListStatus {
     if (!this.loaded) return this.failure ? "error" : "loading";
-    return this.items.length === 0 && this.next === null ? "empty" : "ready";
+    if (this.items.length > 0 || this.next !== null) return "ready";
+    // Nothing to show and the last read failed: an item may exist by now.
+    return this.failure ? "error" : "empty";
   }
 
   /** Starts the list at `url` over from its first batch. */
@@ -92,10 +94,11 @@ export class PagedList<T> {
 
   /** Reads the loaded part again after a change, without shrinking it first
    *  (FR-032). A complete list is read to its end again, so that an item added
-   *  to it does not push another one out. */
-  async reload(): Promise<void> {
+   *  to it does not push another one out. `further` reads that many more than
+   *  are loaded now, for an item that was added or moved past the end. */
+  async reload(further = 0): Promise<void> {
     const wasComplete = this.loaded && this.next === null;
-    const wanted = this.items.length;
+    const wanted = this.items.length && this.items.length + further;
     const generation = ++this.generation;
     const fresh = new BatchCollector(this.keyOf);
     this.loading = true;

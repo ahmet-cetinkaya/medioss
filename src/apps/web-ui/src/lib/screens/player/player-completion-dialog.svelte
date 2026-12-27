@@ -12,7 +12,7 @@
 <script lang="ts">
   import {
     createNote,
-    fetchNotes,
+    fetchNewestNote,
     updateNote,
     type Note,
   } from "$lib/api/meditation";
@@ -50,15 +50,9 @@
     existing = null;
     saveDone = false;
     let current = true;
-    fetchNotes(meditationId)
-      .then((notes) => {
-        if (!current || notes.length === 0) return;
-        const newest = notes.reduce((a, b) =>
-          Date.parse(b.created_at) > Date.parse(a.created_at) ||
-          (b.created_at === a.created_at && b.id > a.id)
-            ? b
-            : a,
-        );
+    fetchNewestNote(meditationId)
+      .then((newest) => {
+        if (!current || !newest) return;
         existing = newest;
         if (!draft) draft = newest.text;
       })

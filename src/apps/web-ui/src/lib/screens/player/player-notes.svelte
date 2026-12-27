@@ -6,14 +6,16 @@
   Loads on its own, so a playback failure never blocks it (FR-048).
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import {
     createNote,
     deleteNote,
-    fetchNotes,
+    notesUrl,
     type Note,
   } from "$lib/api/meditation";
   import { type ServerReason } from "$lib/api/server-reason";
-  import { failureMessage } from "$lib/api/failure";
+  import { failureMessage, reasonOf } from "$lib/api/failure";
+  import LoadMore from "$lib/components/content/load-more.svelte";
   import FeedItem from "$lib/components/content/feed-item.svelte";
   import ConfirmDialog from "$lib/components/dialogs/confirm-dialog.svelte";
   import { announce } from "$lib/components/feedback/announcer.svelte";
@@ -26,6 +28,7 @@
   import { formatDateTime } from "$lib/i18n/formatting/date-time-format";
   import { unreadableMessages } from "$lib/i18n/common.messages";
   import { locale, t } from "$lib/i18n/locale.svelte";
+  import { PagedList } from "$lib/list/paged-list.svelte";
   import { formatUnreadableDisplay } from "$lib/unreadable";
   import { playerMessages as m } from "./player.messages";
 
@@ -33,44 +36,24 @@
 
   let { meditationId, refresh = 0 }: Props = $props();
 
-  let notes = $state<Note[] | null>(null);
-  let failure = $state<ServerReason | null>(null);
+  const notes = new PagedList<Note>({ action: "notes.load" });
   let draft = $state("");
   let adding = $state(false);
   let addFailure = $state<ServerReason | null>(null);
   let pendingDelete = $state<Note | null>(null);
   let confirmOpen = $state(false);
   let input = $state<HTMLTextAreaElement | null>(null);
-  let request = 0;
-
-  const newestFirst = (list: Note[]) =>
-    [...list].sort(
-      (a, b) =>
-        Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
-    );
-
-  const status = $derived(
-    failure ? "error" : notes ? (notes.length ? "ready" : "empty") : "loading",
-  );
 
   const reasonText = (reason: ServerReason, fallback: typeof m.noteAddFailed) =>
     t(failureMessage(reason, fallback).message);
 
-  async function load(id: number) {
-    const current = ++request;
-    notes = null;
-    failure = null;
-    try {
-      const result = await fetchNotes(id);
-      if (current === request) notes = newestFirst(result);
-    } catch (error) {
-      if (current === request) failure = reasonOf(error);
-    }
-  }
-
   $effect(() => {
-    void refresh;
-    void load(meditationId);
+    const url = notesUrl(meditationId);
+    untrack(() => void notes.start(url));
+  });
+  // The completion dialog saved one.
+  $effect(() => {
+    if (refresh > 0) untrack(() => void notes.reload(1));
   });
 
   async function addNote(event: SubmitEvent) {
@@ -80,9 +63,10 @@
     adding = true;
     addFailure = null;
     try {
-      const created = await createNote(meditationId, text);
-      notes = newestFirst([created, ...(notes ?? [])]);
+      await createNote(meditationId, text);
+      // Cleared before the list is read again: the next note may be typed now.
       draft = "";
+      await notes.reload(1);
       announce(t(m.noteAdded));
     } catch (error) {
       addFailure = reasonOf(error);
@@ -100,7 +84,7 @@
     const note = pendingDelete;
     if (!note) return;
     await deleteNote(meditationId, note.id);
-    notes = (notes ?? []).filter((item) => item.id !== note.id);
+    await notes.reload();
     announce(t(m.noteDeleted));
   }
 </script>
@@ -140,15 +124,17 @@
   </form>
 
   <RegionState
-    {status}
+    status={notes.status}
     minHeight="8rem"
-    errorMessage={failure ? reasonText(failure, m.notesLoadFailed) : undefined}
-    onRetry={() => void load(meditationId)}
+    errorMessage={notes.failure
+      ? reasonText(notes.failure, m.notesLoadFailed)
+      : undefined}
+    onRetry={() => void notes.loadMore()}
     emptyTitle={t(m.notesEmptyTitle)}
     emptyText={t(m.notesEmptyText)}
   >
     <ul class="flex flex-col">
-      {#each notes ?? [] as note (note.id)}
+      {#each notes.items as note (note.id)}
         <FeedItem
           as="li"
           source={t(m.noteSource)}
@@ -165,6 +151,9 @@
         </FeedItem>
       {/each}
     </ul>
+    <div class="mt-4">
+      <LoadMore list={notes} name={t(m.notesHeading)} automatic />
+    </div>
   </RegionState>
 </Panel>
 

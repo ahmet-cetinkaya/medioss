@@ -13,11 +13,11 @@
   import {
     fetchCategoryChoices,
     fetchProgram,
-    fetchProgramMembers,
+    moveMember,
+    programMembersUrl,
     libraryUrl,
     programsUrl,
     fetchAdminTags,
-    reorderProgramMeditations,
     type Meditation,
     type Program,
     type AdminTag,
@@ -51,7 +51,6 @@
   import DetailPanel from "./meditations-detail-panel.svelte";
   import {
     parseProgramId,
-    swapped,
     type CategoryFilter,
     type MeditationsData,
   } from "./meditations-logic";
@@ -178,31 +177,22 @@
       : (data?.categories.find((category) => category.id === categoryId)
           ?.program_count ?? 0);
 
-  // Members of the selected program.
-  let members = $state<Meditation[] | null>(null);
-  let membersFailure = $state(false);
-  let membersRequest = 0;
+  // Members of the selected program, in batches.
+  const members = new PagedList<Meditation>({
+    action: "program.members.load",
+  });
   let detailHeading = $state<HTMLElement | null>(null);
   let programsHeading = $state<HTMLElement | null>(null);
   let categoriesHeading = $state<HTMLElement | null>(null);
 
-  async function loadMembers(reset = true) {
-    const programId = selectedId;
-    if (programId === null) return;
-    const current = ++membersRequest;
-    if (reset) members = null;
-    membersFailure = false;
-    try {
-      const list = await fetchProgramMembers(programId);
-      if (current === membersRequest) members = list;
-    } catch {
-      if (current === membersRequest) membersFailure = true;
-    }
+  async function loadMembers() {
+    if (selectedId !== null) await members.start(programMembersUrl(selectedId));
   }
 
   // Reload what a change touched, without shrinking the loaded part; also the
   // members when the changed program is open.
-  async function refresh(programId?: number) {
+  async function refresh(programId?: number, further = 0) {
+    addedMember = null;
     savedProgram = null;
     savedMeditation = null;
     await Promise.all([
@@ -212,7 +202,29 @@
       loadSelected(),
     ]);
     if (programId !== undefined && programId === selectedId)
-      await loadMembers(false);
+      await members.reload(further);
+  }
+
+  // A new meditation goes to the end of its program, so it is named until its
+  // batch loads (FR-034). One further is read in case the end was loaded.
+  let addedMember = $state<Pick<Meditation, "id" | "name"> | null>(null);
+  const addedMemberOutOfView = $derived(
+    addedMember &&
+      members.next !== null &&
+      !members.items.some((item) => item.id === addedMember?.id)
+      ? addedMember.name
+      : null,
+  );
+
+  async function refreshAfterAdd(
+    programId: number,
+    meditation: Pick<Meditation, "id" | "name">,
+  ) {
+    await refresh(programId, 1);
+    if (programId !== selectedId) return;
+    addedMember = meditation;
+    if (addedMemberOutOfView)
+      say(m.savedMeditationOutOfView, { title: meditation.name });
   }
 
   // A saved program that is not in the loaded part is named until it loads
@@ -257,6 +269,7 @@
     selected = program;
     reorderFailure = null;
     memberFailure = null;
+    addedMember = null;
     history.pushState(history.state, "", `/admin/meditations/${program.id}/`);
     void loadMembers();
     await tick();
@@ -268,8 +281,6 @@
     selected = null;
     selectedFailure = null;
     selectedRequest++;
-    members = null;
-    membersRequest++;
     history.pushState(history.state, "", "/admin/meditations/");
     await tick();
     programsHeading?.focus();
@@ -283,7 +294,7 @@
       selectedId = next;
       reorderFailure = null;
       memberFailure = null;
-      members = null;
+      addedMember = null;
       void loadSelected();
       if (next !== null) void loadMembers();
     };
@@ -291,7 +302,7 @@
     return () => window.removeEventListener("popstate", onPop);
   });
 
-  // Reorder (optimistic; reverted on failure).
+  // Reorder: one place at a time; the server says whether it still holds.
   let reordering = $state(false);
   let reorderFailure = $state<Failure | null>(null);
   // Failure of a member action; cleared on selection change.
@@ -308,35 +319,46 @@
       row?.querySelector<HTMLButtonElement>(
         `[data-move="${other}"]:not(:disabled)`,
       );
-    button?.focus();
+    // The row is gone when another admin removed the meditation.
+    (button ?? detailHeading)?.focus();
   }
 
   async function move(index: number, delta: -1 | 1) {
     const programId = selectedId;
-    const prev = members;
-    const target = index + delta;
-    if (programId === null || !prev || reordering) return;
-    if (target < 0 || target >= prev.length) return;
-    const next = swapped(prev, index, target);
-    const moved = next[target];
-    members = next;
+    const moved = members.items[index];
+    if (programId === null || !moved || reordering) return;
+    const neighbor = members.items[index + delta];
     reordering = true;
     reorderFailure = null;
+    let done = false;
     try {
-      await reorderProgramMeditations(
+      await moveMember(
         programId,
-        next.map((x) => x.id),
+        moved.id,
+        delta < 0 ? "up" : "down",
+        neighbor?.id ?? null,
       );
-      say(m.moved, { name: moved.name, position: target + 1 });
+      done = true;
     } catch (error) {
-      if (selectedId === programId) members = prev;
       reorderFailure = describeFailure(error);
-    } finally {
-      reordering = false;
+    }
+    // Refused or not, the order is read again, one further than before: the
+    // moved row may now stand past the loaded end.
+    if (selectedId === programId) await members.reload(1);
+    reordering = false;
+    const stillOpen = selectedId === programId;
+    if (done) {
+      // Others may have added or removed meditations: the list read again says
+      // where the moved one stands.
+      const at = stillOpen
+        ? members.items.findIndex((member) => member.id === moved.id)
+        : -1;
+      const position = (at < 0 ? index + delta : at) + 1;
+      say(m.moved, { name: moved.name, position });
     }
     // Keep keyboard focus on the moved row's button (DOM moves can drop it).
     await tick();
-    focusMovedRow(moved.id, delta);
+    if (stillOpen) focusMovedRow(moved.id, delta);
   }
 
   let categoryDialogs = $state<ReturnType<typeof CategoryDialogs>>();
@@ -431,7 +453,7 @@
           {selected}
           categories={data.categories}
           {members}
-          {membersFailure}
+          addedOutOfView={addedMemberOutOfView}
           {reordering}
           {reorderFailure}
           {memberFailure}
@@ -443,7 +465,7 @@
           onDelete={(program) => programDialogs?.askDelete(program)}
           onAddMeditation={(program) =>
             void addMeditationDialogs?.askAdd(program)}
-          onRetryMembers={() => void loadMembers()}
+          onRetryMembers={() => void members.loadMore()}
           onMove={(index, delta) => void move(index, delta)}
           onEditDescription={(meditation) =>
             memberDialogs?.askEditDescription(meditation)}
@@ -493,10 +515,10 @@
 <AddMeditationDialogs
   bind:this={addMeditationDialogs}
   {id}
-  onChanged={refresh}
+  onAdded={refreshAfterAdd}
 />
 
-<UploadDialog bind:this={uploadDialog} {id} onUploaded={refresh} />
+<UploadDialog bind:this={uploadDialog} {id} onUploaded={refreshAfterAdd} />
 
 <MemberDialogs
   bind:this={memberDialogs}

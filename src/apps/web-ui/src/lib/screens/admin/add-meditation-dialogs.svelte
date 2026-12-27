@@ -20,11 +20,11 @@
 
   let {
     id,
-    onChanged,
+    onAdded,
   }: {
     id: string;
-    /** Reload after a change; `programId` names the program that changed. */
-    onChanged: (programId?: number) => Promise<void>;
+    /** Reload after `meditation` was added to the end of a program. */
+    onAdded: (programId: number, meditation: Meditation) => Promise<void>;
   } = $props();
 
   // --- Add a meditation to a program (from the program side). ---
@@ -48,7 +48,7 @@
       await addMember(program.id, meditation.id);
       say(m.addedToProgram, { name: meditation.name, title: program.title });
       addOpen = false;
-      await onChanged(program.id);
+      await onAdded(program.id, meditation);
     } catch (error) {
       addFailure = describeFailure(error);
     } finally {
@@ -77,7 +77,7 @@
       await addMember(program.id, meditation.id);
       say(m.addedToProgram, { name: meditation.name, title: program.title });
       assignOpen = false;
-      await onChanged(program.id);
+      await onAdded(program.id, meditation);
     } catch (error) {
       assignFailure = describeFailure(error);
     } finally {

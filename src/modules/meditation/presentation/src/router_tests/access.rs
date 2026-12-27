@@ -99,14 +99,22 @@ async fn unknown_ids_are_404_for_every_authenticated_reader() {
 #[tokio::test]
 async fn cross_origin_writes_are_rejected() {
     let app = app();
-    let request = Request::builder()
-        .method("POST")
-        .uri("/meditation/categories")
-        .header("origin", "http://evil.example")
-        .header("content-type", "application/json")
-        .extension(admin_actor())
-        .body(Body::from("{\"name\":\"X\"}"))
-        .unwrap();
-    let response = app.router.clone().oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    for (uri, body) in [
+        ("/meditation/categories", r#"{"name":"X"}"#),
+        (
+            "/meditation/programs/1/members/1/move",
+            r#"{"direction":"up","neighbor_id":null}"#,
+        ),
+    ] {
+        let request = Request::builder()
+            .method("POST")
+            .uri(uri)
+            .header("origin", "http://evil.example")
+            .header("content-type", "application/json")
+            .extension(admin_actor())
+            .body(Body::from(body))
+            .unwrap();
+        let response = app.router.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{uri}");
+    }
 }

@@ -35,7 +35,7 @@ impl NoteRepository for FakeNoteRepository {
         &self,
         user_id: UserId,
         meditation_id: i64,
-        older_than: Option<i64>,
+        older_than: Option<(DateTime<Utc>, i64)>,
         count: usize,
     ) -> Result<Vec<Note>, String> {
         let mut rows: Vec<Note> = self
@@ -45,10 +45,10 @@ impl NoteRepository for FakeNoteRepository {
             .unwrap()
             .iter()
             .filter(|note| note.user_id == user_id && note.meditation_id == meditation_id)
-            .filter(|note| older_than.is_none_or(|id| note.id < id))
+            .filter(|note| older_than.is_none_or(|key| (note.created_at, note.id) < key))
             .cloned()
             .collect();
-        rows.sort_by_key(|note| std::cmp::Reverse(note.id));
+        rows.sort_by_key(|note| std::cmp::Reverse((note.created_at, note.id)));
         rows.truncate(count);
         Ok(rows)
     }

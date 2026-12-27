@@ -71,6 +71,17 @@ export interface Program {
   favorite: boolean;
 }
 
+/** What a program's main button does; decided by the server from every member. */
+export type PrimaryAction =
+  | { kind: "start" | "continue" | "play_again"; meditation_id: number }
+  | { kind: "unavailable"; meditation_id: null };
+
+export interface ProgramDetail extends Program {
+  primary_action: PrimaryAction;
+}
+
+export type MoveDirection = "up" | "down";
+
 export interface Note {
   id: number;
   text: string;
@@ -104,6 +115,8 @@ export interface UserStatistics {
 export interface ContinueProgram {
   program: Program;
   meditation_id: number;
+  /** null when the meditation could not be read. */
+  meditation_name: string | null;
 }
 
 export interface RecentProgram {

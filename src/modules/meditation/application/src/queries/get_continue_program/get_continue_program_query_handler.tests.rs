@@ -1,7 +1,7 @@
 use crate::ports::PlaybackStateRepository;
 use crate::ports::QueryHandler;
 use crate::queries::get_continue_program::{
-    GetContinueProgramQuery, GetContinueProgramQueryHandler,
+    ContinueProgram, GetContinueProgramQuery, GetContinueProgramQueryHandler,
 };
 use crate::test_support::{user_a, TestDeps};
 
@@ -68,4 +68,27 @@ async fn continue_program_falls_back_past_a_deleted_meditations_touch() {
         .expect("query")
         .expect("some");
     assert_eq!(found.meditation_id, live.id());
+}
+
+#[tokio::test]
+async fn a_finished_meditation_leads_to_the_next_unfinished_one() {
+    let deps = TestDeps::new();
+    let program = deps.seed_program("Morning").await;
+    let first = deps.seed_meditation_in(program, "M1").await;
+    let second = deps.seed_meditation_in(program, "M2").await;
+    let third = deps.seed_meditation_in(program, "M3").await;
+    let query = || GetContinueProgramQuery { user_id: user_a() };
+    let finish = |id| deps.playback.set_completed(user_a(), id, true);
+
+    finish(second.id()).await.expect("finish second");
+    let after_one = service(&deps).handle(query()).await.expect("query");
+    finish(first.id()).await.expect("finish first");
+    let after_two = service(&deps).handle(query()).await.expect("query");
+    finish(third.id()).await.expect("finish third");
+    let after_all = service(&deps).handle(query()).await.expect("query");
+
+    let named = |found: Option<ContinueProgram>| found.expect("some").meditation_id;
+    assert_eq!(named(after_one), first.id());
+    assert_eq!(named(after_two), third.id());
+    assert_eq!(named(after_all), first.id());
 }

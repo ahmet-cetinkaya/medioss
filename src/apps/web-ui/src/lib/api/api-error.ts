@@ -44,7 +44,7 @@ export type ApiAction =
   | "program.members.load"
   | "program.member.add"
   | "program.member.remove"
-  | "program.members.reorder"
+  | "program.member.move"
   | "program.category"
   | "program.create"
   | "program.update"

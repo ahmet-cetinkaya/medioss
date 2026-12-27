@@ -212,3 +212,35 @@ describe("PagedList", () => {
     expect(calls).toEqual([{ path: "/api/items", continuation: "b" }]);
   });
 });
+
+describe("PagedList after an add or a move", () => {
+  test("reads one item further than the loaded part when asked", async () => {
+    const limits: (string | null)[] = [];
+    serve((call) => {
+      const limit = new URL(call.path, "http://test").searchParams.get("limit");
+      limits.push(limit);
+      return batch(limit === null ? [1, 2, 3] : [1, 2, 3, 4], "d");
+    });
+    const list = new PagedList<Item>();
+    await list.start("/api/items");
+
+    await list.reload(1);
+
+    expect(limits).toEqual([null, "4"]);
+  });
+
+  test("says error, not empty, when an emptied list cannot be read", async () => {
+    let failing = false;
+    serve(() =>
+      failing ? new Response(null, { status: 500 }) : batch([], null),
+    );
+    const list = new PagedList<Item>();
+    await list.start("/api/items");
+    expect(list.status).toBe("empty");
+
+    failing = true;
+    await list.reload(1);
+
+    expect(list.status).toBe("error");
+  });
+});

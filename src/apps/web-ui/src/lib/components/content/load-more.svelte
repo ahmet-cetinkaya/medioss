@@ -26,9 +26,12 @@
     name: string;
     automatic?: boolean;
     row?: boolean;
+    /** Said before each batch's message, which would otherwise cut off what
+     *  the screen announced just before it (FR-023). */
+    summary?: string;
   };
 
-  let { list, name, automatic = false, row = false }: Props = $props();
+  let { list, name, automatic = false, row = false, summary }: Props = $props();
 
   let wrapper = $state<HTMLElement | null>(null);
   let endText = $state<HTMLElement | null>(null);
@@ -73,8 +76,10 @@
     };
     const leave = (event: Event) => {
       const next = (event as FocusEvent).relatedTarget as Element | null;
-      // A menu or dialog of an item is drawn at the end of the page.
-      if (next?.closest("[data-dialog-portal]")) return;
+      // A menu or dialog of an item is drawn at the end of the page. A dialog
+      // that holds the whole list is not one of those.
+      const portal = next?.closest("[data-dialog-portal]");
+      if (portal && !portal.contains(scope)) return;
       if (!scope.contains(next)) keyboardInside = false;
     };
     scope.addEventListener("focusin", enter);
@@ -92,8 +97,15 @@
         announce(t(failureMessage(list.failure, m.loadFailed).message));
       return;
     }
-    const loaded = t(m.loaded, { count: added });
-    announce(list.next === null ? `${loaded}. ${t(m.endOfList)}` : loaded);
+    announce(
+      [
+        summary,
+        t(m.loaded, { count: added }),
+        list.next === null && t(m.endOfList),
+      ]
+        .filter(Boolean)
+        .join(". "),
+    );
   }
 
   // Observing again after every batch also fills a visible area that the

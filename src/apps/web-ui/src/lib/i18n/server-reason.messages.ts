@@ -53,9 +53,13 @@ export const serverReasonMessages = defineMessages({
     en: "This category still contains articles. Move or delete them first.",
     tr: "Bu kategoride hâlâ yazılar var. Önce onları taşıyın veya silin.",
   },
-  reorderMismatch: {
-    en: "This program's meditations changed. Reload and try again.",
-    tr: "Bu programın meditasyonları değişti. Sayfayı yenileyip tekrar deneyin.",
+  memberGone: {
+    en: "That meditation is no longer in the program, so nothing was moved.",
+    tr: "Bu meditasyon artık programda değil, bu yüzden hiçbir şey taşınmadı.",
+  },
+  neighborChanged: {
+    en: "The order changed meanwhile, so nothing was moved. Try again.",
+    tr: "Sıra bu arada değişti, bu yüzden hiçbir şey taşınmadı. Tekrar deneyin.",
   },
   duplicateName: {
     en: "That name is already in use.",

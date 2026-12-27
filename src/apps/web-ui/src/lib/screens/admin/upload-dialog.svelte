@@ -21,7 +21,10 @@
     onUploaded,
   }: {
     id: string;
-    onUploaded: (programId: number) => Promise<void>;
+    onUploaded: (
+      programId: number,
+      meditation: { id: number; name: string },
+    ) => Promise<void>;
   } = $props();
 
   let open = $state(false);
@@ -58,7 +61,7 @@
       description.trim() || null,
     );
     say(m.uploaded, { name: meditation.name });
-    await onUploaded(programId);
+    await onUploaded(programId, meditation);
   }
 </script>
 
