@@ -172,6 +172,7 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
         list_program_members: Arc::new(ListProgramMembersQueryHandler::new(
             programs.clone(),
             memberships.clone(),
+            tags.clone(),
         )),
         add_member: Arc::new(AddMemberCommandHandler::new(
             meditations.clone(),
@@ -306,6 +307,8 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
         list_favorite_programs: Arc::new(ListFavoriteProgramsQueryHandler::new(
             programs.clone(),
             program_favorites.clone(),
+            memberships.clone(),
+            playback.clone(),
         )),
         list_favorite_program_ids: Arc::new(ListFavoriteProgramIdsQueryHandler::new(
             program_favorites,
@@ -441,18 +444,33 @@ pub(crate) async fn seed_search_library(app: &TestApp) {
     memberships.add(home, 5, now).await.unwrap();
 }
 
+/// Every item of the list at `uri`, batch by batch.
+pub(crate) async fn whole_list(
+    app: &TestApp,
+    actor: kernel::Actor,
+    uri: &str,
+) -> Vec<serde_json::Value> {
+    let mut items = Vec::new();
+    let mut next: Option<String> = None;
+    loop {
+        let headers = next
+            .as_deref()
+            .map(|text| vec![("list-cursor", text)])
+            .unwrap_or_default();
+        let (status, _, body) =
+            call(app, Some(actor.clone()), "GET", uri, headers, Body::empty()).await;
+        assert_eq!(status, StatusCode::OK, "{uri}");
+        let batch: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        items.extend(batch["items"].as_array().expect("items").iter().cloned());
+        match batch["next"].as_str() {
+            Some(text) => next = Some(text.to_owned()),
+            None => return items,
+        }
+    }
+}
+
 pub(crate) async fn library_q(app: &TestApp, query: &str) -> Vec<serde_json::Value> {
-    let (status, _, body) = call(
-        app,
-        Some(member_actor()),
-        "GET",
-        &format!("/meditation/library{query}"),
-        vec![],
-        Body::empty(),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
-    serde_json::from_slice(&body).unwrap()
+    whole_list(app, member_actor(), &format!("/meditation/library{query}")).await
 }
 
 pub(crate) async fn seed_meditation(app: &TestApp) -> meditation_domain::Meditation {

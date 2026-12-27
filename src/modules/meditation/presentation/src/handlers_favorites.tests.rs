@@ -17,9 +17,7 @@ async fn put_favorite(app: &TestApp, actor: kernel::Actor, id: i64) -> StatusCod
 }
 
 async fn list_favorites(app: &TestApp, actor: kernel::Actor) -> Vec<serde_json::Value> {
-    let (status, _, body) = json_body(app, Some(actor), "GET", "/meditation/favorites", "").await;
-    assert_eq!(status, StatusCode::OK);
-    serde_json::from_slice(&body).unwrap()
+    whole_list(app, actor, "/meditation/favorites").await
 }
 
 async fn detail(app: &TestApp, actor: kernel::Actor, id: i64) -> serde_json::Value {
@@ -41,9 +39,7 @@ async fn favoriting_returns_204_and_marks_the_detail_and_library() {
         detail(&app, member_actor(), meditation.id()).await["favorite"],
         true
     );
-    let (_, _, body) =
-        json_body(&app, Some(member_actor()), "GET", "/meditation/library", "").await;
-    let library: Vec<serde_json::Value> = serde_json::from_slice(&body).unwrap();
+    let library = library_q(&app, "").await;
     assert_eq!(library[0]["favorite"], true);
 }
 
@@ -177,7 +173,7 @@ async fn the_favorites_route_is_not_swallowed_by_the_detail_route() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
-        serde_json::json!([])
+        serde_json::json!({"items": [], "next": null})
     );
 }
 
@@ -297,16 +293,7 @@ async fn put_program_favorite(app: &TestApp, actor: kernel::Actor, id: i64) -> S
 }
 
 async fn list_favorite_programs(app: &TestApp, actor: kernel::Actor) -> Vec<serde_json::Value> {
-    let (status, _, body) = json_body(
-        app,
-        Some(actor),
-        "GET",
-        "/meditation/programs/favorites",
-        "",
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
-    serde_json::from_slice(&body).unwrap()
+    whole_list(app, actor, "/meditation/programs/favorites").await
 }
 
 async fn program_detail(app: &TestApp, actor: kernel::Actor, id: i64) -> serde_json::Value {
@@ -421,7 +408,7 @@ async fn the_program_favorites_route_is_not_swallowed_by_the_program_detail_rout
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
-        serde_json::json!([])
+        serde_json::json!({"items": [], "next": null})
     );
 }
 

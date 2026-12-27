@@ -154,3 +154,16 @@ The 583 ms is one run of five and its cause was not checked.
 - **SC-002** (first programs within 1.5 s), **SC-003** (at most 80 cards before scroll) and **SC-013** (each batch within 1 s) are met for programs.
 - **SC-004** (no wait over 200 ms, the longest wait of each run counts): 29 of 30, one outlier at browser start (359 ms, large data, overview). It is the first page a freshly started browser opens; the last measurement of this spec opens another page first and records that. A separate run of 10 browser starts shows the same without a list: a page without any list (`/about/`) opened first waits 191 to 342 ms, the Library opened first 142 to 275 ms, and the page opened second 17 to 33 ms. No task on the list pages took longer than 51 ms.
 - Not measured: a slower processor, Zen Browser, real images, a network between browser and server.
+
+## After paging, search, tags and favorites (PR 2, 2026-12-27)
+
+Release build of PR 2, headless Chromium with the graphics card, 1440×900, large data set as above plus one tag on 400 meditations and 120 favorite meditations. Each view is scrolled with the mouse wheel to its end. A batch is timed from its request to its cards being on the page. Median of 5 runs, worst run in brackets.
+
+| View | Matches | Shown | Cards before scroll | Slowest further batch |
+| --- | --- | --- | --- | --- |
+| Search (`meditation 1`) | 2,356 | 0.81 s (0.86) | 50 | 237 ms (384) |
+| Tag filter | 400 | 0.80 s (0.81) | 50 | 78 ms (131) |
+| Favorites | 120 | 0.80 s (0.82) | 50 | 32 ms (66) |
+
+- **SC-013** (each batch within 1 s) is met for the Library search, the tag filter and the favorites.
+- Not measured: the article search (PR 5), a progress state on this run (measured with PR 1), a slower processor, Zen Browser.

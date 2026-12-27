@@ -37,6 +37,10 @@ pub trait TagRepository: Send + Sync {
     /// Lists every tag by name (Turkish alphabet order), then by id.
     async fn list_all(&self) -> Result<Vec<Tag>, String>;
 
+    /// Every tag in list order, and the index of the first one after the
+    /// given name and id, which need not exist any more.
+    async fn list_after(&self, after: Option<(&str, i64)>) -> Result<(Vec<Tag>, usize), String>;
+
     /// Deletes a tag and every link to it in one transaction, so no link
     /// outlives its tag; `false` when the identifier is unknown.
     async fn delete(&self, id: i64) -> Result<bool, String>;

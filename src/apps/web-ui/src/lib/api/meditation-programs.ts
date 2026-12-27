@@ -204,11 +204,8 @@ export async function reorderProgramMeditations(
   return result.meditation_ids;
 }
 
-export async function fetchFavoritePrograms(): Promise<Program[]> {
-  return request<Program[]>("/api/meditation/programs/favorites", undefined, {
-    action: "programFavorites.load",
-  });
-}
+/** The signed-in user's favorite programs, by title, in batches. */
+export const FAVORITE_PROGRAMS_URL = "/api/meditation/programs/favorites";
 
 export async function favoriteProgram(id: number): Promise<void> {
   await request(

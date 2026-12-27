@@ -93,6 +93,11 @@ export const meditationAdminMessages = defineMessages({
     tr: "Kategori: {category}",
   },
   programsHeading: { en: "Programs", tr: "Programlar" },
+  meditationsName: { en: "Meditations", tr: "Meditasyonlar" },
+  savedMeditationOutOfView: {
+    en: "“{title}” was saved. It is not among the meditations loaded here.",
+    tr: "“{title}” kaydedildi. Burada yüklenen meditasyonlar arasında değil.",
+  },
   savedOutOfView: {
     en: "“{title}” was saved. It is not among the programs loaded here.",
     tr: "“{title}” kaydedildi. Burada yüklenen programlar arasında değil.",

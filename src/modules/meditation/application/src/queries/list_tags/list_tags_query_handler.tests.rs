@@ -26,10 +26,11 @@ async fn lists_every_tag_with_its_count_including_unused_ones() {
         .unwrap()
         .extend([(1, sleep.id), (2, sleep.id)]);
     let listed = ListTagsQueryHandler::new(deps.tags.clone())
-        .handle(ListTagsQuery)
+        .handle(ListTagsQuery::default())
         .await
         .unwrap();
     let rows: Vec<(&str, usize)> = listed
+        .items
         .iter()
         .map(|tag| (tag.name.as_str(), tag.meditation_count))
         .collect();

@@ -86,6 +86,23 @@ impl MeditationRepository for SeaOrmMeditationRepository {
         Ok(meditations)
     }
 
+    async fn list_after(
+        &self,
+        after: Option<(&str, i64)>,
+    ) -> Result<(Vec<Meditation>, usize), String> {
+        let meditations = self.list_all().await?;
+        let start = after.map_or(0, |(name, id)| {
+            name_order::first_after_name(
+                &meditations,
+                name,
+                &id,
+                |meditation| meditation.name(),
+                |meditation| meditation.id(),
+            )
+        });
+        Ok((meditations, start))
+    }
+
     async fn list_by_storage_prefix(&self, prefix: &str) -> Result<Vec<Meditation>, String> {
         // Escape SQL LIKE metacharacters in the prefix itself; the folder
         // name is generated (slug + hex suffix) and never user-controlled

@@ -11,12 +11,13 @@ use meditation_application::commands::rename_meditation::RenameMeditationCommand
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommand;
 use meditation_application::queries::get_daily_suggestion::GetDailySuggestionQuery;
 use meditation_application::queries::get_meditation_detail::GetMeditationDetailQuery;
-use meditation_application::queries::list_library::ListLibraryQuery;
+use meditation_application::queries::list_library::{LibraryMembership, ListLibraryQuery};
 
 use crate::meditation_response::{
     caller_favorite_ids, meditation_response, with_playback, MeditationResponse, ProgramLabel,
     ProgramSummary, TagLabel,
 };
+use crate::page_request::{page_limit, ListContinuation, PageResponse};
 use crate::{ensure_browser_origin, AdminActor, ApiError, CurrentActor, SharedDependencies};
 
 /// `GET /meditation/daily-suggestion` — today's suggested meditation, the
@@ -103,12 +104,34 @@ pub async fn rename_meditation(
     Ok(Json(meditation_response(&renamed)))
 }
 
-/// `GET /meditation/library` — the shared library, newest first.
+/// `GET /meditation/library` — one batch of the shared library, by name.
 #[derive(serde::Deserialize)]
 pub struct LibraryQuery {
     pub q: Option<String>,
     /// Comma-separated tag ids; entries that are not ids are dropped.
     pub tag: Option<String>,
+    /// `true` lists only meditations that belong to no program.
+    pub unassigned: Option<bool>,
+    /// Leaves out the meditations this program already holds.
+    pub not_in_program: Option<i64>,
+    pub limit: Option<usize>,
+}
+
+/// One batch of the library and the number of all matches.
+#[derive(serde::Serialize)]
+pub struct LibraryResponse {
+    #[serde(flatten)]
+    page: PageResponse<MeditationResponse>,
+    total: usize,
+}
+
+fn membership(query: &LibraryQuery) -> Result<LibraryMembership, ApiError> {
+    match (query.unassigned.unwrap_or(false), query.not_in_program) {
+        (true, Some(_)) => Err(ApiError::StatusCode(StatusCode::BAD_REQUEST)),
+        (true, None) => Ok(LibraryMembership::Unassigned),
+        (false, Some(program_id)) => Ok(LibraryMembership::NotInProgram(program_id)),
+        (false, None) => Ok(LibraryMembership::Any),
+    }
 }
 
 const MAX_QUERY_CHARS: usize = 200;
@@ -126,8 +149,9 @@ fn tag_ids(value: Option<&str>) -> Vec<i64> {
 pub async fn library(
     CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
+    ListContinuation(after): ListContinuation,
     axum::extract::Query(query): axum::extract::Query<LibraryQuery>,
-) -> Result<Json<Vec<MeditationResponse>>, ApiError> {
+) -> Result<Json<LibraryResponse>, ApiError> {
     let q = query.q.as_deref();
     if q.is_some_and(|q| q.chars().count() > MAX_QUERY_CHARS) {
         return Err(ApiError::StatusCode(StatusCode::BAD_REQUEST));
@@ -137,12 +161,15 @@ pub async fn library(
         .handle(ListLibraryQuery {
             query: q.map(str::to_owned),
             tag_ids: tag_ids(query.tag.as_deref()),
+            membership: membership(&query)?,
+            limit: page_limit(query.limit, kernel::PageLimit::DEFAULT)?,
+            after,
         })
         .await
         .map_err(ApiError::Application)?;
     let favorite_ids = caller_favorite_ids(&deps, actor.user_id()).await;
-    let mut responses = Vec::with_capacity(listed.len());
-    for entry in &listed {
+    let mut responses = Vec::with_capacity(listed.page.items.len());
+    for entry in &listed.page.items {
         let mut response = with_playback(
             deps.get_playback_state.as_ref(),
             actor.user_id(),
@@ -174,7 +201,13 @@ pub async fn library(
         );
         responses.push(response);
     }
-    Ok(Json(responses))
+    Ok(Json(LibraryResponse {
+        page: PageResponse {
+            items: responses,
+            next: listed.page.next.map(|next| next.encode()),
+        },
+        total: listed.total,
+    }))
 }
 
 /// `GET /meditation/{id}` — one meditation's metadata, with its home program

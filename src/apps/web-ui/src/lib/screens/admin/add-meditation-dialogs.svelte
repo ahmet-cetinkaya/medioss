@@ -4,7 +4,6 @@
 <script lang="ts">
   import {
     addMember,
-    fetchProgramMembers,
     type Meditation,
     type Program,
   } from "$lib/api/meditation";
@@ -12,27 +11,18 @@
   import * as Dialog from "$lib/components/ui/dialog/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
-  import { Input } from "$lib/components/ui/input/index.js";
   import { actionMessages } from "$lib/i18n/common.messages";
   import { t } from "$lib/i18n/locale.svelte";
   import { meditationAdminMessages as m } from "./admin.messages";
-  import { foldForSearch } from "./meditations-logic";
   import { say } from "./meditations-say";
   import MeditationPickerList from "./meditation-picker-list.svelte";
   import { describeFailure } from "$lib/components/dialogs/form-dialog.svelte";
 
   let {
     id,
-    library,
-    selectedId,
-    members,
     onChanged,
   }: {
     id: string;
-    library: Meditation[];
-    selectedId: number | null;
-    /** Loaded members of the selected program, reused to skip a fetch. */
-    members: Meditation[] | null;
     /** Reload after a change; `programId` names the program that changed. */
     onChanged: (programId?: number) => Promise<void>;
   } = $props();
@@ -40,21 +30,12 @@
   // --- Add a meditation to a program (from the program side). ---
   let addOpen = $state(false);
   let addTarget = $state<Program | null>(null);
-  let addSearch = $state("");
-  let addCandidates = $state<Meditation[]>([]);
   let addBusy = $state(false);
   let addFailure = $state<ReturnType<typeof describeFailure> | null>(null);
 
-  export async function askAdd(program: Program) {
+  export function askAdd(program: Program) {
     addTarget = program;
-    addSearch = "";
     addFailure = null;
-    const inProgram =
-      program.id === selectedId && members
-        ? members
-        : await fetchProgramMembers(program.id).catch(() => []);
-    const taken = new Set(inProgram.map((x) => x.id));
-    addCandidates = library.filter((x) => !taken.has(x.id));
     addOpen = true;
   }
 
@@ -117,25 +98,18 @@
       <Dialog.Description>{addTarget?.title}</Dialog.Description>
     </Dialog.Header>
     <div class="grid grid-cols-1 gap-3">
-      <Input
-        id="{id}-add-search"
-        type="search"
-        bind:value={addSearch}
-        placeholder={t(m.searchMeditationsLabel)}
-        aria-label={t(m.searchMeditationsLabel)}
-      />
-      <p class="text-sm text-ink-muted">{t(m.addFromLibraryHint)}</p>
       {#if addFailure}
         <InlineMessage tone="error" role="alert">
           {t(addFailure.message, addFailure.params)}
         </InlineMessage>
       {/if}
-      <MeditationPickerList
-        listId="{id}-add-list"
-        meditations={addCandidates}
-        search={addSearch}
-        onPick={(meditation) => void runAdd(meditation)}
-      />
+      {#if addTarget}
+        <MeditationPickerList
+          id="{id}-add"
+          programId={addTarget.id}
+          onPick={(meditation) => void runAdd(meditation)}
+        />
+      {/if}
     </div>
     <Dialog.Footer>
       <Button

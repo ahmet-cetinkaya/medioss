@@ -1,7 +1,7 @@
 //! Tag handlers (spec 0014): the admin manages tags and a meditation's tags,
 //! members read the tags the Library offers. Management routes are admin-gated.
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     Json,
 };
@@ -14,6 +14,7 @@ use meditation_application::queries::list_tags::ListTagsQuery;
 use serde::{Deserialize, Serialize};
 
 use crate::meditation_response::TagLabel;
+use crate::page_request::{page_limit, ListContinuation, ListParameters, PageResponse};
 use crate::{ensure_browser_origin, AdminActor, ApiError, CurrentActor, SharedDependencies};
 
 #[derive(Deserialize)]
@@ -33,26 +34,27 @@ pub struct AdminTagResponse {
     pub meditation_count: usize,
 }
 
-/// `GET /meditation/tags` — admin list: every tag, unused ones included.
+/// `GET /meditation/tags` — admin list: one batch of every tag, unused ones
+/// included.
 pub async fn tags(
     AdminActor(_actor): AdminActor,
     State(deps): State<SharedDependencies>,
-) -> Result<Json<Vec<AdminTagResponse>>, ApiError> {
+    ListContinuation(after): ListContinuation,
+    Query(parameters): Query<ListParameters>,
+) -> Result<Json<PageResponse<AdminTagResponse>>, ApiError> {
     let listed = deps
         .list_tags
-        .handle(ListTagsQuery)
+        .handle(ListTagsQuery {
+            limit: page_limit(parameters.limit, kernel::PageLimit::DEFAULT)?,
+            after,
+        })
         .await
         .map_err(ApiError::Application)?;
-    Ok(Json(
-        listed
-            .into_iter()
-            .map(|tag| AdminTagResponse {
-                id: tag.id,
-                name: tag.name,
-                meditation_count: tag.meditation_count,
-            })
-            .collect(),
-    ))
+    Ok(Json(PageResponse::new(listed, |tag| AdminTagResponse {
+        id: tag.id,
+        name: tag.name,
+        meditation_count: tag.meditation_count,
+    })))
 }
 
 /// `GET /meditation/library/tags` — the tags the Library offers a member:
@@ -60,21 +62,21 @@ pub async fn tags(
 pub async fn offered_tags(
     CurrentActor(_actor): CurrentActor,
     State(deps): State<SharedDependencies>,
-) -> Result<Json<Vec<TagLabel>>, ApiError> {
+    ListContinuation(after): ListContinuation,
+    Query(parameters): Query<ListParameters>,
+) -> Result<Json<PageResponse<TagLabel>>, ApiError> {
     let listed = deps
         .list_offered_tags
-        .handle(ListOfferedTagsQuery)
+        .handle(ListOfferedTagsQuery {
+            limit: page_limit(parameters.limit, kernel::PageLimit::DEFAULT)?,
+            after,
+        })
         .await
         .map_err(ApiError::Application)?;
-    Ok(Json(
-        listed
-            .into_iter()
-            .map(|tag| TagLabel {
-                id: tag.id,
-                name: tag.name,
-            })
-            .collect(),
-    ))
+    Ok(Json(PageResponse::new(listed, |tag| TagLabel {
+        id: tag.id,
+        name: tag.name,
+    })))
 }
 
 /// `POST /meditation/tags` — admin create (FR-006).

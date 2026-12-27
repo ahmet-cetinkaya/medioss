@@ -14,11 +14,11 @@
   import { downloadFile } from "$lib/download-file";
   import { onMount, tick, untrack } from "svelte";
   import {
+    FAVORITE_PROGRAMS_URL,
+    FAVORITES_URL,
     fetchCategoryChoices,
-    fetchFavorites,
-    fetchFavoritePrograms,
-    fetchLibrary,
     fetchOfferedTags,
+    libraryUrl,
     meditationDownloadUrl,
     programCoverUrl,
     programGroupKey,
@@ -40,6 +40,8 @@
   import ContentCard from "$lib/components/content/content-card.svelte";
   import MeditationRow from "$lib/components/content/meditation-row.svelte";
   import { announce } from "$lib/components/feedback/announcer.svelte";
+  import InlineMessage from "$lib/components/feedback/inline-message.svelte";
+  import { actionMessages } from "$lib/i18n/common.messages";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import AppIcon from "$lib/components/icons/app-icon.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -77,25 +79,27 @@
   });
   const categoryList = new PagedList<Program>({ action: "programs.load" });
 
-  let favorites = $state<Meditation[] | null>(null);
-  let favoritesFailure = $state<ServerReason | null>(null);
-
-  let favoritePrograms = $state<Program[] | null>(null);
-  let favoriteProgramsFailure = $state<ServerReason | null>(null);
-
-  let results = $state<Meditation[] | null>(null);
-  let searchFailure = $state<ServerReason | null>(null);
-  let searchRequest = 0;
+  const favorites = new PagedList<Meditation>({ action: "favorites.load" });
+  const favoritePrograms = new PagedList<Program>({
+    action: "programFavorites.load",
+  });
+  const results = new PagedList<Meditation>({ action: "library.load" });
 
   let offeredTags = $state<TagLabel[]>([]);
+  let tagsFailure = $state<ServerReason | null>(null);
+  /** The tags have been read, or could not be. */
+  let tagsSettled = $state(false);
 
   const query = $derived(libraryQuery.query);
   // A tag in the address that is not offered is ignored (spec 0014, FR-016),
-  // so only offered ids count as a filter.
+  // so only offered ids count as a filter. While the tags cannot be read, none
+  // is taken for unknown.
   const tagIds = $derived(
-    libraryQuery.tagIds.filter((id) =>
-      offeredTags.some((tag) => tag.id === id),
-    ),
+    tagsFailure
+      ? libraryQuery.tagIds
+      : libraryQuery.tagIds.filter((id) =>
+          offeredTags.some((tag) => tag.id === id),
+        ),
   );
   const isFiltered = $derived(query !== "" || tagIds.length > 0);
 
@@ -154,24 +158,6 @@
     });
   });
 
-  const favoritesStatus = $derived(
-    favoritesFailure
-      ? "error"
-      : !favorites
-        ? "loading"
-        : favorites.length === 0
-          ? "empty"
-          : "ready",
-  );
-  const favoriteProgramsStatus = $derived(
-    favoriteProgramsFailure
-      ? "error"
-      : !favoritePrograms
-        ? "loading"
-        : favoritePrograms.length === 0
-          ? "empty"
-          : "ready",
-  );
   const browseStatus = $derived(
     choicesFailure
       ? "error"
@@ -181,86 +167,63 @@
           ? "empty"
           : "ready",
   );
-  const searchStatus = $derived(
-    searchFailure
-      ? "error"
-      : !results
-        ? "loading"
-        : results.length === 0
-          ? "empty"
-          : "ready",
-  );
-
   const failureText = (
     failure: ServerReason | null,
     fallback: typeof m.loadFailed,
   ) => t(failureMessage(failure, fallback).message);
+
+  // The failure stays until the tags are there: meanwhile no chosen tag is
+  // taken for unknown.
+  async function loadTags() {
+    try {
+      offeredTags = await fetchOfferedTags();
+      tagsFailure = null;
+    } catch (error) {
+      tagsFailure = reasonOf(error);
+    } finally {
+      tagsSettled = true;
+    }
+  }
 
   async function loadChoices() {
     choices = null;
     choicesFailure = null;
     try {
       // Together: a tag in the address must be known when the lists show.
-      const [loadedChoices, loadedTags] = await Promise.all([
+      const [loadedChoices] = await Promise.all([
         fetchCategoryChoices(),
-        fetchOfferedTags().catch(() => [] as TagLabel[]),
+        loadTags(),
       ]);
-      offeredTags = loadedTags;
       choices = loadedChoices;
     } catch (error) {
       choicesFailure = reasonOf(error);
     }
   }
 
-  async function loadFavorites() {
-    favorites = null;
-    favoritesFailure = null;
-    try {
-      favorites = await fetchFavorites();
-    } catch (error) {
-      favoritesFailure = reasonOf(error);
-    }
-  }
-
-  async function loadFavoritePrograms() {
-    favoritePrograms = null;
-    favoriteProgramsFailure = null;
-    try {
-      favoritePrograms = await fetchFavoritePrograms();
-    } catch (error) {
-      favoriteProgramsFailure = reasonOf(error);
-    }
-  }
-
-  async function search(q: string, tags: readonly number[]) {
-    const id = ++searchRequest;
-    results = null;
-    searchFailure = null;
-    if (!q && tags.length === 0) return;
-    try {
-      const found = await fetchLibrary({
-        query: q,
-        tagIds: tags,
-      });
-      if (id !== searchRequest) return;
-      results = found;
-      announce(t(m.resultCount, { count: found.length }));
-    } catch (error) {
-      if (id === searchRequest) searchFailure = reasonOf(error);
-    }
-  }
-
   // Re-read on every selection so a heart toggled in the Player shows up.
   $effect(() => {
-    if (filter === "favorites") {
-      void loadFavorites();
-      void loadFavoritePrograms();
-    }
+    if (filter !== "favorites") return;
+    untrack(() => {
+      void favorites.start(FAVORITES_URL);
+      void favoritePrograms.start(FAVORITE_PROGRAMS_URL);
+    });
   });
 
+  const resultsUrl = $derived(
+    isFiltered && tagsSettled ? libraryUrl({ query, tagIds }) : null,
+  );
+  // The results start over with every choice; the list drops a late answer.
   $effect(() => {
-    void search(query, tagIds);
+    const url = resultsUrl;
+    if (url !== null) untrack(() => void searchFor(url));
   });
+
+  async function searchFor(url: string) {
+    await results.start(url);
+    // Only the choice still shown is announced.
+    if (url === resultsUrl && results.total !== undefined)
+      announce(t(m.resultCount, { count: results.total }));
+  }
 
   const itemClass = "w-48 shrink-0 snap-start";
   // A chosen category wraps instead: the same tile width, flowing down the page.
@@ -375,6 +338,16 @@
 
 <div class="mb-6 flex flex-col gap-4">
   <LibraryTagControl tags={offeredTags} />
+  {#if tagsFailure}
+    <div class="flex flex-wrap items-center gap-3">
+      <InlineMessage tone="error" role="alert">
+        {failureText(tagsFailure, m.tagsFailed)}
+      </InlineMessage>
+      <Button variant="secondary" onclick={() => void loadTags()}>
+        {t(actionMessages.retry)}
+      </Button>
+    </div>
+  {/if}
 </div>
 
 {#if isFiltered}
@@ -389,15 +362,17 @@
       >
         {query ? t(m.resultsHeading, { query }) : t(m.filteredHeading)}
       </h2>
-      {#if searchStatus !== "empty"}
+      {#if results.status !== "empty"}
         {@render clearFiltersButton()}
       {/if}
     </div>
     <RegionState
-      status={searchStatus}
+      status={results.status}
       minHeight="16rem"
-      errorMessage={failureText(searchFailure, m.searchFailed)}
-      onRetry={() => void search(query, tagIds)}
+      errorMessage={failureText(results.failure, m.searchFailed)}
+      onRetry={() => {
+        if (resultsUrl) void searchFor(resultsUrl);
+      }}
       emptyTitle={t(m.noFiltersMatchTitle)}
       emptyText={activeFilterDescription
         ? `${t(m.noFiltersMatchText)} (${activeFilterDescription})`
@@ -406,7 +381,10 @@
       {#snippet emptyAction()}
         {@render clearFiltersButton()}
       {/snippet}
-      {@render meditationCards(results ?? [])}
+      <div class="flex flex-col gap-8">
+        {@render meditationCards(results.items)}
+        <LoadMore list={results} name={t(m.resultsName)} automatic />
+      </div>
     </RegionState>
   </section>
 {:else}
@@ -435,23 +413,29 @@
               {t(m.favoriteProgramsHeading)}
             </h2>
             <RegionState
-              status={favoriteProgramsStatus}
+              status={favoritePrograms.status}
               minHeight="12rem"
               errorMessage={failureText(
-                favoriteProgramsFailure,
+                favoritePrograms.failure,
                 m.favoriteProgramsFailed,
               )}
-              onRetry={() => void loadFavoritePrograms()}
+              onRetry={() => void favoritePrograms.loadMore()}
               emptyTitle={t(m.favoriteProgramsEmptyTitle)}
               emptyText={t(m.favoriteProgramsEmptyText)}
             >
               <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
               <ul class={cardRowClass} onfocusin={revealFocused}>
-                {#each favoritePrograms ?? [] as program (program.id)}
+                {#each favoritePrograms.items as program (program.id)}
                   <li class={itemClass}>
                     <LibraryProgramCard {program} />
                   </li>
                 {/each}
+                <LoadMore
+                  list={favoritePrograms}
+                  name={t(m.favoriteProgramsHeading)}
+                  row
+                  automatic
+                />
               </ul>
             </RegionState>
           </section>
@@ -467,14 +451,21 @@
               {t(m.favoriteMeditationsHeading)}
             </h2>
             <RegionState
-              status={favoritesStatus}
+              status={favorites.status}
               minHeight="12rem"
-              errorMessage={failureText(favoritesFailure, m.favoritesFailed)}
-              onRetry={() => void loadFavorites()}
+              errorMessage={failureText(favorites.failure, m.favoritesFailed)}
+              onRetry={() => void favorites.loadMore()}
               emptyTitle={t(m.favoritesEmptyTitle)}
               emptyText={t(m.favoritesEmptyText)}
             >
-              {@render favoriteRows(favorites ?? [])}
+              <div class="flex flex-col gap-4">
+                {@render favoriteRows(favorites.items)}
+                <LoadMore
+                  list={favorites}
+                  name={t(m.favoriteMeditationsHeading)}
+                  automatic
+                />
+              </div>
             </RegionState>
           </section>
         </div>

@@ -690,7 +690,7 @@ async fn m2_full_battery() {
         .await;
     assert_eq!(
         favorites_b.text().trim(),
-        "[]",
+        r#"{"items":[],"next":null}"#,
         "B sees none of A's favorites"
     );
     let detail_b = server
@@ -791,7 +791,7 @@ async fn m2_full_battery() {
         .await;
     assert_eq!(
         favorites_a.text().trim(),
-        "[]",
+        r#"{"items":[],"next":null}"#,
         "favorites went with the meditation"
     );
 }

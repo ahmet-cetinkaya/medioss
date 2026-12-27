@@ -14,4 +14,13 @@ describe("libraryUrl", () => {
       "/api/meditation/library?q=sleep&tag=3%2C5",
     );
   });
+
+  test("limits the list by program membership", () => {
+    expect(libraryUrl({ unassigned: true })).toBe(
+      "/api/meditation/library?unassigned=true",
+    );
+    expect(libraryUrl({ query: "calm", notInProgram: 4 })).toBe(
+      "/api/meditation/library?q=calm&not_in_program=4",
+    );
+  });
 });

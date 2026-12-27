@@ -76,22 +76,32 @@ async fn search_library(seeded: &SeededLibrary, query: Option<&str>) -> Vec<i64>
 }
 
 async fn filter_library(seeded: &SeededLibrary, query: Option<&str>, tag_ids: &[i64]) -> Vec<i64> {
-    let mut ids: Vec<i64> = ListLibraryQueryHandler::new(
+    let handler = ListLibraryQueryHandler::new(
         seeded.0.clone(),
         seeded.1.clone(),
         seeded.2.clone(),
         seeded.3.clone(),
         seeded.4.clone(),
-    )
-    .handle(ListLibraryQuery {
-        query: query.map(str::to_owned),
-        tag_ids: tag_ids.to_vec(),
-    })
-    .await
-    .unwrap()
-    .iter()
-    .map(|entry| entry.meditation.id())
-    .collect();
+    );
+    // Followed batch by batch: the answer of a search is the whole list.
+    let mut ids = Vec::new();
+    let mut after = None;
+    loop {
+        let listed = handler
+            .handle(ListLibraryQuery {
+                query: query.map(str::to_owned),
+                tag_ids: tag_ids.to_vec(),
+                after,
+                ..Default::default()
+            })
+            .await
+            .unwrap();
+        ids.extend(listed.page.items.iter().map(|entry| entry.meditation.id()));
+        after = listed.page.next;
+        if after.is_none() {
+            break;
+        }
+    }
     ids.sort_unstable();
     ids
 }

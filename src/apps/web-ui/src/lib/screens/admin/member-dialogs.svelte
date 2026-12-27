@@ -23,11 +23,14 @@
     id,
     selectedId,
     onChanged,
+    onRenamed,
     fallbackFocus,
   }: {
     id: string;
     selectedId: number | null;
     onChanged: () => Promise<void>;
+    /** Reload after a rename, which can move the row. */
+    onRenamed: (meditation: Pick<Meditation, "id" | "name">) => Promise<void>;
     fallbackFocus: () => HTMLElement | null;
   } = $props();
 
@@ -81,7 +84,7 @@
     if (!target) return;
     const renamed = await renameMeditation(target.id, name);
     say(m.meditationRenamed, { name: renamed.name });
-    await onChanged();
+    await onRenamed(renamed);
   }
 
   let deleteOpen = $state(false);

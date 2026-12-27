@@ -24,6 +24,13 @@ pub trait MeditationRepository: Send + Sync {
     /// then by id.
     async fn list_all(&self) -> Result<Vec<Meditation>, String>;
 
+    /// Every meditation in list order, and the index of the first one after
+    /// the given name and id, which need not exist any more.
+    async fn list_after(
+        &self,
+        after: Option<(&str, i64)>,
+    ) -> Result<(Vec<Meditation>, usize), String>;
+
     /// Lists every meditation whose storage key starts with the given
     /// folder prefix (e.g. `"{folder}/"`) — used to find every file that
     /// actually lives in a program's folder on disk, independent of

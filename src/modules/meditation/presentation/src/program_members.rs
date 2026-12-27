@@ -11,11 +11,13 @@ use meditation_application::queries::get_meditation::GetMeditationQuery;
 use meditation_application::queries::list_program_members::ListProgramMembersQuery;
 use serde::{Deserialize, Serialize};
 
-use crate::meditation_response::{caller_favorite_ids, with_playback, MeditationResponse};
+use crate::meditation_response::{
+    caller_favorite_ids, with_playback, MeditationResponse, TagLabel,
+};
 use crate::{ensure_browser_origin, AdminActor, ApiError, CurrentActor, SharedDependencies};
 
 /// `GET /meditation/programs/{id}/members` — the program's meditations, in
-/// program order, each with the caller's own progress.
+/// program order, each with the caller's own progress and its tags.
 pub async fn program_members(
     CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
@@ -32,19 +34,28 @@ pub async fn program_members(
         let meditation = deps
             .get_meditation
             .handle(GetMeditationQuery {
-                meditation_id: member.meditation_id,
+                meditation_id: member.membership.meditation_id,
             })
             .await
             .map_err(ApiError::Application)?;
-        responses.push(
-            with_playback(
-                deps.get_playback_state.as_ref(),
-                actor.user_id(),
-                &favorite_ids,
-                &meditation,
-            )
-            .await,
+        let mut response = with_playback(
+            deps.get_playback_state.as_ref(),
+            actor.user_id(),
+            &favorite_ids,
+            &meditation,
+        )
+        .await;
+        response.tags = Some(
+            member
+                .tags
+                .iter()
+                .map(|tag| TagLabel {
+                    id: tag.id,
+                    name: tag.name.clone(),
+                })
+                .collect(),
         );
+        responses.push(response);
     }
     Ok(Json(responses))
 }

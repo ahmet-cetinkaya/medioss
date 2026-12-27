@@ -5,6 +5,7 @@ fn query(text: Option<&str>) -> ListLibraryQuery {
     ListLibraryQuery {
         query: text.map(str::to_owned),
         tag_ids: Vec::new(),
+        ..Default::default()
     }
 }
 

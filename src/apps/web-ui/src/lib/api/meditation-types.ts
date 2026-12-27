@@ -30,7 +30,7 @@ export interface Meditation {
   /** Every program the meditation belongs to; only the favorites list sends it. */
   programs?: ProgramLabel[];
   description: string | null;
-  /** The meditation's tags; only the library list sends it. */
+  /** The meditation's tags; the library list and program members send it. */
   tags?: TagLabel[];
 }
 

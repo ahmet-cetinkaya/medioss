@@ -1,4 +1,5 @@
 import type { Meditation, TagLabel } from "./meditation-types";
+import { fetchAll } from "./page";
 import { request } from "./request";
 
 export async function fetchMeditation(id: number): Promise<Meditation> {
@@ -10,33 +11,29 @@ export async function fetchMeditation(id: number): Promise<Meditation> {
 export interface LibraryFilters {
   query?: string;
   tagIds?: readonly number[];
+  /** Only meditations that belong to no program. */
+  unassigned?: boolean;
+  /** Leaves out the meditations this program already holds. */
+  notInProgram?: number;
 }
 
-/** The `/library` request address for a set of filters; empty filters add no
- * parameter, so the plain list keeps its old address. */
+/** The `/library` list address for a set of filters; empty filters add no
+ * parameter. The list arrives in batches. */
 export function libraryUrl(filters: LibraryFilters = {}): string {
   const params = new URLSearchParams();
   const q = filters.query?.trim();
   if (q) params.set("q", q);
   if (filters.tagIds?.length) params.set("tag", filters.tagIds.join(","));
+  if (filters.unassigned) params.set("unassigned", "true");
+  if (filters.notInProgram !== undefined)
+    params.set("not_in_program", String(filters.notInProgram));
   const search = params.toString();
   return `/api/meditation/library${search ? `?${search}` : ""}`;
 }
 
-export async function fetchLibrary(
-  filters: LibraryFilters | string = {},
-): Promise<Meditation[]> {
-  const resolved = typeof filters === "string" ? { query: filters } : filters;
-  return request<Meditation[]>(libraryUrl(resolved), undefined, {
-    action: "library.load",
-  });
-}
-
-/** The tags the Library offers: only those in use on a listed meditation. */
+/** Every tag the Library offers: only those in use on a listed meditation. */
 export async function fetchOfferedTags(): Promise<TagLabel[]> {
-  return request<TagLabel[]>("/api/meditation/library/tags", undefined, {
-    action: "library.tags",
-  });
+  return fetchAll<TagLabel>("/api/meditation/library/tags", "library.tags");
 }
 
 export async function fetchDailySuggestion(): Promise<Meditation | null> {

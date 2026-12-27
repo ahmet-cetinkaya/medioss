@@ -417,10 +417,10 @@ The `meditation` module stores each user's favorite meditations in `meditation_f
 | --- | --- |
 | `PUT /api/meditation/{id}/favorite` | `204`. Idempotent. `404` if the meditation does not exist. |
 | `DELETE /api/meditation/{id}/favorite` | `204`. Idempotent: `204` even if it was not a favorite. `404` if the meditation does not exist. |
-| `GET /api/meditation/favorites` | `200`, a JSON array of the caller's favorite meditations, in name order. Each item has the `MeditationResponse` shape with `"favorite": true`. |
+| `GET /api/meditation/favorites` | `200`, one batch (`{items, next}`) of the caller's favorite meditations, in name order. Each item has the `MeditationResponse` shape with `"favorite": true`. |
 | `PUT /api/meditation/programs/{id}/favorite` | `204`. Idempotent. `404` if the program does not exist. |
 | `DELETE /api/meditation/programs/{id}/favorite` | `204`. Idempotent: `204` even if it was not a favorite. `404` if the program does not exist. |
-| `GET /api/meditation/programs/favorites` | `200`, a JSON array of the caller's favorite programs, in name order. Each item has the `ProgramResponse` shape with `"favorite": true`. |
+| `GET /api/meditation/programs/favorites` | `200`, one batch (`{items, next}`) of the caller's favorite programs, in name order. Each item has the `ProgramResponse` shape with `"favorite": true`. |
 | `PUT /api/articles/articles/{id}/favorite` | `204`. Idempotent. `404` if the article does not exist. Any signed-in user. |
 | `DELETE /api/articles/articles/{id}/favorite` | `204`. Idempotent. `404` if the article does not exist. |
 | `GET /api/articles/articles?favorite=true` | `200`, the caller's favorite articles in the usual list order (newest first); composes with `category_id` and `search`. |

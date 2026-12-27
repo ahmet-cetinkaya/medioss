@@ -1,7 +1,7 @@
 // Spec 0013 SC-5 (Play to first audio frame) and SC-6 (mixer slider to the
 // changed gain). Gain is read from the audio element's `volume`, because the
 // headless browser has no output device.
-import { getJson, newApi } from "../support/api-client";
+import { getAllItems, newApi } from "../support/api-client";
 import { storageStatePath } from "../support/auth";
 import { median, recordMeasure, RUNS_PER_MEASURE } from "../support/perf";
 import { expect, test } from "../support/test-fixture";
@@ -14,7 +14,7 @@ const MIXER_TARGET_MS = 100;
 
 test("Play to the first audio frame, warm cache (SC-5)", async ({ page }) => {
   const api = await newApi(storageStatePath("member"));
-  const [first] = await getJson<{ id: number }[]>(
+  const [first] = await getAllItems<{ id: number }>(
     api,
     "/api/meditation/library",
   );

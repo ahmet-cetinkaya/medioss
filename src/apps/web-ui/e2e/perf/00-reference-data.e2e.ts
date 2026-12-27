@@ -45,8 +45,7 @@ async function topUpMeditations(
   admin: Api,
   programs: Named[],
 ): Promise<number[]> {
-  const have = (await getJson<unknown[]>(admin, "/api/meditation/library"))
-    .length;
+  const have = (await getAllItems(admin, "/api/meditation/library")).length;
   const tone = fs.readFileSync(FIXTURES.toneMp3);
   const created: number[] = [];
   for (let n = 0; n < TARGET.meditations - have; n += 1) {
@@ -157,7 +156,7 @@ test("top up the seeded instance to the reference data set", async () => {
 
   const programs = await topUpPrograms(admin);
   const created = await topUpMeditations(admin, programs);
-  const library = await getJson<{ id: number }[]>(
+  const library = await getAllItems<{ id: number }>(
     admin,
     "/api/meditation/library",
   );
@@ -167,8 +166,7 @@ test("top up the seeded instance to the reference data set", async () => {
   await topUpSounds(admin);
 
   const counts = {
-    meditations: (await getJson<unknown[]>(member, "/api/meditation/library"))
-      .length,
+    meditations: (await getAllItems(member, "/api/meditation/library")).length,
     mood: await countMood(member),
     articles: (await getJson<unknown[]>(member, "/api/articles/articles"))
       .length,

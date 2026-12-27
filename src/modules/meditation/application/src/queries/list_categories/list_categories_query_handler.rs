@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use kernel::{Continuation, Page};
+use kernel::Page;
 
 use super::list_categories_query::ListCategoriesQuery;
 use super::list_categories_query_validator::ListCategoriesQueryValidator;
@@ -9,6 +9,7 @@ use super::{CategoryList, CategoryWithCount};
 use crate::ports::CategoryRepository;
 use crate::ports::ProgramRepository;
 use crate::ports::QueryHandler;
+use crate::services::name_continuation;
 use crate::ApplicationError;
 
 pub struct ListCategoriesQueryHandler {
@@ -65,7 +66,7 @@ impl QueryHandler<ListCategoriesQuery> for ListCategoriesQueryHandler {
             }
         });
         let page = Page::take(following, query.limit, |last| {
-            Continuation::new([last.category.name.clone(), last.category.id.to_string()])
+            name_continuation(&last.category.name, last.category.id)
         });
         Ok(CategoryList {
             page,

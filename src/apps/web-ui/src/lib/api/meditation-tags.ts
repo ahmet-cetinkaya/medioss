@@ -1,11 +1,10 @@
 import type { AdminTag, TagLabel } from "./meditation-types";
+import { fetchAll } from "./page";
 import { request } from "./request";
 
-/** Admin list: every tag, unused ones included. */
+/** Admin list: every tag, unused ones included, all batches. */
 export async function fetchAdminTags(): Promise<AdminTag[]> {
-  return request<AdminTag[]>("/api/meditation/tags", undefined, {
-    action: "tags.load",
-  });
+  return fetchAll<AdminTag>("/api/meditation/tags", "tags.load");
 }
 
 export async function createTag(name: string): Promise<TagLabel> {

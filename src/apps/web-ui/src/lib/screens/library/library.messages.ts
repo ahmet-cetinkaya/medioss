@@ -94,6 +94,11 @@ export const libraryMessages = defineMessages({
     tr: "Kütüphanede arama yapılamadı. Yeniden deneyin.",
   },
   tagsLegend: { en: "Filter by tag", tr: "Etikete göre filtrele" },
+  tagsFailed: {
+    en: "Could not load the tags.",
+    tr: "Etiketler yüklenemedi.",
+  },
+  resultsName: { en: "Results", tr: "Sonuçlar" },
   clearFilters: { en: "Clear filters", tr: "Filtreleri temizle" },
   filteredHeading: {
     en: "Filtered meditations",

@@ -8,6 +8,8 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 - **BREAKING: the program and category lists of the server answer in batches.** `GET /api/meditation/programs` and `GET /api/meditation/categories` return `{"items": [...], "next": "<continuation>" | null}` instead of an array, with at most 50 items (`limit`, 1 to 100). Send `next` back in the `List-Cursor` request header for the following batch. A reverse proxy must pass that header on. The web interface is updated; scripts that read these lists directly need the same change.
 - **The Library loads programs as you go.** The overview shows its first category rows and the first programs of each; further ones load as you scroll down or sideways, or with _Load more_. The dropdown choice is part of the page address, so Back and a reload keep it.
+- **BREAKING: the library, tag and favorite lists answer in batches too.** `GET /api/meditation/library` returns `{"items": [...], "next": …, "total": <all matches>}` and takes `unassigned=true` or `not_in_program=<id>`; `GET /api/meditation/library/tags`, `/tags`, `/favorites` and `/programs/favorites` return `{"items": [...], "next": …}`. Program members now carry their `tags`.
+- **Search results, favorites and the admin's meditations without a program load as you go**, and the dialog that adds a meditation to a program searches all of them.
 - **Search treats the Turkish dotless ı as i**, so `isik` finds `Işık`.
 - **Admin → Meditations loads programs in batches.** The audio upload and "Add to another program" search all programs instead of listing them in one long dropdown.
 
