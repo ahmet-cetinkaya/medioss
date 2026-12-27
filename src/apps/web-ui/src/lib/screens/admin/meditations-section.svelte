@@ -12,9 +12,9 @@
   import { onMount, tick, untrack } from "svelte";
   import {
     fetchCategoryChoices,
-    fetchLibrary,
     fetchProgram,
     fetchProgramMembers,
+    libraryUrl,
     programsUrl,
     fetchAdminTags,
     reorderProgramMeditations,
@@ -86,13 +86,12 @@
       loadFailure = null;
     }
     try {
-      const [choices, library, tags] = await Promise.all([
+      const [choices, tags] = await Promise.all([
         fetchCategoryChoices(),
-        fetchLibrary(),
         fetchAdminTags(),
       ]);
       if (current !== request) return;
-      data = { ...choices, library, tags };
+      data = { ...choices, tags };
       loadFailure = null;
     } catch (error) {
       if (current === request) loadFailure = reasonOf(error);
@@ -166,12 +165,12 @@
   function retry() {
     void open();
     void programList.reload();
+    void unassigned.reload();
   }
 
-  // Meditations that belong to no program (library rows without program_id).
-  const unassigned = $derived(
-    (data?.library ?? []).filter((x) => x.program_id == null),
-  );
+  // Meditations that belong to no program, in batches.
+  const unassigned = new PagedList<Meditation>({ action: "library.load" });
+  onMount(() => void unassigned.start(libraryUrl({ unassigned: true })));
 
   const countIn = (categoryId: number | null) =>
     categoryId === null
@@ -201,21 +200,17 @@
     }
   }
 
-  // Only library rows carry tags, and Save replaces them all, so the dialog
-  // never opens from any other row. A row missing from the library was added
-  // since the last load.
-  async function manageTags(meditation: Meditation) {
-    const find = () => data?.library.find((row) => row.id === meditation.id);
-    if (!find()) await load(false);
-    const row = find();
-    if (row) tagPickerDialog?.ask(row);
-  }
-
   // Reload what a change touched, without shrinking the loaded part; also the
   // members when the changed program is open.
   async function refresh(programId?: number) {
     savedProgram = null;
-    await Promise.all([load(false), programList.reload(), loadSelected()]);
+    savedMeditation = null;
+    await Promise.all([
+      load(false),
+      programList.reload(),
+      unassigned.reload(),
+      loadSelected(),
+    ]);
     if (programId !== undefined && programId === selectedId)
       await loadMembers(false);
   }
@@ -233,6 +228,28 @@
     await refresh(program.id);
     savedProgram = program;
     if (!isLoaded(program.id)) say(m.savedOutOfView, { title: program.title });
+  }
+
+  // The same for a renamed meditation without a program.
+  let savedMeditation = $state<Pick<Meditation, "id" | "name"> | null>(null);
+  const savedMeditationOutOfView = $derived(
+    savedMeditation &&
+      !unassigned.items.some((item) => item.id === savedMeditation?.id)
+      ? savedMeditation.name
+      : null,
+  );
+
+  async function refreshAfterRename(
+    meditation: Pick<Meditation, "id" | "name">,
+  ) {
+    const wasUnassigned = unassigned.items.some(
+      (item) => item.id === meditation.id,
+    );
+    await refresh(selectedId ?? undefined);
+    if (!wasUnassigned) return;
+    savedMeditation = meditation;
+    if (savedMeditationOutOfView)
+      say(m.savedMeditationOutOfView, { title: meditation.name });
   }
 
   async function selectProgram(program: Program) {
@@ -391,18 +408,19 @@
         </div>
       </div>
 
-      {#if selectedId === null && unassigned.length}
+      {#if selectedId === null && unassigned.status !== "empty"}
         <div class="lg:col-span-2">
           <UnassignedPanel
             {id}
-            meditations={unassigned}
+            list={unassigned}
+            savedOutOfView={savedMeditationOutOfView}
             onAssign={(meditation) =>
               addMeditationDialogs?.askAssign(meditation)}
             onEditDescription={(meditation) =>
               memberDialogs?.askEditDescription(meditation)}
             onRename={(meditation) => memberDialogs?.askRename(meditation)}
             onDelete={(meditation) => memberDialogs?.askDelete(meditation)}
-            onManageTags={(meditation) => void manageTags(meditation)}
+            onManageTags={(meditation) => tagPickerDialog?.ask(meditation)}
           />
         </div>
       {/if}
@@ -435,7 +453,7 @@
           onRename={(meditation) => memberDialogs?.askRename(meditation)}
           onDeleteMeditation={(meditation) =>
             memberDialogs?.askDelete(meditation)}
-          onManageTags={(meditation) => void manageTags(meditation)}
+          onManageTags={(meditation) => tagPickerDialog?.ask(meditation)}
         />
       </div>
     </div>
@@ -475,9 +493,6 @@
 <AddMeditationDialogs
   bind:this={addMeditationDialogs}
   {id}
-  library={data?.library ?? []}
-  {selectedId}
-  {members}
   onChanged={refresh}
 />
 
@@ -488,5 +503,6 @@
   {id}
   {selectedId}
   onChanged={() => refresh(selectedId ?? undefined)}
+  onRenamed={refreshAfterRename}
   fallbackFocus={() => (selectedId === null ? programsHeading : detailHeading)}
 />

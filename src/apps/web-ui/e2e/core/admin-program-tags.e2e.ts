@@ -1,6 +1,6 @@
 // Managing tags from a program's detail starts from the tags the meditation
 // already has, so saving keeps them.
-import { newApi, postJson } from "../support/api-client";
+import { getAllItems, newApi, postJson } from "../support/api-client";
 import { storageStatePath } from "../support/auth";
 import { readSeed } from "../support/seed-content";
 import { expect, test } from "../support/test-fixture";
@@ -41,9 +41,10 @@ test("tags set from a program's detail keep the earlier tags", async ({
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toBeHidden();
 
-    const library = (await (
-      await admin.get("/api/meditation/library")
-    ).json()) as LibraryRow[];
+    const library = await getAllItems<LibraryRow>(
+      admin,
+      `/api/meditation/library?q=${encodeURIComponent(meditation.name)}`,
+    );
     const saved = library.find((row) => row.id === meditation.id);
     expect(saved?.tags?.map((tag) => tag.name).sort()).toEqual(
       [added.name, kept.name].sort(),

@@ -40,9 +40,7 @@ test("admin and member exist and sign in; storage state saved per role", async (
 test("instance has no content yet", async () => {
   const member = await loginAs("member");
   expect(await getAllItems(member, "/api/meditation/programs")).toEqual([]);
-  expect(await getJson<unknown[]>(member, "/api/meditation/library")).toEqual(
-    [],
-  );
+  expect(await getAllItems(member, "/api/meditation/library")).toEqual([]);
   expect(await getAllItems(member, "/api/meditation/categories")).toEqual([]);
   expect(await getJson<unknown[]>(member, "/api/soundscape/mixes")).toEqual([]);
   expect(

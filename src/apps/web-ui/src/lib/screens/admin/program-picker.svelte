@@ -13,6 +13,7 @@
   import { Input } from "$lib/components/ui/input/index.js";
   import { t } from "$lib/i18n/locale.svelte";
   import { PagedList } from "$lib/list/paged-list.svelte";
+  import { pausedSearch } from "$lib/list/paused-search.svelte";
   import {
     meditationAdminMessages as m,
     adminMessages,
@@ -31,27 +32,13 @@
 
   let { id, notContaining, selectedId, emptyText, onPick }: Props = $props();
 
-  /** The server is asked once the typing pauses for this long. */
-  const SEARCH_DELAY_MS = 200;
-
   const list = new PagedList<Program>({ action: "programs.load" });
   let search = $state("");
-  let asked = $state("");
-
-  $effect(() => {
-    const text = search.trim();
-    // Clearing the field shows everything at once.
-    if (text === "") {
-      asked = "";
-      return;
-    }
-    const timer = setTimeout(() => (asked = text), SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  });
+  const asked = pausedSearch(() => search);
 
   $effect(() => {
     const url = programsUrl({
-      search: asked || undefined,
+      search: asked.text || undefined,
       notContaining,
     });
     untrack(() => void list.start(url));
@@ -78,7 +65,7 @@
         failureMessage(list.failure, adminMessages.loadFailed).message,
       )}
       onRetry={() => void list.loadMore()}
-      emptyTitle={asked ? t(m.assignNoMatches) : emptyText}
+      emptyTitle={asked.text ? t(m.assignNoMatches) : emptyText}
     >
       <ul id="{id}-list" class="grid grid-cols-1 gap-2">
         {#each list.items as program (program.id)}
