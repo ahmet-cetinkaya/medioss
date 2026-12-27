@@ -58,6 +58,7 @@ use meditation_application::queries::list_favorite_programs::ListFavoriteProgram
 use meditation_application::queries::list_library::ListLibraryQueryHandler;
 use meditation_application::queries::list_notes::ListNotesQueryHandler;
 use meditation_application::queries::list_offered_tags::ListOfferedTagsQueryHandler;
+use meditation_application::queries::list_program_groups::ListProgramGroupsQueryHandler;
 use meditation_application::queries::list_program_members::ListProgramMembersQueryHandler;
 use meditation_application::queries::list_programs::ListProgramsQueryHandler;
 use meditation_application::queries::list_recent_programs::ListRecentProgramsQueryHandler;
@@ -344,7 +345,10 @@ fn meditation_dependencies_with_ports(
             programs.clone(),
             categories.clone(),
         )),
-        list_categories: Arc::new(ListCategoriesQueryHandler::new(categories.clone())),
+        list_categories: Arc::new(ListCategoriesQueryHandler::new(
+            categories.clone(),
+            programs.clone(),
+        )),
         create_program: Arc::new(CreateProgramCommandHandler::new(
             programs.clone(),
             cover_validator.clone(),
@@ -360,7 +364,18 @@ fn meditation_dependencies_with_ports(
             program_favorites.clone(),
             store.clone(),
         )),
-        list_programs: Arc::new(ListProgramsQueryHandler::new(programs.clone())),
+        list_programs: Arc::new(ListProgramsQueryHandler::new(
+            programs.clone(),
+            categories.clone(),
+            memberships.clone(),
+            playback.clone(),
+        )),
+        list_program_groups: Arc::new(ListProgramGroupsQueryHandler::new(
+            programs.clone(),
+            categories.clone(),
+            memberships.clone(),
+            playback.clone(),
+        )),
         list_program_members: Arc::new(ListProgramMembersQueryHandler::new(
             programs.clone(),
             memberships.clone(),

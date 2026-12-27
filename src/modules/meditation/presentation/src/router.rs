@@ -35,7 +35,9 @@ use crate::meditations::{
 use crate::program_activity::{continue_program, recent_programs};
 use crate::program_cover::{cover, remove_cover, replace_cover};
 use crate::program_members::{add_member, program_members, remove_member, update_order};
-use crate::programs::{create_program, delete_program, program, programs, update_program};
+use crate::programs::{
+    create_program, delete_program, program, program_groups, programs, update_program,
+};
 use crate::tags::{create_tag, delete_tag, offered_tags, rename_tag, set_meditation_tags, tags};
 
 /// Everything a handler needs, injected by web-api's composition root: one
@@ -56,11 +58,12 @@ pub struct MeditationDependencies {
     pub list_tags: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_tags::ListTagsQuery, Output = Vec<meditation_application::queries::list_tags::TagWithCount>>>,
     pub list_offered_tags: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_offered_tags::ListOfferedTagsQuery, Output = Vec<meditation_application::ports::Tag>>>,
     pub set_program_category: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::set_program_category::SetProgramCategoryCommand, Output = ()>>,
-    pub list_categories: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_categories::ListCategoriesQuery, Output = Vec<meditation_application::ports::Category>>>,
+    pub list_categories: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_categories::ListCategoriesQuery, Output = meditation_application::queries::list_categories::CategoryList>>,
     pub create_program: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::create_program::CreateProgramCommand, Output = meditation_application::ports::Program>>,
     pub update_program: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::update_program::UpdateProgramCommand, Output = ()>>,
     pub delete_program: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::delete_program::DeleteProgramCommand, Output = ()>>,
-    pub list_programs: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_programs::ListProgramsQuery, Output = Vec<meditation_application::ports::Program>>>,
+    pub list_programs: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_programs::ListProgramsQuery, Output = kernel::Page<meditation_application::queries::list_programs::ListedProgram>>>,
+    pub list_program_groups: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_program_groups::ListProgramGroupsQuery, Output = kernel::Page<meditation_application::queries::list_program_groups::ProgramGroup>>>,
     pub list_program_members: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_program_members::ListProgramMembersQuery, Output = Vec<meditation_application::ports::Membership>>>,
     pub add_member: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::add_member::AddMemberCommand, Output = ()>>,
     pub remove_member: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::remove_member::RemoveMemberCommand, Output = ()>>,
@@ -194,6 +197,7 @@ fn program_routes(max_cover_bytes: usize) -> Router<SharedDependencies> {
                 .layer(upload_body_limit(max_cover_bytes)),
         )
         .route("/meditation/programs/favorites", get(favorite_programs))
+        .route("/meditation/programs/groups", get(program_groups))
         .route(
             "/meditation/programs/{id}",
             get(program).put(update_program).delete(delete_program),

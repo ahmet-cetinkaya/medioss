@@ -77,6 +77,18 @@ impl ProgramRepository for FakeProgramRepository {
         Ok(rows)
     }
 
+    async fn list_after(
+        &self,
+        after: Option<(&str, i64)>,
+    ) -> Result<(Vec<Program>, usize), String> {
+        let rows = self.list_all().await?;
+        let start = after.map_or(0, |(title, id)| {
+            let key = (title.to_lowercase(), id);
+            rows.partition_point(|program| (program.title.to_lowercase(), program.id) <= key)
+        });
+        Ok((rows, start))
+    }
+
     async fn update(
         &self,
         id: i64,

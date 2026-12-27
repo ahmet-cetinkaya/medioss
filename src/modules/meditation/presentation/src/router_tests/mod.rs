@@ -9,6 +9,7 @@ mod favorite_ids_unavailable;
 mod helpers;
 mod library;
 mod listening;
+mod program_pages;
 mod reorder;
 mod statistics;
 

@@ -102,6 +102,16 @@ impl MembershipRepository for SeaOrmMembershipRepository {
             .collect()
     }
 
+    async fn list_all(&self) -> Result<Vec<Membership>, String> {
+        table::Entity::find()
+            .all(&self.db)
+            .await
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(to_domain)
+            .collect()
+    }
+
     async fn set_order(&self, program_id: i64, meditation_ids: &[i64]) -> Result<(), String> {
         let txn = self.db.begin().await.map_err(|e| e.to_string())?;
         for (index, meditation_id) in meditation_ids.iter().enumerate() {

@@ -17,3 +17,10 @@ fn folds_cyrillic_and_greek() {
 fn combining_marks_are_stripped() {
     assert!(!fold("i̇").contains('̇'));
 }
+
+#[test]
+fn folds_turkish_dotless_i_to_i() {
+    assert_eq!(fold("Işık"), "isik");
+    assert_eq!(fold("IŞIK"), "isik");
+    assert_eq!(fold("Kaygı"), "kaygi");
+}

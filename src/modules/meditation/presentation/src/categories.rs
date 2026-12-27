@@ -1,7 +1,7 @@
 //! Category handlers (spec FR-030..032): list, create, rename, delete, and
 //! assigning a program's category. Management routes are admin-gated.
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     Json,
 };
@@ -12,6 +12,7 @@ use meditation_application::commands::set_program_category::SetProgramCategoryCo
 use meditation_application::queries::list_categories::ListCategoriesQuery;
 use serde::{Deserialize, Serialize};
 
+use crate::page_request::{page_limit, ListContinuation, PageResponse};
 use crate::{ensure_browser_origin, AdminActor, ApiError, CurrentActor, SharedDependencies};
 
 #[derive(Deserialize)]
@@ -30,25 +31,49 @@ pub struct CategoryResponse {
     pub name: String,
 }
 
-/// `GET /meditation/categories` — every category.
+#[derive(Deserialize)]
+pub struct CategoryListParameters {
+    limit: Option<usize>,
+}
+
+#[derive(Serialize)]
+pub struct CountedCategoryResponse {
+    id: i64,
+    name: String,
+    program_count: usize,
+}
+
+#[derive(Serialize)]
+pub struct CategoryListResponse {
+    #[serde(flatten)]
+    page: PageResponse<CountedCategoryResponse>,
+    uncategorized_count: usize,
+}
+
+/// `GET /meditation/categories` — one batch of categories with their program
+/// counts.
 pub async fn categories(
     CurrentActor(_actor): CurrentActor,
     State(deps): State<SharedDependencies>,
-) -> Result<Json<Vec<CategoryResponse>>, ApiError> {
+    ListContinuation(after): ListContinuation,
+    Query(parameters): Query<CategoryListParameters>,
+) -> Result<Json<CategoryListResponse>, ApiError> {
     let listed = deps
         .list_categories
-        .handle(ListCategoriesQuery)
+        .handle(ListCategoriesQuery {
+            limit: page_limit(parameters.limit, kernel::PageLimit::DEFAULT)?,
+            after,
+        })
         .await
         .map_err(ApiError::Application)?;
-    Ok(Json(
-        listed
-            .into_iter()
-            .map(|category| CategoryResponse {
-                id: category.id,
-                name: category.name,
-            })
-            .collect(),
-    ))
+    Ok(Json(CategoryListResponse {
+        page: PageResponse::new(listed.page, |counted| CountedCategoryResponse {
+            id: counted.category.id,
+            name: counted.category.name,
+            program_count: counted.program_count,
+        }),
+        uncategorized_count: listed.uncategorized_count,
+    }))
 }
 
 /// `POST /meditation/categories` — admin create (spec FR-030).

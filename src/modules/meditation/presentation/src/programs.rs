@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use axum::{
-    extract::{Multipart, Path, State},
+    extract::{Multipart, Path, Query, State},
     http::{HeaderMap, StatusCode},
     Json,
 };
@@ -11,15 +11,26 @@ use meditation_application::commands;
 use meditation_application::commands::create_program::CreateProgramCommand;
 use meditation_application::commands::delete_program::DeleteProgramCommand;
 use meditation_application::commands::update_program::UpdateProgramCommand;
+use meditation_application::queries::list_program_groups::{
+    ListProgramGroupsQuery, ProgramGroup, DEFAULT_ROWS, DEFAULT_ROW_PROGRAMS,
+};
 use meditation_application::queries::list_program_members::ListProgramMembersQuery;
-use meditation_application::queries::list_programs::ListProgramsQuery;
+use meditation_application::queries::list_programs::{
+    CategoryFilter, ListProgramsQuery, ListedProgram, ProgramOrder, ProgramState,
+};
 use serde::{Deserialize, Serialize};
 
+use crate::categories::CategoryResponse;
+use crate::page_request::{page_limit, ListContinuation, PageResponse};
 use crate::response::read_field_capped;
 use crate::{ensure_browser_origin, AdminActor, ApiError, CurrentActor, SharedDependencies};
 
 // Descriptions stay modest: ten times the name bound.
 const DESCRIPTION_TO_NAME_LIMIT_RATIO: usize = 10;
+/// The `category` parameter's value for programs without one.
+const UNCATEGORIZED_PARAMETER: &str = "none";
+/// The `order` parameter's value for category order.
+const CATEGORY_ORDER_PARAMETER: &str = "category";
 
 #[derive(Serialize)]
 pub struct ProgramResponse {
@@ -103,24 +114,133 @@ pub(crate) async fn progress_for(
     completed as f64 / members.len() as f64
 }
 
-/// `GET /meditation/programs` — every program with the caller's progress.
+#[derive(Deserialize)]
+pub struct ProgramListParameters {
+    limit: Option<usize>,
+    state: Option<String>,
+    category: Option<String>,
+    q: Option<String>,
+    order: Option<String>,
+    not_containing: Option<i64>,
+}
+
+fn bad_request() -> ApiError {
+    ApiError::StatusCode(StatusCode::BAD_REQUEST)
+}
+
+fn program_state(parameter: Option<&str>) -> Result<Option<ProgramState>, ApiError> {
+    match parameter {
+        None => Ok(None),
+        Some("not-started") => Ok(Some(ProgramState::NotStarted)),
+        Some("in-progress") => Ok(Some(ProgramState::InProgress)),
+        Some("completed") => Ok(Some(ProgramState::Completed)),
+        Some(_) => Err(bad_request()),
+    }
+}
+
+fn category_filter(parameter: Option<&str>) -> Result<Option<CategoryFilter>, ApiError> {
+    match parameter {
+        None => Ok(None),
+        Some(UNCATEGORIZED_PARAMETER) => Ok(Some(CategoryFilter::Uncategorized)),
+        Some(id) => id
+            .parse()
+            .map(|id| Some(CategoryFilter::Category(id)))
+            .map_err(|_| bad_request()),
+    }
+}
+
+fn program_order(parameter: Option<&str>) -> Result<ProgramOrder, ApiError> {
+    match parameter {
+        None => Ok(ProgramOrder::Title),
+        Some(CATEGORY_ORDER_PARAMETER) => Ok(ProgramOrder::Category),
+        Some(_) => Err(bad_request()),
+    }
+}
+
+/// `GET /meditation/programs` — one batch of programs with the caller's
+/// progress.
 pub async fn programs(
     CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
-) -> Result<Json<Vec<ProgramResponse>>, ApiError> {
-    let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
-    let listed = deps
+    ListContinuation(after): ListContinuation,
+    Query(parameters): Query<ProgramListParameters>,
+) -> Result<Json<PageResponse<ProgramResponse>>, ApiError> {
+    let query = ListProgramsQuery {
+        user_id: actor.user_id(),
+        limit: page_limit(parameters.limit, kernel::PageLimit::DEFAULT)?,
+        after,
+        state: program_state(parameters.state.as_deref())?,
+        category: category_filter(parameters.category.as_deref())?,
+        search: parameters.q,
+        order: program_order(parameters.order.as_deref())?,
+        not_containing: parameters.not_containing,
+    };
+    let page = deps
         .list_programs
-        .handle(ListProgramsQuery)
+        .handle(query)
         .await
         .map_err(ApiError::Application)?;
-    let mut responses = Vec::with_capacity(listed.len());
-    for program in &listed {
-        let progress = progress_for(&deps, actor.user_id(), program.id).await;
-        let favorite = favorite_ids.contains(&program.id);
-        responses.push(program_response(program, progress, favorite));
+    let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
+    Ok(Json(PageResponse::new(page, |listed| {
+        listed_response(listed, &favorite_ids)
+    })))
+}
+
+fn listed_response(listed: ListedProgram, favorite_ids: &HashSet<i64>) -> ProgramResponse {
+    let favorite = favorite_ids.contains(&listed.program.id);
+    program_response(&listed.program, listed.progress, favorite)
+}
+
+#[derive(Deserialize)]
+pub struct ProgramGroupParameters {
+    limit: Option<usize>,
+    row_limit: Option<usize>,
+    state: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct ProgramGroupResponse {
+    /// `null` for the programs without a category.
+    category: Option<CategoryResponse>,
+    programs: PageResponse<ProgramResponse>,
+}
+
+fn group_response(group: ProgramGroup, favorite_ids: &HashSet<i64>) -> ProgramGroupResponse {
+    ProgramGroupResponse {
+        category: group.category.map(|category| CategoryResponse {
+            id: category.id,
+            name: category.name,
+        }),
+        programs: PageResponse::new(group.programs, |listed| {
+            listed_response(listed, favorite_ids)
+        }),
     }
-    Ok(Json(responses))
+}
+
+/// `GET /meditation/programs/groups` — a batch of category rows, each with
+/// its first programs.
+pub async fn program_groups(
+    CurrentActor(actor): CurrentActor,
+    State(deps): State<SharedDependencies>,
+    ListContinuation(after): ListContinuation,
+    Query(parameters): Query<ProgramGroupParameters>,
+) -> Result<Json<PageResponse<ProgramGroupResponse>>, ApiError> {
+    let query = ListProgramGroupsQuery {
+        user_id: actor.user_id(),
+        limit: page_limit(parameters.limit, DEFAULT_ROWS)?,
+        row_limit: page_limit(parameters.row_limit, DEFAULT_ROW_PROGRAMS)?,
+        after,
+        state: program_state(parameters.state.as_deref())?,
+    };
+    let page = deps
+        .list_program_groups
+        .handle(query)
+        .await
+        .map_err(ApiError::Application)?;
+    let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
+    Ok(Json(PageResponse::new(page, |group| {
+        group_response(group, &favorite_ids)
+    })))
 }
 
 /// `GET /meditation/programs/{id}` — one program with the caller's progress.

@@ -107,6 +107,23 @@ impl ProgramRepository for SeaOrmProgramRepository {
         Ok(programs)
     }
 
+    async fn list_after(
+        &self,
+        after: Option<(&str, i64)>,
+    ) -> Result<(Vec<Program>, usize), String> {
+        let programs = self.list_all().await?;
+        let start = after.map_or(0, |(title, id)| {
+            name_order::first_after_name(
+                &programs,
+                title,
+                &id,
+                |program| &program.title,
+                |program| program.id,
+            )
+        });
+        Ok((programs, start))
+    }
+
     async fn update(
         &self,
         id: i64,

@@ -81,6 +81,23 @@ impl CategoryRepository for SeaOrmCategoryRepository {
         Ok(categories)
     }
 
+    async fn list_after(
+        &self,
+        after: Option<(&str, i64)>,
+    ) -> Result<(Vec<Category>, usize), String> {
+        let categories = self.list_all().await?;
+        let start = after.map_or(0, |(name, id)| {
+            name_order::first_after_name(
+                &categories,
+                name,
+                &id,
+                |category| &category.name,
+                |category| category.id,
+            )
+        });
+        Ok((categories, start))
+    }
+
     async fn rename(
         &self,
         id: i64,

@@ -198,3 +198,19 @@ async fn two_first_saves_of_one_row_at_once_both_succeed() {
     let saved = repository.get(alice, 10).await.unwrap().unwrap();
     assert_eq!((saved.position_ms, saved.completed), (1000, true));
 }
+
+#[tokio::test]
+async fn list_completed_holds_only_the_callers_finished_meditations() {
+    let repository = SeaOrmPlaybackRepository::new(open().await);
+    let alice = UserId::new(ALICE);
+    repository.set_completed(alice, 10, true).await.unwrap();
+    repository.upsert_position(alice, 11, 500).await.unwrap();
+    repository
+        .set_completed(UserId::new(BOB), 12, true)
+        .await
+        .unwrap();
+
+    let completed = repository.list_completed(alice).await.unwrap();
+
+    assert_eq!(completed.into_iter().collect::<Vec<_>>(), [10]);
+}

@@ -25,6 +25,7 @@ async fn every_route_requires_an_actor() {
         ("PUT", "/meditation/programs/1/favorite"),
         ("DELETE", "/meditation/programs/1/favorite"),
         ("GET", "/meditation/programs"),
+        ("GET", "/meditation/programs/groups"),
         ("GET", "/meditation/categories"),
         ("PUT", "/meditation/categories/1"),
         ("GET", "/meditation/tags"),

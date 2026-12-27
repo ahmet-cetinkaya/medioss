@@ -33,7 +33,11 @@ async fn create_returns_201_with_id_and_name_and_list_shows_it() {
     let listed: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(
         listed,
-        serde_json::json!([{ "id": created["id"], "name": "Sleep" }])
+        serde_json::json!({
+            "items": [{ "id": created["id"], "name": "Sleep", "program_count": 0 }],
+            "next": null,
+            "uncategorized_count": 0
+        })
     );
 }
 
@@ -130,7 +134,7 @@ async fn rename_answers_204_and_unknown_id_is_404() {
     )
     .await;
     let listed: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(listed[0]["name"], "New");
+    assert_eq!(listed["items"][0]["name"], "New");
 
     let (status, _, _) = json_body(
         &app,
@@ -160,7 +164,7 @@ async fn delete_answers_204_and_removes_it() {
     .await;
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
-        serde_json::json!([])
+        serde_json::json!({ "items": [], "next": null, "uncategorized_count": 0 })
     );
 }
 

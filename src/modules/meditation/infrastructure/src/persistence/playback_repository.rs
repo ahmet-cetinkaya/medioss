@@ -1,4 +1,6 @@
 //! `PlaybackStateRepository` over SeaORM/SQLite.
+use std::collections::HashSet;
+
 use async_trait::async_trait;
 use kernel::UserId;
 use meditation_application::ports::{PlaybackState, PlaybackStateRepository};
@@ -115,6 +117,16 @@ impl PlaybackStateRepository for SeaOrmPlaybackRepository {
                 Ok((row.meditation_id, updated_at))
             })
             .collect()
+    }
+
+    async fn list_completed(&self, user_id: UserId) -> Result<HashSet<i64>, String> {
+        let rows = table::Entity::find()
+            .filter(table::Column::UserId.eq(user_id.value()))
+            .filter(table::Column::Completed.eq(true))
+            .all(&self.db)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(rows.into_iter().map(|row| row.meditation_id).collect())
     }
 
     async fn delete_all_for_user(&self, user_id: UserId) -> Result<u64, String> {

@@ -66,6 +66,10 @@ impl MembershipRepository for FakeMembershipRepository {
         Ok(rows)
     }
 
+    async fn list_all(&self) -> Result<Vec<Membership>, String> {
+        Ok(self.0.memberships.lock().unwrap().clone())
+    }
+
     async fn set_order(&self, program_id: i64, meditation_ids: &[i64]) -> Result<(), String> {
         let mut rows = self.0.memberships.lock().unwrap();
         for (index, id) in meditation_ids.iter().enumerate() {

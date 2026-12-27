@@ -123,3 +123,21 @@ async fn first_program_for_meditation_is_the_earliest_added() {
         None
     );
 }
+
+#[tokio::test]
+async fn list_all_holds_the_members_of_every_program() {
+    let repository = SeaOrmMembershipRepository::new(open().await);
+    repository.add(1, 10, Utc::now()).await.unwrap();
+    repository.add(2, 20, Utc::now()).await.unwrap();
+
+    let mut pairs: Vec<(i64, i64)> = repository
+        .list_all()
+        .await
+        .unwrap()
+        .iter()
+        .map(|member| (member.program_id, member.meditation_id))
+        .collect();
+    pairs.sort_unstable();
+
+    assert_eq!(pairs, [(1, 10), (2, 20)]);
+}

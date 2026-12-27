@@ -32,6 +32,13 @@ pub trait CategoryRepository: Send + Sync {
     /// Lists every category by name (Turkish alphabet order), then by id.
     async fn list_all(&self) -> Result<Vec<Category>, String>;
 
+    /// Every category in [`Self::list_all`] order, with the index of the
+    /// first one that sorts after the key `(name, id)`; index 0 without a key.
+    async fn list_after(
+        &self,
+        after: Option<(&str, i64)>,
+    ) -> Result<(Vec<Category>, usize), String>;
+
     /// Renames a category; `false` when the identifier is unknown.
     async fn rename(
         &self,
