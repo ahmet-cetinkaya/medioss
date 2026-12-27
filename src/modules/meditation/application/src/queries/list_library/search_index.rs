@@ -4,6 +4,7 @@ use super::fold::fold;
 use crate::ports::{
     Category, CategoryRepository, MembershipRepository, Program, ProgramRepository,
 };
+use crate::services::members_by_program;
 use crate::ApplicationError;
 
 pub struct SearchIndex {
@@ -51,17 +52,13 @@ impl SearchIndex {
                 })
                 .collect(),
         };
-        for program in &programs_list {
-            for membership in memberships
-                .list_by_program(program.id)
-                .await
-                .map_err(ApplicationError::Repository)?
-            {
+        for (program_id, meditation_ids) in members_by_program(memberships).await? {
+            for meditation_id in meditation_ids {
                 index
                     .program_ids_by_meditation
-                    .entry(membership.meditation_id)
+                    .entry(meditation_id)
                     .or_default()
-                    .push(program.id);
+                    .push(program_id);
             }
         }
         Ok(index)

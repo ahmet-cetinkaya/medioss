@@ -1,7 +1,6 @@
 use super::list_categories_query::ListCategoriesQuery;
+use crate::services::name_cursor;
 use crate::ApplicationError;
-
-const UNREADABLE_CONTINUATION: &str = "unreadable list continuation";
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ListCategoriesQueryValidator;
@@ -16,13 +15,7 @@ impl ListCategoriesQueryValidator {
         &self,
         query: &ListCategoriesQuery,
     ) -> Result<Option<(String, i64)>, ApplicationError> {
-        let Some(continuation) = &query.after else {
-            return Ok(None);
-        };
-        let unreadable = || ApplicationError::InvalidInput(UNREADABLE_CONTINUATION);
-        let [name, id] = continuation.fields().map_err(|_| unreadable())?;
-        let id = id.parse().map_err(|_| unreadable())?;
-        Ok(Some((name.to_owned(), id)))
+        name_cursor(query.after.as_ref())
     }
 }
 

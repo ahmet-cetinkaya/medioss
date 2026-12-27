@@ -115,3 +115,26 @@ async fn a_bad_size_or_continuation_is_refused_on_every_list() {
         }
     }
 }
+
+#[tokio::test]
+async fn a_program_member_row_carries_its_tags() {
+    let app = app();
+    seed_search_library(&app).await;
+    let name = json!({ "name": "Sleep" });
+    let sleep = send(&app, admin_actor(), "POST", "/meditation/tags", name).await;
+    let tags = json!({ "tag_ids": [sleep["id"]] });
+    // Program 1 holds meditation 3.
+    send(
+        &app,
+        admin_actor(),
+        "PUT",
+        "/meditation/meditations/3/tags",
+        tags,
+    )
+    .await;
+
+    let (_, members) = get(&app, member_actor(), "/meditation/programs/1/members").await;
+
+    assert_eq!(members[0]["id"], 3);
+    assert_eq!(members[0]["tags"][0]["name"], "Sleep");
+}

@@ -11,7 +11,7 @@ use crate::ports::QueryHandler;
 use crate::ports::{
     FavoriteRepository, MeditationRepository, MembershipRepository, ProgramRepository,
 };
-use crate::services::name_continuation;
+use crate::services::{members_by_program, name_continuation};
 use crate::ApplicationError;
 
 /// The caller's favorite meditations, in name order, each
@@ -45,6 +45,7 @@ impl ListFavoriteMeditationsQueryHandler {
     async fn programs_by_meditation(
         &self,
     ) -> Result<HashMap<i64, Vec<FavoriteProgram>>, ApplicationError> {
+        let mut members = members_by_program(self.memberships.as_ref()).await?;
         let mut grouped: HashMap<i64, Vec<FavoriteProgram>> = HashMap::new();
         for program in self
             .programs
@@ -52,20 +53,14 @@ impl ListFavoriteMeditationsQueryHandler {
             .await
             .map_err(ApplicationError::Repository)?
         {
-            let members = self
-                .memberships
-                .list_by_program(program.id)
-                .await
-                .map_err(ApplicationError::Repository)?;
-            for membership in members {
-                let label = FavoriteProgram {
-                    id: program.id,
-                    title: program.title.clone(),
-                };
+            for meditation_id in members.remove(&program.id).unwrap_or_default() {
                 grouped
-                    .entry(membership.meditation_id)
+                    .entry(meditation_id)
                     .or_default()
-                    .push(label);
+                    .push(FavoriteProgram {
+                        id: program.id,
+                        title: program.title.clone(),
+                    });
             }
         }
         Ok(grouped)

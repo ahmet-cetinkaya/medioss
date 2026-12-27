@@ -15,7 +15,7 @@ use crate::ports::{
     CategoryRepository, MeditationRepository, MembershipRepository, ProgramRepository,
     TagRepository,
 };
-use crate::services::{name_continuation, offered_tags};
+use crate::services::{members_by_program, name_continuation, offered_tags};
 use crate::ApplicationError;
 
 pub struct ListLibraryQueryHandler {
@@ -150,6 +150,7 @@ impl ListLibraryQueryHandler {
     async fn programs_by_meditation(
         &self,
     ) -> Result<HashMap<i64, Vec<LibraryProgram>>, ApplicationError> {
+        let mut members = members_by_program(self.memberships.as_ref()).await?;
         let mut grouped: HashMap<i64, Vec<LibraryProgram>> = HashMap::new();
         for program in self
             .programs
@@ -157,14 +158,9 @@ impl ListLibraryQueryHandler {
             .await
             .map_err(ApplicationError::Repository)?
         {
-            let members = self
-                .memberships
-                .list_by_program(program.id)
-                .await
-                .map_err(ApplicationError::Repository)?;
-            for membership in members {
+            for meditation_id in members.remove(&program.id).unwrap_or_default() {
                 grouped
-                    .entry(membership.meditation_id)
+                    .entry(meditation_id)
                     .or_default()
                     .push(LibraryProgram {
                         id: program.id,
