@@ -1,6 +1,11 @@
 // `empty` project: admin plus member and no content (SC-007).
 import { expect, test } from "../support/test-fixture";
-import { getJson, healthStatus, newApi } from "../support/api-client";
+import {
+  getAllItems,
+  getJson,
+  healthStatus,
+  newApi,
+} from "../support/api-client";
 import {
   ensureUsers,
   loginAs,
@@ -34,15 +39,11 @@ test("admin and member exist and sign in; storage state saved per role", async (
 
 test("instance has no content yet", async () => {
   const member = await loginAs("member");
-  expect(await getJson<unknown[]>(member, "/api/meditation/programs")).toEqual(
-    [],
-  );
+  expect(await getAllItems(member, "/api/meditation/programs")).toEqual([]);
   expect(await getJson<unknown[]>(member, "/api/meditation/library")).toEqual(
     [],
   );
-  expect(
-    await getJson<unknown[]>(member, "/api/meditation/categories"),
-  ).toEqual([]);
+  expect(await getAllItems(member, "/api/meditation/categories")).toEqual([]);
   expect(await getJson<unknown[]>(member, "/api/soundscape/mixes")).toEqual([]);
   expect(
     (await getJson<{ items: unknown[] }>(member, "/api/mood?limit=1")).items,

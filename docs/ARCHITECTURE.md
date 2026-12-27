@@ -401,6 +401,14 @@ Commands and queries are separated as an **organizational** discipline, nothing 
 
 ---
 
+## Bounded lists
+
+A list that grows with the content is answered in batches (spec 0017, [ADR 0001](adr/0001-list-continuation.md)): `{"items": [...], "next": "<continuation>" | null}`, at most 50 items unless `limit` (1 to 100) says otherwise. The client sends `next` back in the `List-Cursor` request header. The continuation is the sort key of the last item, so items added or removed meanwhile neither repeat nor hide the others. It travels in a header so that names stay out of access logs, and it never widens what the caller may see.
+
+The shared types (`PageLimit`, `Page`, `Continuation`) live in `kernel::page`. A list ordered by name is read and sorted in the module's `infrastructure` crate, which returns where the key falls; the application filters and cuts the batch. Screens never answer a question about the whole list from a loaded part: counts, filters, search and exclusions are the server's.
+
+In the web interface, `lib/list/paged-list.svelte.ts` holds the loaded part of one list and `components/content/load-more.svelte` offers the next batch. Choice lists follow `next` to the end (`fetchAll`).
+
 ## Favorite Meditations, Programs and Articles API
 
 The `meditation` module stores each user's favorite meditations in `meditation_favorites` (`user_id`, `meditation_id`, `created_at`; primary key on the first two) and favorite programs in `meditation_program_favorites` (`user_id`, `program_id`, `created_at`; primary key on the first two). Both are plain text, not sealed (spec 0015). The routes need a session. The write routes also check the `Origin` header.

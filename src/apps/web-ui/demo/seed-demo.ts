@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import {
   expectOk,
+  getAllItems,
   getJson,
   postJson,
   postMultipart,
@@ -34,7 +35,7 @@ async function main(): Promise<void> {
   const admin = await loginAs("admin");
   const member = await loginAs("member");
 
-  const existing = await getJson<unknown[]>(admin, "/api/meditation/programs");
+  const existing = await getAllItems(admin, "/api/meditation/programs");
   if (existing.length > 0) {
     throw new Error(
       "demo seed needs an empty instance; programs already exist",

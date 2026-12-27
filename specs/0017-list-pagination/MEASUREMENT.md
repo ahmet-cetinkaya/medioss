@@ -116,3 +116,28 @@ Chromium in the same window, one run only: freeze on load 65 ms on the Library a
 ### Differences from the owner's setup
 
 Not measured: his Zen profile (extensions, Zen Mods, theme, settings), his real images, his server over the home network, frames locked to a 144 Hz screen (the virtual screen is not one, and that run was stopped), two monitors, and other programs running at the same time.
+
+## After paging, Library programs (PR 1, 2026-12-27)
+
+### Setup
+
+Release build of PR 1. Headless Chromium with the graphics card, 1440×900, server on the same machine, load average 3 to 6. Median of 5 runs, worst run in brackets. The list is scrolled with the mouse wheel to its end, then the first card row sideways. "Longest wait" is the longest gap between two frames. A batch is timed from its request to its cards being on the page.
+
+The owner data set is the one used above (173 programs). The large data set is made up: 1,000 programs in 20 categories (200 in one), 3,000 meditations (300 in one program, 300 in none), 12 cover images repeated. It has no favorite programs.
+
+This is another script than the tables above use, so their times must not be compared with these.
+
+### Result
+
+| Data, view | Shown | Cards before scroll | Longest wait opening | Longest wait scrolling | Slowest further batch |
+| --- | --- | --- | --- | --- | --- |
+| Owner, overview | 0.33 s | 65 | 33 ms (175) | 17 ms (17) | 20 ms (24) |
+| Owner, largest category (11) | 0.30 s | 11 | 26 ms (33) | 17 ms (17) | none needed |
+| Owner, not started | 0.32 s | 65 | 17 ms (50) | 17 ms (17) | 19 ms (20) |
+| Large, overview | 0.33 s | 72 | 33 ms (359) | 17 ms (17) | 31 ms (71) |
+| Large, largest category (200) | 0.33 s | 50 | 33 ms (50) | 17 ms (17) | 57 ms (67) |
+| Large, not started | 0.35 s | 72 | 33 ms (33) | 17 ms (17) | 27 ms (55) |
+
+- **SC-002** (first programs within 1.5 s), **SC-003** (at most 80 cards before scroll) and **SC-013** (each batch within 1 s) are met for programs.
+- **SC-004** (no wait over 200 ms, the longest wait of each run counts): 29 of the 30 runs are under it. One run is over it (359 ms, large data, overview). It is the first page a freshly started browser opens. A separate run of 10 browser starts shows the same without a list: a page without any list (`/about/`) opened first waits 191 to 342 ms, the Library opened first 142 to 275 ms, and the page opened second 17 to 33 ms. No task on the list pages took longer than 51 ms.
+- Not measured: a slower processor, Zen Browser, real images, a network between browser and server.
