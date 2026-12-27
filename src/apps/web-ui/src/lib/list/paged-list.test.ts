@@ -67,6 +67,54 @@ describe("PagedList", () => {
     expect(ids(list)).toEqual([1, 2, 3]);
   });
 
+  test("a complete list stays complete when an item is added", async () => {
+    let all = [1];
+    serve(() => batch(all, null));
+    const list = new PagedList<Item>();
+    await list.start("/api/items");
+
+    all = [1, 2];
+    await list.reload();
+
+    expect(ids(list)).toEqual([1, 2]);
+    expect(list.next).toBeNull();
+  });
+
+  test("a complete list is read to its end over batches", async () => {
+    let added = false;
+    serve(({ continuation }) => {
+      if (!added) return batch([1, 2], null);
+      return continuation === null ? batch([0, 1], "b") : batch([2], null);
+    });
+    const list = new PagedList<Item>();
+    await list.start("/api/items");
+
+    added = true;
+    await list.reload();
+
+    expect(ids(list)).toEqual([0, 1, 2]);
+    expect(list.next).toBeNull();
+  });
+
+  test("the failure stays while a reload is tried again", async () => {
+    let failing = false;
+    serve(() =>
+      failing ? new Response(null, { status: 500 }) : batch([1], null),
+    );
+    const list = new PagedList<Item>();
+    await list.start("/api/items");
+    failing = true;
+    await list.reload();
+
+    failing = false;
+    const retry = list.loadMore();
+    expect(list.failure).not.toBeNull();
+    expect(list.loading).toBe(true);
+    await retry;
+
+    expect(list.failure).toBeNull();
+  });
+
   test("drops the late answer of an earlier choice", async () => {
     let releaseOld = () => {};
     serve(({ path }) => {
@@ -135,23 +183,21 @@ describe("PagedList", () => {
     expect(calls).toHaveLength(2);
   });
 
-  test("reads the loaded part again at the size it had", async () => {
-    const calls = serve(({ path, continuation }) =>
-      path.includes("limit=")
-        ? batch([4, 5, 6], "c")
-        : twoBatches({ path, continuation }),
-    );
+  test("reads a partly loaded list again at the size it had", async () => {
+    const calls = serve(({ path, continuation }) => {
+      if (path.includes("limit=")) return batch([4, 5], "c");
+      return continuation === null ? batch([1, 2], "b") : batch([3], "c");
+    });
     const list = new PagedList<Item>();
     await list.start("/api/items");
-    await list.loadMore();
 
     await list.reload();
 
     expect(calls.at(-1)).toEqual({
-      path: "/api/items?limit=3",
+      path: "/api/items?limit=2",
       continuation: null,
     });
-    expect(ids(list)).toEqual([4, 5, 6]);
+    expect(ids(list)).toEqual([4, 5]);
     expect(list.next).toBe("c");
   });
 

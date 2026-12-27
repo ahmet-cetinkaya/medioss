@@ -31,12 +31,27 @@
 
   let { id, notContaining, selectedId, emptyText, onPick }: Props = $props();
 
+  /** The server is asked once the typing pauses for this long. */
+  const SEARCH_DELAY_MS = 200;
+
   const list = new PagedList<Program>({ action: "programs.load" });
   let search = $state("");
+  let asked = $state("");
+
+  $effect(() => {
+    const text = search.trim();
+    // Clearing the field shows everything at once.
+    if (text === "") {
+      asked = "";
+      return;
+    }
+    const timer = setTimeout(() => (asked = text), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  });
 
   $effect(() => {
     const url = programsUrl({
-      search: search.trim() || undefined,
+      search: asked || undefined,
       notContaining,
     });
     untrack(() => void list.start(url));
@@ -63,7 +78,7 @@
         failureMessage(list.failure, adminMessages.loadFailed).message,
       )}
       onRetry={() => void list.loadMore()}
-      emptyTitle={search.trim() ? t(m.assignNoMatches) : emptyText}
+      emptyTitle={asked ? t(m.assignNoMatches) : emptyText}
     >
       <ul id="{id}-list" class="grid grid-cols-1 gap-2">
         {#each list.items as program (program.id)}

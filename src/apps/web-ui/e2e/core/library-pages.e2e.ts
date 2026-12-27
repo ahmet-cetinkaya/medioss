@@ -183,33 +183,48 @@ test.describe("member", () => {
     expect(new Set(names).size).toBe(PROGRAMS);
   });
 
-  test("Back from a program and a reload keep the choice", async ({ page }) => {
-    for (const choice of ["Not started", CATEGORY]) {
+  test("Back and a reload keep every choice", async ({ page }) => {
+    const admin = await newApi(storageStatePath("admin"));
+    const loose = await postMultipart<Id>(admin, "/api/meditation/programs", {
+      title: `${PREFIX} 00 uncategorized`,
+    });
+    saved.push(loose.id);
+    await admin.dispose();
+    const choices = [
+      "Not started",
+      "In progress",
+      "Completed",
+      "Favorites",
+      "Uncategorized",
+      CATEGORY,
+    ];
+
+    for (const choice of choices) {
       await page.goto("/library/");
       await choose(page, choice);
-      await expect(filterBox(page)).toHaveText(choice);
+      await expect(filterBox(page), choice).toHaveText(choice);
 
-      await programCards(page).first().click();
-      await expect(page).toHaveURL(/\/program\/\?id=/);
+      await page.getByRole("link", { name: "About" }).first().click();
+      await expect(page).toHaveURL(/\/about\/$/);
       await page.goBack();
-      await expect(filterBox(page)).toHaveText(choice);
+      await expect(filterBox(page), `${choice} after Back`).toHaveText(choice);
 
       await page.reload();
-      await expect(filterBox(page)).toHaveText(choice);
+      await expect(filterBox(page), `${choice} reloaded`).toHaveText(choice);
     }
     await page.goto("/library/");
     await expect(filterBox(page)).toHaveText("All");
   });
 
-  test("a reload keeps every other choice", async ({ page }) => {
-    for (const choice of ["Completed", "In progress", "Favorites"]) {
-      await page.goto("/library/");
-      await choose(page, choice);
-      await page.reload();
-      await expect(filterBox(page)).toHaveText(choice);
-    }
+  test("Back from a program keeps the choice", async ({ page }) => {
+    await page.goto("/library/");
+    await choose(page, CATEGORY);
+
+    await programCards(page).first().click();
+    await expect(page).toHaveURL(/\/program\/\?id=/);
     await page.goBack();
-    await expect(filterBox(page)).not.toHaveText("Favorites");
+
+    await expect(filterBox(page)).toHaveText(CATEGORY);
   });
 
   test("a category that does not exist shows everything", async ({ page }) => {
@@ -402,6 +417,41 @@ test.describe("admin", () => {
     await expect(
       panel.getByText(`“${name}” was saved.`, { exact: false }),
     ).toBeVisible();
+  });
+
+  test("a program added to a complete list is seen in it", async ({ page }) => {
+    const admin = await newApi(storageStatePath("admin"));
+    const loose = await postMultipart<Id>(admin, "/api/meditation/programs", {
+      title: `${PREFIX} 00 loose`,
+    });
+    saved.push(loose.id);
+    await admin.dispose();
+    const name = `${PREFIX} 98 complete`;
+    await page.goto("/admin/meditations/");
+    await page.getByRole("button", { name: /^Uncategorized \(/ }).click();
+    const panel = programsPanel(page);
+    await expect(
+      panel.getByRole("button", { name: `Open ${PREFIX} 00 loose` }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Load more: Programs" }),
+    ).toHaveCount(0);
+
+    await panel.getByRole("button", { name: "Add program" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill(name);
+    const created = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().endsWith("/api/meditation/programs"),
+    );
+    await dialog.getByRole("button", { name: "Create program" }).click();
+    saved.push(((await (await created).json()) as Id).id);
+
+    await expect(
+      panel.getByRole("button", { name: `Open ${name}` }),
+    ).toBeVisible();
+    await expect(panel.getByText("is not among the programs")).toHaveCount(0);
   });
 
   test("Enter in the program search sends nothing", async ({ page }) => {

@@ -35,14 +35,15 @@
   /** More follows, or what is loaded could not be read again. */
   const pending = $derived(list.next !== null || list.failure !== null);
   let button = $state<HTMLElement | null>(null);
-  /** Whether this list has needed more than one batch (FR-010). */
+  /** Whether this list has needed more than one batch, or a second try
+   *  (FR-010): what ends it then has a text that can take the focus. */
   let continued = $state(false);
   /** A keyboard user inside the list moves on to *Load more* and past it, so
    *  nothing loads by itself then (FR-013). */
   let keyboardInside = $state(false);
 
   $effect(() => {
-    if (list.next !== null) continued = true;
+    if (pending) continued = true;
     else if (list.loading && list.items.length === 0) continued = false;
   });
 

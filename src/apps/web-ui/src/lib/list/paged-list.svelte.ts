@@ -91,29 +91,35 @@ export class PagedList<T> {
   }
 
   /** Reads the loaded part again after a change, without shrinking it first
-   *  (FR-032). */
+   *  (FR-032). A complete list is read to its end again, so that an item added
+   *  to it does not push another one out. */
   async reload(): Promise<void> {
+    const wasComplete = this.loaded && this.next === null;
     const wanted = this.items.length;
     const generation = ++this.generation;
     const fresh = new BatchCollector(this.keyOf);
     this.loading = true;
-    this.failure = null;
+    // A failure shown below the loaded part stays until the answer is there:
+    // taking it away would remove Try again while it has focus (FR-009).
+    if (!this.loaded) this.failure = null;
     try {
       do {
-        const limit = Math.min(
-          MAX_BATCH,
-          Math.max(1, wanted - fresh.items.length),
-        );
         const page = await fetchPage<T>(this.url, fresh.next, {
           action: this.options.action,
-          limit: wanted === 0 ? this.options.limit : limit,
+          limit: wasComplete
+            ? MAX_BATCH
+            : this.reloadLimit(wanted, fresh.items.length),
         });
         if (generation !== this.generation) return;
         fresh.take(page);
-      } while (fresh.next !== null && fresh.items.length < wanted);
+      } while (
+        fresh.next !== null &&
+        (wasComplete || fresh.items.length < wanted)
+      );
       this.collector = fresh;
       this.loaded = true;
       this.stale = false;
+      this.failure = null;
       this.show(fresh);
     } catch (error) {
       if (generation !== this.generation) return;
@@ -122,6 +128,12 @@ export class PagedList<T> {
     } finally {
       if (generation === this.generation) this.loading = false;
     }
+  }
+
+  /** How many items to ask for while reading `wanted` of them again. */
+  private reloadLimit(wanted: number, read: number): number | undefined {
+    if (wanted === 0) return this.options.limit;
+    return Math.min(MAX_BATCH, Math.max(1, wanted - read));
   }
 
   private async request(next: string | null): Promise<number | null> {

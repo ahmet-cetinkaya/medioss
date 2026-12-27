@@ -499,14 +499,16 @@
             emptyTitle={t(m.filterEmptyTitle)}
             emptyText={t(m.filterEmptyText)}
           >
-            <ul class={gridClass}>
-              {#each categoryList.items as program (program.id)}
-                <li class={gridItemClass}>
-                  <LibraryProgramCard {program} />
-                </li>
-              {/each}
-            </ul>
-            <LoadMore list={categoryList} {name} automatic />
+            <div class="flex flex-col gap-8">
+              <ul class={gridClass}>
+                {#each categoryList.items as program (program.id)}
+                  <li class={gridItemClass}>
+                    <LibraryProgramCard {program} />
+                  </li>
+                {/each}
+              </ul>
+              <LoadMore list={categoryList} {name} automatic />
+            </div>
           </RegionState>
         </section>
       {:else}
