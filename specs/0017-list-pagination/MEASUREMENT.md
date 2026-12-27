@@ -127,6 +127,19 @@ The owner data set is the one used above (173 programs). The large data set is m
 
 This is another script than the tables above use, so their times must not be compared with these.
 
+### Before and after, same script
+
+The 1.2.2 build and the PR 1 build, same data and script, overview only (1.2.2 has no filtered views in the address). Median of 5 runs, worst run in brackets.
+
+| Data, build | Shown | Cards before scroll | Longest wait opening | Longest task | Longest wait scrolling |
+| --- | --- | --- | --- | --- | --- |
+| Owner, 1.2.2 | 0.80 s | 173 | 50 ms (167) | 52 ms | 17 ms (583) |
+| Owner, PR 1 | 0.33 s | 65 | 33 ms (175) | none over 50 ms | 17 ms (17) |
+| Large, 1.2.2 | 0.81 s | 1,000 | 250 ms (598) | 166 ms | 17 ms (17) |
+| Large, PR 1 | 0.33 s | 72 | 33 ms (359) | none over 50 ms | 17 ms (17) |
+
+The 583 ms is one run of five and its cause was not checked.
+
 ### Result
 
 | Data, view | Shown | Cards before scroll | Longest wait opening | Longest wait scrolling | Slowest further batch |
