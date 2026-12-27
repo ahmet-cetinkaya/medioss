@@ -39,7 +39,7 @@ impl QueryHandler<ListOfferedTagsQuery> for ListOfferedTagsQueryHandler {
             .map_err(ApplicationError::Repository)?;
         let following = tags.split_off(start);
         let (offered, _) =
-            tags_in_use(self.meditations.as_ref(), self.tags.as_ref(), Ok(following)).await?;
+            tags_in_use(self.meditations.as_ref(), self.tags.as_ref(), following).await?;
         Ok(Page::take(offered, query.limit, |last| {
             name_continuation(&last.name, last.id)
         }))

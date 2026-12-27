@@ -87,6 +87,8 @@
 
   let offeredTags = $state<TagLabel[]>([]);
   let tagsFailure = $state<ServerReason | null>(null);
+  /** The tags have been read, or could not be. */
+  let tagsSettled = $state(false);
 
   const query = $derived(libraryQuery.query);
   // A tag in the address that is not offered is ignored (spec 0014, FR-016),
@@ -170,12 +172,16 @@
     fallback: typeof m.loadFailed,
   ) => t(failureMessage(failure, fallback).message);
 
+  // The failure stays until the tags are there: meanwhile no chosen tag is
+  // taken for unknown.
   async function loadTags() {
-    tagsFailure = null;
     try {
       offeredTags = await fetchOfferedTags();
+      tagsFailure = null;
     } catch (error) {
       tagsFailure = reasonOf(error);
+    } finally {
+      tagsSettled = true;
     }
   }
 
@@ -203,17 +209,19 @@
     });
   });
 
-  // The results start over with every choice; a late answer is dropped by the
-  // list itself.
+  const resultsUrl = $derived(
+    isFiltered && tagsSettled ? libraryUrl({ query, tagIds }) : null,
+  );
+  // The results start over with every choice; the list drops a late answer.
   $effect(() => {
-    if (!isFiltered || !choices) return;
-    const url = libraryUrl({ query, tagIds });
-    untrack(() => void searchFor(url));
+    const url = resultsUrl;
+    if (url !== null) untrack(() => void searchFor(url));
   });
 
   async function searchFor(url: string) {
     await results.start(url);
-    if (results.total !== undefined && results.status !== "error")
+    // Only the choice still shown is announced.
+    if (url === resultsUrl && results.total !== undefined)
       announce(t(m.resultCount, { count: results.total }));
   }
 
@@ -362,7 +370,9 @@
       status={results.status}
       minHeight="16rem"
       errorMessage={failureText(results.failure, m.searchFailed)}
-      onRetry={() => void results.loadMore()}
+      onRetry={() => {
+        if (resultsUrl) void searchFor(resultsUrl);
+      }}
       emptyTitle={t(m.noFiltersMatchTitle)}
       emptyText={activeFilterDescription
         ? `${t(m.noFiltersMatchText)} (${activeFilterDescription})`

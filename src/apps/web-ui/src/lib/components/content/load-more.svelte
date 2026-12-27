@@ -72,7 +72,9 @@
       keyboardInside = (event.target as Element).matches(":focus-visible");
     };
     const leave = (event: Event) => {
-      const next = (event as FocusEvent).relatedTarget as Node | null;
+      const next = (event as FocusEvent).relatedTarget as Element | null;
+      // A menu or dialog of an item is drawn at the end of the page.
+      if (next?.closest("[data-dialog-portal]")) return;
       if (!scope.contains(next)) keyboardInside = false;
     };
     scope.addEventListener("focusin", enter);

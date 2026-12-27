@@ -138,3 +138,30 @@ async fn a_program_member_row_carries_its_tags() {
     assert_eq!(members[0]["id"], 3);
     assert_eq!(members[0]["tags"][0]["name"], "Sleep");
 }
+
+#[tokio::test]
+async fn the_continuation_of_another_member_shows_nothing_of_theirs() {
+    let app = app();
+    seed_search_library(&app).await;
+    for path in [
+        "/meditation/1/favorite",
+        "/meditation/2/favorite",
+        "/meditation/3/favorite",
+        "/meditation/programs/1/favorite",
+        "/meditation/programs/2/favorite",
+    ] {
+        send(&app, member_actor(), "PUT", path, Value::Null).await;
+    }
+
+    for list in ["/meditation/favorites", "/meditation/programs/favorites"] {
+        let (_, own) = get(&app, member_actor(), &format!("{list}?limit=1")).await;
+        let next = own["next"].as_str().expect("more favorites follow");
+        let headers = vec![("list-cursor", next)];
+        let actor = Some(admin_actor());
+        let (status, _, body) = call(&app, actor, "GET", list, headers, Body::empty()).await;
+
+        assert_eq!(status, StatusCode::OK, "{list}");
+        let answer: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(answer["items"], json!([]), "{list}");
+    }
+}

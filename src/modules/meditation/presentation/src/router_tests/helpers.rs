@@ -307,6 +307,8 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
         list_favorite_programs: Arc::new(ListFavoriteProgramsQueryHandler::new(
             programs.clone(),
             program_favorites.clone(),
+            memberships.clone(),
+            playback.clone(),
         )),
         list_favorite_program_ids: Arc::new(ListFavoriteProgramIdsQueryHandler::new(
             program_favorites,

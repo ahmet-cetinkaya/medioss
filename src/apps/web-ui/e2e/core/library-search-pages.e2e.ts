@@ -83,6 +83,48 @@ test.describe("member", () => {
     await expect(resultCards(page)).toContainText(LAST);
   });
 
+  test("a search shows its results while the categories cannot be read", async ({
+    page,
+  }) => {
+    await page.route("**/api/meditation/categories*", (route) =>
+      route.fulfill({ status: 500 }),
+    );
+    await page.goto(`/library/?q=${encodeURIComponent(LAST)}`);
+
+    await expect(resultCards(page)).toHaveCount(1);
+  });
+
+  test("a chosen tag stays while the tags are tried again", async ({
+    page,
+  }) => {
+    const admin = await newApi(storageStatePath("admin"));
+    const tag = await postJson<Id>(admin, "/api/meditation/tags", {
+      name: `${PREFIX} kept tag`,
+    });
+    try {
+      await admin.put(`/api/meditation/meditations/${meditations[0]}/tags`, {
+        data: { tag_ids: [tag.id] },
+      });
+      let failing = true;
+      await page.route("**/api/meditation/library/tags*", (route) =>
+        failing ? route.fulfill({ status: 500 }) : route.continue(),
+      );
+      await page.goto(`/library/?tag=${tag.id}`);
+      await expect(resultCards(page)).toHaveCount(1);
+
+      failing = false;
+      await page.getByRole("button", { name: "Retry" }).click();
+
+      await expect(
+        page.getByRole("checkbox", { name: `${PREFIX} kept tag` }),
+      ).toBeChecked();
+      await expect(resultCards(page)).toHaveCount(1);
+    } finally {
+      await admin.delete(`/api/meditation/tags/${tag.id}`);
+      await admin.dispose();
+    }
+  });
+
   test("the number of all matches is announced, and all can be reached", async ({
     page,
   }) => {

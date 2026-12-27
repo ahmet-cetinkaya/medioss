@@ -13,7 +13,7 @@ use meditation_application::queries::list_favorite_programs::ListFavoriteProgram
 
 use crate::meditation_response::{meditation_response, MeditationResponse, ProgramLabel};
 use crate::page_request::{page_limit, ListContinuation, ListParameters, PageResponse};
-use crate::programs::{program_response, progress_for, ProgramResponse};
+use crate::programs::{program_response, ProgramResponse};
 use crate::{ensure_browser_origin, ApiError, CurrentActor, SharedDependencies};
 
 /// `GET /meditation/favorites` — one batch of the caller's favorite
@@ -104,15 +104,9 @@ pub async fn favorite_programs(
         })
         .await
         .map_err(ApiError::Application)?;
-    let mut responses = Vec::with_capacity(listed.items.len());
-    for program in &listed.items {
-        let progress = progress_for(&deps, actor.user_id(), program.id).await;
-        responses.push(program_response(program, progress, true));
-    }
-    Ok(Json(PageResponse {
-        items: responses,
-        next: listed.next.map(|next| next.encode()),
-    }))
+    Ok(Json(PageResponse::new(listed, |listed| {
+        program_response(&listed.program, listed.progress, true)
+    })))
 }
 
 /// `PUT /meditation/programs/{id}/favorite` — idempotent; `404` for an unknown program.
