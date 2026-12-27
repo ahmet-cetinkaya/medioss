@@ -47,7 +47,7 @@ async fn updates_the_text_trimmed() {
 
     let notes = deps
         .notes
-        .list_for(user_a(), meditation.id())
+        .list_for(user_a(), meditation.id(), None, 100)
         .await
         .unwrap();
     assert_eq!(notes[0].text, "after");
@@ -71,7 +71,7 @@ async fn blank_text_is_invalid_input_and_keeps_the_note() {
     );
     let notes = deps
         .notes
-        .list_for(user_a(), meditation.id())
+        .list_for(user_a(), meditation.id(), None, 100)
         .await
         .unwrap();
     assert_eq!(notes[0].text, "before");
@@ -93,7 +93,7 @@ async fn another_authors_note_is_not_found() {
     assert_eq!(result, Err(ApplicationError::NotFound));
     let notes = deps
         .notes
-        .list_for(user_a(), meditation.id())
+        .list_for(user_a(), meditation.id(), None, 100)
         .await
         .unwrap();
     assert_eq!(notes[0].text, "before");

@@ -79,6 +79,7 @@ async fn meditation_in_two_programs_matches_both_titles() {
         .lock()
         .unwrap()
         .push(crate::ports::Membership {
+            id: 1,
             program_id: second,
             meditation_id: meditation.id(),
             added_at: deps.clock.0,

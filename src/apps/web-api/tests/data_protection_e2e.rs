@@ -710,7 +710,9 @@ async fn sc002_exact_values_special_chars_and_long_note() {
         )
         .await;
     let notes_json: serde_json::Value = serde_json::from_str(&list_notes.text()).unwrap();
-    let practice_arr = notes_json.as_array().expect("practice notes array");
+    let practice_arr = notes_json["items"]
+        .as_array()
+        .expect("practice notes array");
     assert!(practice_arr
         .iter()
         .any(|entry| entry["text"].as_str() == Some(special_note)));

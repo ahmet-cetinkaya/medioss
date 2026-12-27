@@ -5,8 +5,8 @@ use data_protection::{Protector, Purpose};
 use kernel::UserId;
 use meditation_application::ports::{Note, NoteRepository};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
-    TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set, TransactionTrait,
 };
 
 use crate::persistence::entities::notes as table;
@@ -104,12 +104,23 @@ impl NoteRepository for SeaOrmNoteRepository {
         self.to_note(stored).await
     }
 
-    async fn list_for(&self, user_id: UserId, meditation_id: i64) -> Result<Vec<Note>, String> {
-        let models = table::Entity::find()
+    async fn list_for(
+        &self,
+        user_id: UserId,
+        meditation_id: i64,
+        older_than: Option<i64>,
+        count: usize,
+    ) -> Result<Vec<Note>, String> {
+        let mut notes = table::Entity::find()
             .filter(table::Column::UserId.eq(user_id.value()))
-            .filter(table::Column::MeditationId.eq(meditation_id))
+            .filter(table::Column::MeditationId.eq(meditation_id));
+        if let Some(id) = older_than {
+            notes = notes.filter(table::Column::Id.lt(id));
+        }
+        let models = notes
             // Newest first: highest id first (AUTOINCREMENT monotonic).
             .order_by_desc(table::Column::Id)
+            .limit(count as u64)
             .all(&self.db)
             .await
             .map_err(|e| e.to_string())?;

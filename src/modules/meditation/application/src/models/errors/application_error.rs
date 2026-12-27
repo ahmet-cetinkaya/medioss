@@ -8,8 +8,10 @@ pub enum ApplicationError {
     InvalidInput(&'static str),
     #[error("description must be at most 2000 characters")]
     InvalidDescription,
-    #[error("meditation_ids must contain exactly the program's meditations")]
-    InvalidProgramOrder,
+    #[error("the meditation is no longer in the program")]
+    MemberGone,
+    #[error("the meditation beside it has changed")]
+    NeighborChanged,
     #[error("the uploaded bytes are not a supported media format")]
     UnsupportedMedia,
     #[error("the payload exceeds the allowed size")]

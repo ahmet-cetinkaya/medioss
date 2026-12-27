@@ -1,3 +1,5 @@
+use kernel::PageLimit;
+
 use crate::commands::create_note::{CreateNoteCommand, CreateNoteCommandHandler};
 use crate::ports::{CommandHandler as _, QueryHandler};
 use crate::queries::list_notes::{ListNotesQuery, ListNotesQueryHandler};
@@ -29,6 +31,8 @@ async fn lists_only_the_requesters_notes() {
         .handle(ListNotesQuery {
             user_id: user_a(),
             meditation_id: meditation.id(),
+            after: None,
+            limit: PageLimit::default(),
         })
         .await
         .unwrap();
@@ -36,13 +40,15 @@ async fn lists_only_the_requesters_notes() {
         .handle(ListNotesQuery {
             user_id: user_b(),
             meditation_id: meditation.id(),
+            after: None,
+            limit: PageLimit::default(),
         })
         .await
         .unwrap();
 
-    assert_eq!(own.len(), 1);
-    assert_eq!(own[0].text, "mine");
-    assert!(other.is_empty());
+    assert_eq!(own.items.len(), 1);
+    assert_eq!(own.items[0].text, "mine");
+    assert!(other.items.is_empty());
 }
 
 #[tokio::test]
@@ -53,6 +59,8 @@ async fn unknown_meditation_is_not_found() {
         .handle(ListNotesQuery {
             user_id: user_a(),
             meditation_id: 9999,
+            after: None,
+            limit: PageLimit::default(),
         })
         .await;
 

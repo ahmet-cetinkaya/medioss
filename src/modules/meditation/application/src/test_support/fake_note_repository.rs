@@ -31,7 +31,13 @@ impl NoteRepository for FakeNoteRepository {
         Ok(note)
     }
 
-    async fn list_for(&self, user_id: UserId, meditation_id: i64) -> Result<Vec<Note>, String> {
+    async fn list_for(
+        &self,
+        user_id: UserId,
+        meditation_id: i64,
+        older_than: Option<i64>,
+        count: usize,
+    ) -> Result<Vec<Note>, String> {
         let mut rows: Vec<Note> = self
             .0
             .notes
@@ -39,14 +45,11 @@ impl NoteRepository for FakeNoteRepository {
             .unwrap()
             .iter()
             .filter(|note| note.user_id == user_id && note.meditation_id == meditation_id)
+            .filter(|note| older_than.is_none_or(|id| note.id < id))
             .cloned()
             .collect();
-        rows.sort_by(|left, right| {
-            right
-                .created_at
-                .cmp(&left.created_at)
-                .then_with(|| right.id.cmp(&left.id))
-        });
+        rows.sort_by_key(|note| std::cmp::Reverse(note.id));
+        rows.truncate(count);
         Ok(rows)
     }
 

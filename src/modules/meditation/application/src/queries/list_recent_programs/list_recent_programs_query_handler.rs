@@ -72,7 +72,7 @@ impl QueryHandler<ListRecentProgramsQuery> for ListRecentProgramsQueryHandler {
                     last_touched_at,
                 });
             }
-            if limit.is_some_and(|limit| recent.len() >= limit) {
+            if recent.len() >= limit.get() {
                 break;
             }
         }

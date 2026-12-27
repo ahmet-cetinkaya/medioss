@@ -30,6 +30,14 @@ impl<T> PageResponse<T> {
     }
 }
 
+/// One batch of a list whose answer also counts every item.
+#[derive(Serialize)]
+pub(crate) struct CountedPageResponse<T> {
+    #[serde(flatten)]
+    pub page: PageResponse<T>,
+    pub total: usize,
+}
+
 /// The continuation a list request carries, if any.
 pub(crate) struct ListContinuation(pub Option<Continuation>);
 

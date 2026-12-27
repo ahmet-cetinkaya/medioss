@@ -50,7 +50,7 @@ async fn content_management_is_admin_only() {
         ("POST", "/meditation/programs/1/members"),
         ("DELETE", "/meditation/programs/1/members/1"),
         ("PUT", "/meditation/programs/1/category"),
-        ("PUT", "/meditation/programs/1/meditations/order"),
+        ("POST", "/meditation/programs/1/members/1/move"),
         ("POST", "/meditation/categories"),
         ("PUT", "/meditation/categories/1"),
         ("DELETE", "/meditation/categories/1"),

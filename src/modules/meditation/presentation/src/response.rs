@@ -104,12 +104,13 @@ pub(crate) fn status_for(error: &ApplicationError) -> StatusCode {
         ApplicationError::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
         ApplicationError::Busy => StatusCode::SERVICE_UNAVAILABLE,
         ApplicationError::NotFound => StatusCode::NOT_FOUND,
-        ApplicationError::DuplicateCategory | ApplicationError::DuplicateTag => {
-            StatusCode::CONFLICT
+        ApplicationError::DuplicateCategory
+        | ApplicationError::DuplicateTag
+        | ApplicationError::MemberGone
+        | ApplicationError::NeighborChanged => StatusCode::CONFLICT,
+        ApplicationError::InvalidInput(_) | ApplicationError::InvalidDescription => {
+            StatusCode::BAD_REQUEST
         }
-        ApplicationError::InvalidInput(_)
-        | ApplicationError::InvalidDescription
-        | ApplicationError::InvalidProgramOrder => StatusCode::BAD_REQUEST,
         ApplicationError::Storage(_) | ApplicationError::Repository(_) => {
             StatusCode::INTERNAL_SERVER_ERROR
         }

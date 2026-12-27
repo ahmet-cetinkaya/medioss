@@ -12,6 +12,7 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 - **Search results, favorites and the admin's meditations without a program load as you go**, and the dialog that adds a meditation to a program searches all of them.
 - **Search treats the Turkish dotless ı as i**, so `isik` finds `Işık`.
 - **Admin → Meditations loads programs in batches.** The audio upload and "Add to another program" search all programs instead of listing them in one long dropdown.
+- **BREAKING: program meditations and notes answer in batches.** `GET /api/meditation/programs/{id}/members` returns `{"items": [...], "next": …, "total": <all meditations>}` and `GET /api/meditation/{id}/notes` returns `{"items": [...], "next": …}`. `PUT /api/meditation/programs/{id}/meditations/order` is removed: `POST /api/meditation/programs/{id}/members/{meditation_id}/move` moves one meditation one place and answers `409`, changing nothing, when the neighbor has changed. `GET /api/meditation/recent-programs` returns at most `limit` programs (1 to 100, default 50).
 
 ## [1.2.2] — 2026-12-25
 

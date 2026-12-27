@@ -34,7 +34,7 @@ use crate::meditations::{
 };
 use crate::program_activity::{continue_program, recent_programs};
 use crate::program_cover::{cover, remove_cover, replace_cover};
-use crate::program_members::{add_member, program_members, remove_member, update_order};
+use crate::program_members::{add_member, move_member, program_members, remove_member};
 use crate::programs::{
     create_program, delete_program, program, program_groups, programs, update_program,
 };
@@ -64,10 +64,11 @@ pub struct MeditationDependencies {
     pub delete_program: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::delete_program::DeleteProgramCommand, Output = ()>>,
     pub list_programs: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_programs::ListProgramsQuery, Output = kernel::Page<meditation_application::queries::list_programs::ListedProgram>>>,
     pub list_program_groups: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_program_groups::ListProgramGroupsQuery, Output = kernel::Page<meditation_application::queries::list_program_groups::ProgramGroup>>>,
-    pub list_program_members: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_program_members::ListProgramMembersQuery, Output = Vec<meditation_application::queries::list_program_members::ProgramMember>>>,
+    pub list_program_members: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_program_members::ListProgramMembersQuery, Output = meditation_application::queries::list_program_members::MemberPage>>,
     pub add_member: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::add_member::AddMemberCommand, Output = ()>>,
     pub remove_member: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::remove_member::RemoveMemberCommand, Output = ()>>,
-    pub update_program_order: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::update_program_order::UpdateProgramOrderCommand, Output = ()>>,
+    pub move_member: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::move_member::MoveMemberCommand, Output = ()>>,
+    pub get_program_standing: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::get_program_standing::GetProgramStandingQuery, Output = meditation_application::queries::get_program_standing::ProgramStanding>>,
     pub upload_meditation: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::upload_meditation::UploadMeditationCommand, Output = meditation_domain::Meditation>>,
     pub delete_meditation: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::delete_meditation::DeleteMeditationCommand, Output = ()>>,
     pub rename_meditation: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::rename_meditation::RenameMeditationCommand, Output = meditation_domain::Meditation>>,
@@ -87,7 +88,7 @@ pub struct MeditationDependencies {
     pub create_note: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::create_note::CreateNoteCommand, Output = meditation_application::ports::Note>>,
     pub update_note: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::update_note::UpdateNoteCommand, Output = ()>>,
     pub delete_note: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::delete_note::DeleteNoteCommand, Output = ()>>,
-    pub list_notes: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_notes::ListNotesQuery, Output = Vec<meditation_application::ports::Note>>>,
+    pub list_notes: Arc<dyn meditation_application::ports::QueryHandler<meditation_application::queries::list_notes::ListNotesQuery, Output = kernel::Page<meditation_application::ports::Note>>>,
     pub favorite_meditation: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::favorite_meditation::FavoriteMeditationCommand, Output = ()>>,
     pub unfavorite_meditation: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::unfavorite_meditation::UnfavoriteMeditationCommand, Output = ()>>,
     pub favorite_program: Arc<dyn meditation_application::ports::CommandHandler<meditation_application::commands::favorite_program::FavoriteProgramCommand, Output = ()>>,
@@ -217,8 +218,8 @@ fn program_member_routes() -> Router<SharedDependencies> {
             get(program_members).post(add_member),
         )
         .route(
-            "/meditation/programs/{id}/meditations/order",
-            put(update_order),
+            "/meditation/programs/{id}/members/{meditation_id}/move",
+            post(move_member),
         )
         .route(
             "/meditation/programs/{id}/members/{meditation_id}",

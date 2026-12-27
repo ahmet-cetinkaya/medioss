@@ -1,3 +1,5 @@
+use kernel::PageLimit;
+
 use crate::ports::{QueryHandler, TagRepository};
 use crate::queries::list_program_members::{
     ListProgramMembersQuery, ListProgramMembersQueryHandler,
@@ -23,11 +25,15 @@ async fn lists_members_in_position_order() {
     let members = service(&deps)
         .handle(ListProgramMembersQuery {
             program_id: program,
+            after: None,
+            limit: PageLimit::default(),
         })
         .await
         .expect("members");
 
     let ids: Vec<i64> = members
+        .page
+        .items
         .iter()
         .map(|member| member.membership.meditation_id)
         .collect();
@@ -42,11 +48,14 @@ async fn known_empty_program_lists_nothing() {
     let members = service(&deps)
         .handle(ListProgramMembersQuery {
             program_id: program,
+            after: None,
+            limit: PageLimit::default(),
         })
         .await
         .expect("members");
 
-    assert!(members.is_empty());
+    assert!(members.page.items.is_empty());
+    assert_eq!(members.total, 0);
 }
 
 #[tokio::test]
@@ -54,7 +63,11 @@ async fn unknown_program_is_not_found_rather_than_empty() {
     let deps = TestDeps::new();
 
     let result = service(&deps)
-        .handle(ListProgramMembersQuery { program_id: 9999 })
+        .handle(ListProgramMembersQuery {
+            program_id: 9999,
+            after: None,
+            limit: PageLimit::default(),
+        })
         .await;
 
     assert_eq!(result, Err(ApplicationError::NotFound));
@@ -79,11 +92,15 @@ async fn each_member_carries_its_own_tags() {
     let members = service(&deps)
         .handle(ListProgramMembersQuery {
             program_id: program,
+            after: None,
+            limit: PageLimit::default(),
         })
         .await
         .expect("members");
 
     let tags: Vec<Vec<&str>> = members
+        .page
+        .items
         .iter()
         .map(|member| member.tags.iter().map(|tag| tag.name.as_str()).collect())
         .collect();

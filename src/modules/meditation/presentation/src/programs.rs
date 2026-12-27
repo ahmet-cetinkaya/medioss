@@ -11,10 +11,12 @@ use meditation_application::commands;
 use meditation_application::commands::create_program::CreateProgramCommand;
 use meditation_application::commands::delete_program::DeleteProgramCommand;
 use meditation_application::commands::update_program::UpdateProgramCommand;
+use meditation_application::queries::get_program_standing::{
+    GetProgramStandingQuery, PrimaryAction,
+};
 use meditation_application::queries::list_program_groups::{
     ListProgramGroupsQuery, ProgramGroup, DEFAULT_ROWS, DEFAULT_ROW_PROGRAMS,
 };
-use meditation_application::queries::list_program_members::ListProgramMembersQuery;
 use meditation_application::queries::list_programs::{
     CategoryFilter, ListProgramsQuery, ListedProgram, ProgramOrder, ProgramState,
 };
@@ -81,37 +83,20 @@ pub(crate) async fn caller_favorite_program_ids(
     }
 }
 
-/// Computes the caller's completed share over a program's members; `0.0`
-/// when the program has no members yet.
+/// The caller's completed share of a program. Decoration, so a failed read
+/// reads as no progress.
 pub(crate) async fn progress_for(
     deps: &SharedDependencies,
     user_id: kernel::UserId,
     program_id: i64,
 ) -> f64 {
-    let Ok(members) = deps
-        .list_program_members
-        .handle(ListProgramMembersQuery { program_id })
+    deps.get_program_standing
+        .handle(GetProgramStandingQuery {
+            user_id,
+            program_id,
+        })
         .await
-    else {
-        return 0.0;
-    };
-    if members.is_empty() {
-        return 0.0;
-    }
-    let mut completed = 0;
-    for member in &members {
-        if deps
-            .playback
-            .get(user_id, member.membership.meditation_id)
-            .await
-            .ok()
-            .flatten()
-            .is_some_and(|state| state.completed)
-        {
-            completed += 1;
-        }
-    }
-    completed as f64 / members.len() as f64
+        .map_or(0.0, |standing| standing.progress)
 }
 
 #[derive(Deserialize)]
@@ -243,12 +228,42 @@ pub async fn program_groups(
     })))
 }
 
+/// One program with what its main action does (spec 0017, FR-024).
+#[derive(Serialize)]
+pub struct ProgramDetailResponse {
+    #[serde(flatten)]
+    pub program: ProgramResponse,
+    pub primary_action: PrimaryActionResponse,
+}
+
+#[derive(Serialize)]
+pub struct PrimaryActionResponse {
+    pub kind: &'static str,
+    /// `null` exactly when the kind is `unavailable`.
+    pub meditation_id: Option<i64>,
+}
+
+impl From<PrimaryAction> for PrimaryActionResponse {
+    fn from(action: PrimaryAction) -> Self {
+        let (kind, meditation_id) = match action {
+            PrimaryAction::Unavailable => ("unavailable", None),
+            PrimaryAction::Start(id) => ("start", Some(id)),
+            PrimaryAction::Continue(id) => ("continue", Some(id)),
+            PrimaryAction::PlayAgain(id) => ("play_again", Some(id)),
+        };
+        Self {
+            kind,
+            meditation_id,
+        }
+    }
+}
+
 /// `GET /meditation/programs/{id}` — one program with the caller's progress.
 pub async fn program(
     CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
     Path(id): Path<i64>,
-) -> Result<Json<ProgramResponse>, ApiError> {
+) -> Result<Json<ProgramDetailResponse>, ApiError> {
     let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
     let found = deps
         .programs
@@ -259,9 +274,21 @@ pub async fn program(
         .ok_or(ApiError::Application(
             meditation_application::ApplicationError::NotFound,
         ))?;
-    let progress = progress_for(&deps, actor.user_id(), id).await;
+    // The action is not decoration: a failed read fails the request rather
+    // than saying the program has nothing to play.
+    let standing = deps
+        .get_program_standing
+        .handle(GetProgramStandingQuery {
+            user_id: actor.user_id(),
+            program_id: id,
+        })
+        .await
+        .map_err(ApiError::Application)?;
     let favorite = favorite_ids.contains(&found.id);
-    Ok(Json(program_response(&found, progress, favorite)))
+    Ok(Json(ProgramDetailResponse {
+        program: program_response(&found, standing.progress, favorite),
+        primary_action: standing.primary_action.into(),
+    }))
 }
 
 /// `POST /meditation/programs` — admin multipart create (title,

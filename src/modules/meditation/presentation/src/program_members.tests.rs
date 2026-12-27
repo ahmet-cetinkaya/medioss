@@ -25,15 +25,16 @@ async fn members_are_listed_in_program_order_with_progress() {
     .await;
     assert_eq!(status, StatusCode::OK);
     let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    let names: Vec<_> = json
+    let names: Vec<_> = json["items"]
         .as_array()
         .unwrap()
         .iter()
         .map(|m| m["name"].as_str().unwrap().to_owned())
         .collect();
     assert_eq!(names, ["M0", "M1", "M2"]);
-    assert_eq!(json[0]["completed"], true);
-    assert_eq!(json[1]["completed"], false);
+    assert_eq!(json["items"][0]["completed"], true);
+    assert_eq!(json["items"][1]["completed"], false);
+    assert_eq!(json["total"], 3);
 }
 
 #[tokio::test]
@@ -54,9 +55,9 @@ async fn member_routes_require_the_right_role() {
     let (status, _, _) = json_body(
         &app,
         Some(member_actor()),
-        "PUT",
-        "/meditation/programs/1/meditations/order",
-        r#"{"meditation_ids":[]}"#,
+        "POST",
+        "/meditation/programs/1/members/1/move",
+        r#"{"direction":"up","neighbor_id":null}"#,
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -137,53 +138,6 @@ async fn adding_unknown_meditation_or_program_is_404() {
     )
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-}
-
-#[tokio::test]
-async fn reorder_echoes_program_and_ids() {
-    let app = app();
-    let program = seed_ordered_program(&app).await;
-    let (status, _, body) = json_body(
-        &app,
-        Some(admin_actor()),
-        "PUT",
-        &format!("/meditation/programs/{program}/meditations/order"),
-        r#"{"meditation_ids":[3,1,2]}"#,
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
-    let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(
-        json,
-        serde_json::json!({"program_id": program, "meditation_ids": [3, 1, 2]})
-    );
-    assert_eq!(member_ids(&app, program).await, vec![3, 1, 2]);
-}
-
-#[tokio::test]
-async fn reorder_with_a_partial_or_foreign_id_list_is_400() {
-    let app = app();
-    let program = seed_ordered_program(&app).await;
-    let path = format!("/meditation/programs/{program}/meditations/order");
-    let (status, _, _) = json_body(
-        &app,
-        Some(admin_actor()),
-        "PUT",
-        &path,
-        r#"{"meditation_ids":[1,2]}"#,
-    )
-    .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    let (status, _, _) = json_body(
-        &app,
-        Some(admin_actor()),
-        "PUT",
-        &path,
-        r#"{"meditation_ids":[1,2,99]}"#,
-    )
-    .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(member_ids(&app, program).await, vec![1, 2, 3]);
 }
 
 #[tokio::test]

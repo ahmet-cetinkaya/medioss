@@ -85,7 +85,7 @@ async fn notes_of_one_user_are_invisible_to_another() {
         "{}",
     )
     .await;
-    assert_eq!(body, b"[]");
+    assert_eq!(body, br#"{"items":[],"next":null}"#);
 
     // The other member cannot edit or delete what it cannot see.
     let (status, _, _) = json_body(

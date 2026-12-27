@@ -47,8 +47,8 @@ async fn list_returns_only_the_callers_notes() {
     .await;
     assert_eq!(status, StatusCode::OK);
     let listed: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(listed.as_array().unwrap().len(), 1);
-    assert_eq!(listed[0]["text"], "mine");
+    assert_eq!(listed["items"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["items"][0]["text"], "mine");
 }
 
 #[tokio::test]
@@ -99,8 +99,8 @@ async fn editing_updates_the_text_and_answers_204() {
     )
     .await;
     let listed: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(listed[0]["id"], note["id"]);
-    assert_eq!(listed[0]["text"], "new");
+    assert_eq!(listed["items"][0]["id"], note["id"]);
+    assert_eq!(listed["items"][0]["text"], "new");
 }
 
 #[tokio::test]
@@ -140,7 +140,7 @@ async fn delete_answers_204_and_the_note_is_gone() {
     .await;
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
-        serde_json::json!([])
+        serde_json::json!({"items": [], "next": null})
     );
 }
 

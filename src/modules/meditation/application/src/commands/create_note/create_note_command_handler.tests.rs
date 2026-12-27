@@ -2,6 +2,7 @@ use crate::ports::CommandHandler as _;
 use std::sync::Arc;
 
 use chrono::{Duration, Utc};
+use kernel::PageLimit;
 
 use crate::commands::create_note::{CreateNoteCommand, CreateNoteCommandHandler};
 use crate::commands::delete_note::{DeleteNoteCommand, DeleteNoteCommandHandler};
@@ -45,23 +46,27 @@ async fn notes_are_author_scoped_and_newest_first() {
         .handle(ListNotesQuery {
             user_id: user_a(),
             meditation_id: meditation.id(),
+            after: None,
+            limit: PageLimit::default(),
         })
         .await
         .expect("list");
-    assert_eq!(listed.len(), 2);
-    assert_eq!(listed[0].text, "newer");
+    assert_eq!(listed.items.len(), 2);
+    assert_eq!(listed.items[0].text, "newer");
 
     let b_listed = list
         .handle(ListNotesQuery {
             user_id: user_b(),
             meditation_id: meditation.id(),
+            after: None,
+            limit: PageLimit::default(),
         })
         .await
         .expect("b list");
-    assert!(b_listed.is_empty());
+    assert!(b_listed.items.is_empty());
 
     // B cannot update or delete A's note: indistinguishable from unknown.
-    let a_note_id = listed[0].id;
+    let a_note_id = listed.items[0].id;
     let update = UpdateNoteCommandHandler::new(deps.notes.clone(), deps.clock.clone());
     let updated = update
         .handle(UpdateNoteCommand {

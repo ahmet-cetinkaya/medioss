@@ -99,7 +99,7 @@ async fn list_for_is_scoped_to_user_and_meditation_newest_first() {
         .unwrap();
 
     let texts: Vec<String> = repository
-        .list_for(UserId::new(ALICE), 10)
+        .list_for(UserId::new(ALICE), 10, None, 100)
         .await
         .unwrap()
         .into_iter()
@@ -108,7 +108,7 @@ async fn list_for_is_scoped_to_user_and_meditation_newest_first() {
 
     assert_eq!(texts, vec!["two", "one"]);
     assert!(repository
-        .list_for(UserId::new(3), 10)
+        .list_for(UserId::new(3), 10, None, 100)
         .await
         .unwrap()
         .is_empty());
@@ -179,7 +179,7 @@ async fn update_changes_text_and_updated_at_only_for_the_author_and_meditation()
         .unwrap());
 
     let stored = repository
-        .list_for(UserId::new(ALICE), 10)
+        .list_for(UserId::new(ALICE), 10, None, 100)
         .await
         .unwrap()
         .remove(0);

@@ -5,8 +5,8 @@ use std::{str::FromStr, time::Duration};
 use chrono::{Duration as ChronoDuration, Utc};
 use kernel::UserId;
 use meditation_application::ports::{
-    CategoryRepository, MeditationRepository, MembershipRepository, NoteRepository,
-    PlaybackStateRepository, ProgramRepository, SessionRepository,
+    CategoryRepository, MeditationRepository, MemberMove, MembershipRepository, MoveDirection,
+    NoteRepository, PlaybackStateRepository, ProgramRepository, SessionRepository,
 };
 use sea_orm::{DatabaseConnection, SqlxSqliteConnector};
 use sqlx::{
@@ -345,11 +345,14 @@ async fn notes_stay_author_scoped_and_newest_first() {
         .await
         .unwrap();
 
-    let listed = notes.list_for(user_a(), meditation.id()).await.unwrap();
+    let listed = notes
+        .list_for(user_a(), meditation.id(), None, 100)
+        .await
+        .unwrap();
     assert_eq!(listed.len(), 2);
     assert_eq!(listed[0].text, "newer");
     assert!(notes
-        .list_for(user_b(), meditation.id())
+        .list_for(user_b(), meditation.id(), None, 100)
         .await
         .unwrap()
         .is_empty());
@@ -451,7 +454,7 @@ async fn description_persists_updates_and_clears() {
 }
 
 #[tokio::test]
-async fn membership_positions_append_reorder_and_survive_gaps() {
+async fn membership_positions_append_move_and_survive_gaps() {
     let database = TestDatabase::open().await;
     let meditations = SeaOrmMeditationRepository::new(database.connection.clone());
     let programs = SeaOrmProgramRepository::new(database.connection.clone());
@@ -489,8 +492,23 @@ async fn membership_positions_append_reorder_and_survive_gaps() {
         order(memberships.list_by_program(program.id).await.unwrap()),
         ids[..3]
     );
+    for (meditation_id, direction) in [
+        (ids[0], MoveDirection::Down),
+        (ids[0], MoveDirection::Down),
+        (ids[1], MoveDirection::Down),
+    ] {
+        let step = MemberMove {
+            meditation_id,
+            direction,
+            neighbor_id: None,
+        };
+        memberships
+            .move_member(program.id, step)
+            .await
+            .unwrap()
+            .unwrap();
+    }
     let reversed: Vec<i64> = ids[..3].iter().rev().copied().collect();
-    memberships.set_order(program.id, &reversed).await.unwrap();
     assert_eq!(
         order(memberships.list_by_program(program.id).await.unwrap()),
         reversed

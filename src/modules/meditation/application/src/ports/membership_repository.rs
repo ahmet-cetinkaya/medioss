@@ -1,9 +1,13 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 
+use super::{MemberMove, MoveRefusal};
+
 /// A meditation's membership in a program.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Membership {
+    /// Row id; breaks a tie between equal positions.
+    pub id: i64,
     pub program_id: i64,
     pub meditation_id: i64,
     pub added_at: DateTime<Utc>,
@@ -34,8 +38,23 @@ pub trait MembershipRepository: Send + Sync {
     /// at once.
     async fn list_all(&self) -> Result<Vec<Membership>, String>;
 
-    /// Rewrites positions 0..n-1 to follow `meditation_ids`, atomically.
-    async fn set_order(&self, program_id: i64, meditation_ids: &[i64]) -> Result<(), String>;
+    /// At most `count` members after the `(position, row id)` key, in program
+    /// order.
+    async fn list_page(
+        &self,
+        program_id: i64,
+        after: Option<(i64, i64)>,
+        count: usize,
+    ) -> Result<Vec<Membership>, String>;
+
+    async fn count_by_program(&self, program_id: i64) -> Result<usize, String>;
+
+    /// Applies [`MemberMove::new_positions`] to the program in one transaction.
+    async fn move_member(
+        &self,
+        program_id: i64,
+        step: MemberMove,
+    ) -> Result<Result<(), MoveRefusal>, String>;
 
     /// Removes every program membership of a meditation; returns the number
     /// removed.
