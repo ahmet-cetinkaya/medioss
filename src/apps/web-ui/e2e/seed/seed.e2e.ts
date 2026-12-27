@@ -4,6 +4,7 @@
 import { expect, test } from "../support/test-fixture";
 import {
   expectOk,
+  getAllItems,
   getJson,
   postJson,
   postMultipart,
@@ -52,8 +53,11 @@ type Statistics = { calendar: { date: string; minutes: number }[] };
 test.setTimeout(5 * 60_000);
 
 async function assertNoContent(admin: Api, member: Api): Promise<void> {
-  const programs = await getJson<Program[]>(admin, "/api/meditation/programs");
-  const categories = await getJson<Named[]>(
+  const programs = await getAllItems<Program>(
+    admin,
+    "/api/meditation/programs",
+  );
+  const categories = await getAllItems<Named>(
     admin,
     "/api/meditation/categories",
   );

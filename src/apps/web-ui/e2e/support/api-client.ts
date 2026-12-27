@@ -42,6 +42,24 @@ export async function getJson<T>(api: Api, url: string): Promise<T> {
   return json<T>(api.get(url), `GET ${url}`);
 }
 
+type Batch<T> = { items: T[]; next: string | null };
+
+/** Every item of a bounded list, following `next` to the end. */
+export async function getAllItems<T>(api: Api, url: string): Promise<T[]> {
+  const items: T[] = [];
+  let next: string | null = null;
+  do {
+    const headers: Record<string, string> = next ? { "List-Cursor": next } : {};
+    const batch: Batch<T> = await json<Batch<T>>(
+      api.get(url, { headers }),
+      `GET ${url}`,
+    );
+    items.push(...batch.items);
+    next = batch.next;
+  } while (next);
+  return items;
+}
+
 export async function postJson<T>(
   api: Api,
   url: string,

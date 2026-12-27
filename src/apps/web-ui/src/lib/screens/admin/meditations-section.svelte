@@ -9,18 +9,20 @@
   small screens the two panes stack and "Back to programs" returns to the list.
 -->
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import {
-    fetchCategories,
+    fetchCategoryChoices,
     fetchLibrary,
+    fetchProgram,
     fetchProgramMembers,
-    fetchPrograms,
+    programsUrl,
     fetchAdminTags,
     reorderProgramMeditations,
     type Meditation,
     type Program,
     type AdminTag,
   } from "$lib/api/meditation";
+  import { ApiError } from "$lib/api/api-error";
   import { type ServerReason } from "$lib/api/server-reason";
   import {
     failureMessage as formatFailureMessage,
@@ -33,6 +35,7 @@
   } from "$lib/components/dialogs/form-dialog.svelte";
   import RegionState from "$lib/components/feedback/region-state.svelte";
   import { t } from "$lib/i18n/locale.svelte";
+  import { PagedList } from "$lib/list/paged-list.svelte";
   import { groupPrograms } from "$lib/screens/library/library-groups";
   import {
     adminMessages,
@@ -47,9 +50,7 @@
   import TagsPanel from "./meditations-tags-panel.svelte";
   import DetailPanel from "./meditations-detail-panel.svelte";
   import {
-    matchesFilter,
     parseProgramId,
-    programToOpen,
     swapped,
     type CategoryFilter,
     type MeditationsData,
@@ -64,12 +65,15 @@
 
   let data = $state<MeditationsData | null>(null);
   let loadFailure = $state<ServerReason | null>(null);
+  // Kept apart, so that a later success of `load` does not hide it.
+  let selectedFailure = $state<ServerReason | null>(null);
   let request = 0;
 
-  const status = $derived(loadFailure ? "error" : data ? "ready" : "loading");
+  const failure = $derived(loadFailure ?? selectedFailure);
+  const status = $derived(failure ? "error" : data ? "ready" : "loading");
   const loadErrorText = $derived(
     t(
-      formatFailureMessage(loadFailure, adminMessages.loadFailed, {
+      formatFailureMessage(failure, adminMessages.loadFailed, {
         specificReasons: NETWORK_OR_SERVER_REASONS,
       }).message,
     ),
@@ -82,57 +86,98 @@
       loadFailure = null;
     }
     try {
-      const [programs, categories, library, tags] = await Promise.all([
-        fetchPrograms(),
-        fetchCategories(),
+      const [choices, library, tags] = await Promise.all([
+        fetchCategoryChoices(),
         fetchLibrary(),
         fetchAdminTags(),
       ]);
       if (current !== request) return;
-      data = { programs, categories, library, tags };
+      data = { ...choices, library, tags };
       loadFailure = null;
     } catch (error) {
       if (current === request) loadFailure = reasonOf(error);
     }
   }
 
-  // A deep link (/admin/meditations/<id>/) opens with a program selected; a
-  // link to a program that is gone falls back to the list.
-  async function openDeepLink() {
-    await load();
-    // A failed load keeps the link so the retry action can still open it.
-    if (!data) return;
-    selectedId = programToOpen(selectedId, data.programs);
-    if (selectedId === null) {
-      history.replaceState(history.state, "", "/admin/meditations/");
-      return;
-    }
-    await loadMembers();
-  }
-  onMount(() => void openDeepLink());
-
   // Selection: category filter ("all" | "none" | category id) and program.
   // The selected program lives in the address (/admin/meditations/<id>/),
   // so reload, Back and bookmarks land on the same view.
   let filter = $state<CategoryFilter>("all");
   let selectedId = $state<number | null>(parseProgramId(location.pathname));
-  const selected = $derived(
-    data?.programs.find((p) => p.id === selectedId) ?? null,
-  );
-  const visiblePrograms = $derived(
-    (data?.programs ?? []).filter((p) => matchesFilter(p, filter)),
-  );
+
+  // The programs arrive in batches, in the grouped order of the panel.
+  const programList = new PagedList<Program>({ action: "programs.load" });
+  $effect(() => {
+    const url = programsUrl({
+      category: filter === "all" ? undefined : filter,
+      order: "category",
+    });
+    savedProgram = null;
+    untrack(() => void programList.start(url));
+  });
   // Library-style grouping: the server's category order, Uncategorized last.
   const groupedPrograms = $derived(
-    groupPrograms(visiblePrograms, data?.categories ?? []),
+    groupPrograms(programList.items, data?.categories ?? []),
   );
+  const programCount = $derived(
+    (data?.categories ?? []).reduce(
+      (sum, category) => sum + category.program_count,
+      data?.uncategorizedCount ?? 0,
+    ),
+  );
+
+  // The open program is read by itself, so it opens wherever it is in the
+  // list. An address of a program that is gone falls back to the list.
+  let selected = $state<Program | null>(null);
+  let selectedRequest = 0;
+
+  async function loadSelected() {
+    const programId = selectedId;
+    const current = ++selectedRequest;
+    selectedFailure = null;
+    if (programId === null) {
+      selected = null;
+      return;
+    }
+    if (selected?.id !== programId) selected = null;
+    try {
+      const program = await fetchProgram(programId);
+      if (current === selectedRequest) selected = program;
+    } catch (error) {
+      if (current !== selectedRequest) return;
+      if (error instanceof ApiError && error.status === 404) leaveProgram();
+      else selectedFailure = reasonOf(error);
+    }
+  }
+
+  function leaveProgram() {
+    selectedId = null;
+    selected = null;
+    history.replaceState(history.state, "", "/admin/meditations/");
+  }
+
+  async function open() {
+    await Promise.all([load(), loadSelected()]);
+    // A failed load keeps the link so the retry action can still open it.
+    if (data && selectedId !== null) await loadMembers();
+  }
+  onMount(() => void open());
+
+  function retry() {
+    void open();
+    void programList.reload();
+  }
+
   // Meditations that belong to no program (library rows without program_id).
   const unassigned = $derived(
     (data?.library ?? []).filter((x) => x.program_id == null),
   );
 
   const countIn = (categoryId: number | null) =>
-    (data?.programs ?? []).filter((p) => p.category_id === categoryId).length;
+    categoryId === null
+      ? (data?.uncategorizedCount ?? 0)
+      : (data?.categories.find((category) => category.id === categoryId)
+          ?.program_count ?? 0);
 
   // Members of the selected program.
   let members = $state<Meditation[] | null>(null);
@@ -166,15 +211,33 @@
     if (row) tagPickerDialog?.ask(row);
   }
 
-  // Reload the lists; also the members when the changed program is open.
+  // Reload what a change touched, without shrinking the loaded part; also the
+  // members when the changed program is open.
   async function refresh(programId?: number) {
-    await load(false);
+    savedProgram = null;
+    await Promise.all([load(false), programList.reload(), loadSelected()]);
     if (programId !== undefined && programId === selectedId)
       await loadMembers(false);
   }
 
+  // A saved program that is not in the loaded part is named until it loads
+  // (FR-034).
+  let savedProgram = $state<Pick<Program, "id" | "title"> | null>(null);
+  const isLoaded = (programId: number) =>
+    programList.items.some((program) => program.id === programId);
+  const savedOutOfView = $derived(
+    savedProgram && !isLoaded(savedProgram.id) ? savedProgram.title : null,
+  );
+
+  async function refreshAfterSave(program: Pick<Program, "id" | "title">) {
+    await refresh(program.id);
+    savedProgram = program;
+    if (!isLoaded(program.id)) say(m.savedOutOfView, { title: program.title });
+  }
+
   async function selectProgram(program: Program) {
     selectedId = program.id;
+    selected = program;
     reorderFailure = null;
     memberFailure = null;
     history.pushState(history.state, "", `/admin/meditations/${program.id}/`);
@@ -185,6 +248,9 @@
 
   async function backToPrograms() {
     selectedId = null;
+    selected = null;
+    selectedFailure = null;
+    selectedRequest++;
     members = null;
     membersRequest++;
     history.pushState(history.state, "", "/admin/meditations/");
@@ -201,6 +267,7 @@
       reorderFailure = null;
       memberFailure = null;
       members = null;
+      void loadSelected();
       if (next !== null) void loadMembers();
     };
     window.addEventListener("popstate", onPop);
@@ -275,18 +342,19 @@
   {status}
   minHeight="24rem"
   errorMessage={loadErrorText}
-  onRetry={() => void load()}
+  onRetry={retry}
 >
   {#if data}
     <div
       class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start"
     >
-      <div class={selected ? "hidden" : "block"}>
+      <div class={selectedId !== null ? "hidden" : "block"}>
         <ProgramsPanel
           {id}
+          list={programList}
           groups={groupedPrograms}
-          hasVisible={visiblePrograms.length > 0}
-          hasAny={data.programs.length > 0}
+          hasAny={programCount > 0}
+          {savedOutOfView}
           {selectedId}
           {coverVersion}
           bind:headingElement={programsHeading}
@@ -300,7 +368,7 @@
         />
       </div>
 
-      <div class={selected ? "hidden" : "block"}>
+      <div class={selectedId !== null ? "hidden" : "block"}>
         <CategoriesPanel
           {id}
           categories={data.categories}
@@ -323,7 +391,7 @@
         </div>
       </div>
 
-      {#if !selected && unassigned.length}
+      {#if selectedId === null && unassigned.length}
         <div class="lg:col-span-2">
           <UnassignedPanel
             {id}
@@ -339,7 +407,7 @@
         </div>
       {/if}
 
-      <div class="lg:col-span-2 {selected ? 'block' : 'hidden'}">
+      <div class="lg:col-span-2 {selectedId !== null ? 'block' : 'hidden'}">
         <DetailPanel
           {id}
           {selected}
@@ -397,6 +465,7 @@
   {id}
   categories={data?.categories ?? []}
   onChanged={refresh}
+  onSaved={refreshAfterSave}
   onCoverReplaced={bumpCoverVersion}
   onDeleted={(program) => {
     if (selectedId === program.id) void backToPrograms();
@@ -406,19 +475,13 @@
 <AddMeditationDialogs
   bind:this={addMeditationDialogs}
   {id}
-  programs={data?.programs ?? []}
   library={data?.library ?? []}
   {selectedId}
   {members}
   onChanged={refresh}
 />
 
-<UploadDialog
-  bind:this={uploadDialog}
-  {id}
-  programs={data?.programs ?? []}
-  onUploaded={refresh}
-/>
+<UploadDialog bind:this={uploadDialog} {id} onUploaded={refresh} />
 
 <MemberDialogs
   bind:this={memberDialogs}

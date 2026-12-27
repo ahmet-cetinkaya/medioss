@@ -8,6 +8,7 @@
     type Meditation,
     type Program,
   } from "$lib/api/meditation";
+  import ProgramPicker from "./program-picker.svelte";
   import * as Dialog from "$lib/components/ui/dialog/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
@@ -22,14 +23,12 @@
 
   let {
     id,
-    programs,
     library,
     selectedId,
     members,
     onChanged,
   }: {
     id: string;
-    programs: Program[];
     library: Meditation[];
     selectedId: number | null;
     /** Loaded members of the selected program, reused to skip a fetch. */
@@ -79,14 +78,11 @@
   // --- Add a meditation to another program (from the meditation side). ---
   let assignOpen = $state(false);
   let assignTarget = $state<Meditation | null>(null);
-  let assignSearch = $state("");
   let assignBusy = $state(false);
   let assignFailure = $state<ReturnType<typeof describeFailure> | null>(null);
 
   export function askAssign(meditation: Meditation) {
-    // Program-member rows lack `programs`; the library row carries them.
-    assignTarget = library.find((x) => x.id === meditation.id) ?? meditation;
-    assignSearch = "";
+    assignTarget = meditation;
     assignFailure = null;
     assignOpen = true;
   }
@@ -107,18 +103,6 @@
       assignBusy = false;
     }
   }
-
-  const assignNeedle = $derived(foldForSearch(assignSearch.trim()));
-  const assignMatches = $derived(
-    assignTarget
-      ? programs.filter(
-          (program) =>
-            !(assignTarget.programs ?? []).some((p) => p.id === program.id) &&
-            (assignNeedle === "" ||
-              foldForSearch(program.title).includes(assignNeedle)),
-        )
-      : [],
-  );
 </script>
 
 <Dialog.Root bind:open={addOpen}>
@@ -177,42 +161,19 @@
       <Dialog.Description>{assignTarget?.name}</Dialog.Description>
     </Dialog.Header>
     <div class="grid grid-cols-1 gap-3">
-      <Input
-        id="{id}-assign-search"
-        type="search"
-        bind:value={assignSearch}
-        placeholder={t(m.searchProgramsLabel)}
-        aria-label={t(m.searchProgramsLabel)}
-      />
       {#if assignFailure}
         <InlineMessage tone="error" role="alert">
           {t(assignFailure.message, assignFailure.params)}
         </InlineMessage>
       {/if}
-      <ul
-        id="{id}-assign-list"
-        class="grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pe-1"
-      >
-        {#each assignMatches as program (program.id)}
-          <li>
-            <button
-              type="button"
-              class="flex w-full flex-wrap items-center gap-2 rounded-tile border border-rim bg-surface-solid/50 p-3 text-start hover:bg-surface-solid/80"
-              onclick={() => void runAssign(program)}
-            >
-              <span class="min-w-0 flex-1 font-medium break-words">
-                {program.title}
-              </span>
-            </button>
-          </li>
-        {:else}
-          <li class="text-sm text-ink-muted">
-            {t(
-              assignNeedle === "" ? m.assignInEveryProgram : m.assignNoMatches,
-            )}
-          </li>
-        {/each}
-      </ul>
+      {#if assignTarget}
+        <ProgramPicker
+          id="{id}-assign"
+          notContaining={assignTarget.id}
+          emptyText={t(m.assignInEveryProgram)}
+          onPick={(program) => void runAssign(program)}
+        />
+      {/if}
     </div>
     <Dialog.Footer>
       <Button

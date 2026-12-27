@@ -54,6 +54,18 @@ impl CategoryRepository for FakeCategoryRepository {
         Ok(rows)
     }
 
+    async fn list_after(
+        &self,
+        after: Option<(&str, i64)>,
+    ) -> Result<(Vec<Category>, usize), String> {
+        let rows = self.list_all().await?;
+        let start = after.map_or(0, |(name, id)| {
+            let key = (name.to_lowercase(), id);
+            rows.partition_point(|category| (category.name.to_lowercase(), category.id) <= key)
+        });
+        Ok((rows, start))
+    }
+
     async fn rename(
         &self,
         id: i64,

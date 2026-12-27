@@ -12,6 +12,7 @@ import {
   writeAddress,
   type LibraryAddress,
 } from "./library-address";
+import type { LibraryFilter } from "../screens/library/library-groups";
 
 class LibraryQuery {
   #address = $state<LibraryAddress>(emptyAddress());
@@ -25,6 +26,11 @@ class LibraryQuery {
   /** The chosen tag ids; a meditation must carry all of them. */
   get tagIds(): readonly number[] {
     return this.#address.tagIds;
+  }
+
+  /** The dropdown choice. */
+  get show(): LibraryFilter {
+    return this.#address.show;
   }
 
   /** Whether any search or tag filter is set. */
@@ -61,6 +67,11 @@ class LibraryQuery {
     this.#push({ ...this.#address, query: "" });
   };
 
+  /** Pushes the dropdown choice, so Back and a reload restore it. */
+  choose = (show: LibraryFilter): void => {
+    this.#push({ ...this.#address, show });
+  };
+
   /** Adds or removes one tag from the chosen tags. */
   toggleTag = (id: number): void => {
     const chosen = this.#address.tagIds;
@@ -72,7 +83,7 @@ class LibraryQuery {
 
   /** Pushes the address with no search or tag. */
   clearAll = (): void => {
-    this.#push(emptyAddress());
+    this.#push({ ...emptyAddress(), show: this.#address.show });
   };
 
   #push(next: LibraryAddress): void {

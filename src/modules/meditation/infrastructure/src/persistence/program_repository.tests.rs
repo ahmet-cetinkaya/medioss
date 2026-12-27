@@ -282,3 +282,21 @@ async fn list_all_orders_by_title_in_turkish_alphabet_then_id() {
         .collect();
     assert!(tied[1] == tie_low.id && tied[2] == tie_high.id);
 }
+
+#[tokio::test]
+async fn list_after_starts_behind_the_given_title_even_when_it_is_gone() {
+    let repository = SeaOrmProgramRepository::new(open().await);
+    for title in ["Zen", "Çay", "Dalga"] {
+        repository
+            .insert(title.to_owned(), None, Utc::now())
+            .await
+            .unwrap();
+    }
+
+    let (all, first) = repository.list_after(None).await.unwrap();
+    let (_, behind) = repository.list_after(Some(("Deniz", 999))).await.unwrap();
+
+    let titles: Vec<&str> = all.iter().map(|program| program.title.as_str()).collect();
+    assert_eq!(titles, ["Çay", "Dalga", "Zen"]);
+    assert_eq!((first, behind), (0, 2));
+}

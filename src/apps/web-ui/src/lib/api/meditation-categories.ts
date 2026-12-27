@@ -1,10 +1,32 @@
-import type { Category } from "./meditation-types";
+import type { Category, CountedCategory } from "./meditation-types";
+import { fetchAll, type Page } from "./page";
 import { request } from "./request";
 
+const CATEGORIES = "/api/meditation/categories";
+
+/** A batch of categories also counts the programs without one. */
+type CategoryPage = Page<CountedCategory> & { uncategorized_count: number };
+
+/** Every category, and how many programs have none. */
+export type CategoryChoices = {
+  categories: CountedCategory[];
+  uncategorizedCount: number;
+};
+
 export async function fetchCategories(): Promise<Category[]> {
-  return request<Category[]>("/api/meditation/categories", undefined, {
-    action: "categories.load",
-  });
+  return fetchAll<Category>(CATEGORIES, "categories.load");
+}
+
+export async function fetchCategoryChoices(): Promise<CategoryChoices> {
+  let uncategorizedCount = 0;
+  const categories = await fetchAll<CountedCategory>(
+    CATEGORIES,
+    "categories.load",
+    (page) => {
+      uncategorizedCount = (page as CategoryPage).uncategorized_count;
+    },
+  );
+  return { categories, uncategorizedCount };
 }
 
 export async function renameCategory(id: number, name: string): Promise<void> {

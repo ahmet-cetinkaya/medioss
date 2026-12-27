@@ -30,6 +30,10 @@ pub trait MembershipRepository: Send + Sync {
     /// Lists a program's meditations, ordered by `position` then row id.
     async fn list_by_program(&self, program_id: i64) -> Result<Vec<Membership>, String>;
 
+    /// Every membership of every program, for answers that need all programs
+    /// at once.
+    async fn list_all(&self) -> Result<Vec<Membership>, String>;
+
     /// Rewrites positions 0..n-1 to follow `meditation_ids`, atomically.
     async fn set_order(&self, program_id: i64, meditation_ids: &[i64]) -> Result<(), String>;
 

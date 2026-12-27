@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use chrono::{DateTime, Utc};
 use kernel::UserId;
 
@@ -88,6 +90,18 @@ impl PlaybackStateRepository for FakePlaybackRepository {
             .rev()
             .filter(|(touched_user, _, _)| *touched_user == user_id.value())
             .map(|(_, meditation_id, touched_at)| (*meditation_id, *touched_at))
+            .collect())
+    }
+
+    async fn list_completed(&self, user_id: UserId) -> Result<HashSet<i64>, String> {
+        Ok(self
+            .0
+            .playback
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|((user, _), state)| *user == user_id.value() && state.completed)
+            .map(|((_, meditation_id), _)| *meditation_id)
             .collect())
     }
 

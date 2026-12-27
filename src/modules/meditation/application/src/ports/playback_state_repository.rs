@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use async_trait::async_trait;
 use kernel::UserId;
 
@@ -45,6 +47,9 @@ pub trait PlaybackStateRepository: Send + Sync {
         &self,
         user_id: UserId,
     ) -> Result<Vec<(i64, chrono::DateTime<chrono::Utc>)>, String>;
+
+    /// The ids of the meditations this user has completed.
+    async fn list_completed(&self, user_id: UserId) -> Result<HashSet<i64>, String>;
 
     /// Deletes the playback state of one user (account deletion path).
     async fn delete_all_for_user(&self, user_id: UserId) -> Result<u64, String>;

@@ -34,6 +34,22 @@ pub fn sort_by_name<T, I: Ord>(
     });
 }
 
+/// Index of the first item of a [`sort_by_name`]-ordered slice that comes
+/// after the key `(name, id)`, whether or not the keyed item is still there.
+pub fn first_after_name<T, I: Ord>(
+    sorted: &[T],
+    name: &str,
+    id: &I,
+    name_of: impl Fn(&T) -> &str,
+    id_of: impl Fn(&T) -> I,
+) -> usize {
+    sorted.partition_point(|item| {
+        compare_names(name_of(item), name)
+            .then_with(|| id_of(item).cmp(id))
+            .is_le()
+    })
+}
+
 #[cfg(test)]
 #[path = "name_order.tests.rs"]
 mod tests;

@@ -93,6 +93,18 @@ export const meditationAdminMessages = defineMessages({
     tr: "Kategori: {category}",
   },
   programsHeading: { en: "Programs", tr: "Programlar" },
+  savedOutOfView: {
+    en: "“{title}” was saved. It is not among the programs loaded here.",
+    tr: "“{title}” kaydedildi. Burada yüklenen programlar arasında değil.",
+  },
+  chosenProgram: {
+    en: "Chosen program: {title}",
+    tr: "Seçilen program: {title}",
+  },
+  noProgramChosen: {
+    en: "No program chosen yet.",
+    tr: "Henüz program seçilmedi.",
+  },
   programsText: {
     en: "Choose each program's category.",
     tr: "Her programın kategorisini seçin.",

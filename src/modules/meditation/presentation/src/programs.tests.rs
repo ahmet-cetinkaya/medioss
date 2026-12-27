@@ -141,8 +141,9 @@ async fn list_and_read_include_the_callers_progress() {
     .await;
     assert_eq!(status, StatusCode::OK);
     let listed: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(listed[0]["id"], program);
-    let progress = listed[0]["progress"].as_f64().unwrap();
+    assert_eq!(listed["items"][0]["id"], program);
+    assert_eq!(listed["next"], serde_json::Value::Null);
+    let progress = listed["items"][0]["progress"].as_f64().unwrap();
     assert!((progress - 2.0 / 3.0).abs() < 1e-9, "{progress}");
 
     let (_, _, body) = json_body(

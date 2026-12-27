@@ -4,6 +4,7 @@
 // what is missing, so a rerun on the same instance does nothing.
 import fs from "node:fs";
 import {
+  getAllItems,
   getJson,
   postJson,
   postMultipart,
@@ -29,7 +30,7 @@ const TARGET = {
 type Named = { id: number; name?: string; title?: string };
 
 async function topUpPrograms(admin: Api): Promise<Named[]> {
-  const programs = await getJson<Named[]>(admin, "/api/meditation/programs");
+  const programs = await getAllItems<Named>(admin, "/api/meditation/programs");
   for (let n = programs.length; n < TARGET.programs; n += 1) {
     programs.push(
       await postMultipart<Named>(admin, "/api/meditation/programs", {

@@ -10,4 +10,4 @@
 
 mod name_order;
 
-pub use name_order::{compare_names, sort_by_name};
+pub use name_order::{compare_names, first_after_name, sort_by_name};

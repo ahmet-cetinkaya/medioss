@@ -38,6 +38,12 @@ pub trait ProgramRepository: Send + Sync {
     /// Lists every program by title (Turkish alphabet order), then by id.
     async fn list_all(&self) -> Result<Vec<Program>, String>;
 
+    /// Every program in [`Self::list_all`] order, with the index of the first
+    /// one that sorts after the key `(title, id)`; index 0 without a key. The
+    /// keyed program need not exist any more.
+    async fn list_after(&self, after: Option<(&str, i64)>)
+        -> Result<(Vec<Program>, usize), String>;
+
     /// Updates title and description; `false` when the identifier is unknown.
     async fn update(
         &self,
