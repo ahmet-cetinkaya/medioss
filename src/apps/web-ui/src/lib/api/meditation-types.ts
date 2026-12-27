@@ -52,6 +52,14 @@ export interface Category {
   name: string;
 }
 
+/** A category with the number of programs in it. */
+export interface CountedCategory extends Category {
+  program_count: number;
+}
+
+/** Where the caller stands in a program. */
+export type ProgramState = "completed" | "in-progress" | "not-started";
+
 export interface Program {
   id: number;
   title: string;

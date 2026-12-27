@@ -1,29 +1,34 @@
 <!--
   @component
-  Library content (FR-031–FR-037, PB-16, PB-19, spec 0014). Programs are grouped by
-  category, one sideways-scrolling row each, with a "Show all" button on each
-  heading that picks that category in the dropdown. A chosen category lists
-  its programs in a wrapping grid instead of a row. When filters (search,
-  tags) are active, matching meditations show as cards.
+  Library content (FR-031–FR-037, PB-16, PB-19, spec 0014 and spec 0017).
+  Programs are grouped by category, one sideways-scrolling row each, with a
+  "Show all" button on each heading that picks that category in the dropdown.
+  A chosen category lists its programs in a wrapping grid instead of a row.
+  Both arrive in batches. When filters (search, tags) are active, matching
+  meditations show as cards.
 -->
 <script lang="ts">
   import { cardCoverUrl } from "$lib/api/card-cover";
   import OverflowMenu from "$lib/components/ui/menu/overflow-menu.svelte";
   import OverflowItem from "$lib/components/ui/menu/overflow-item.svelte";
   import { downloadFile } from "$lib/download-file";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import {
-    fetchCategories,
+    fetchCategoryChoices,
     fetchFavorites,
     fetchFavoritePrograms,
     fetchLibrary,
-    fetchPrograms,
     fetchOfferedTags,
     meditationDownloadUrl,
     programCoverUrl,
-    type Category,
+    programGroupKey,
+    programGroupsUrl,
+    programsUrl,
+    type CategoryChoices,
     type Meditation,
     type Program,
+    type ProgramGroupRow,
+    type ProgramState,
     type TagLabel,
   } from "$lib/api/meditation";
   import { type ServerReason } from "$lib/api/server-reason";
@@ -39,31 +44,38 @@
   import AppIcon from "$lib/components/icons/app-icon.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { contentMessages } from "$lib/components/content/content.messages";
+  import LoadMore from "$lib/components/content/load-more.svelte";
+  import { PagedList } from "$lib/list/paged-list.svelte";
   import { formatDuration } from "$lib/i18n/formatting/duration-format";
   import { locale, t } from "$lib/i18n/locale.svelte";
   import { libraryFilter } from "./library-filter.svelte";
   import { libraryQuery } from "$lib/library/library-query.svelte";
   import LibraryTagControl from "./library-tag-control.svelte";
   import { getActiveFilterParts } from "./library-filter-description";
-  import {
-    meditationProgressLabel,
-    programProgressLabel,
-  } from "$lib/meditation/progress-label";
+  import { meditationProgressLabel } from "$lib/meditation/progress-label";
   import { ROUTES, playerHref } from "$lib/navigation/routes";
   import { session } from "$lib/session/session.svelte";
   import { favoriteProgramNames } from "./favorite-programs";
   import {
-    filterGroups,
-    groupPrograms,
+    categoryFilterOf,
+    categoryIdOf,
     isCategoryFilter,
+    shownFilter,
     type CategoryFilter,
+    type LibraryFilter,
   } from "./library-groups";
+  import LibraryProgramCard from "./library-program-card.svelte";
+  import LibraryProgramRow from "./library-program-row.svelte";
   import { libraryMessages as m } from "./library.messages";
 
-  let programs = $state<Program[] | null>(null);
-  let categories = $state<Category[]>([]);
-  let groupsFailure = $state<ServerReason | null>(null);
-  const filter = $derived(libraryFilter.value);
+  let choices = $state<CategoryChoices | null>(null);
+  let choicesFailure = $state<ServerReason | null>(null);
+
+  const overview = new PagedList<ProgramGroupRow>({
+    action: "programs.load",
+    keyOf: programGroupKey,
+  });
+  const categoryList = new PagedList<Program>({ action: "programs.load" });
 
   let favorites = $state<Meditation[] | null>(null);
   let favoritesFailure = $state<ServerReason | null>(null);
@@ -87,20 +99,59 @@
   );
   const isFiltered = $derived(query !== "" || tagIds.length > 0);
 
-  const groups = $derived(programs ? groupPrograms(programs, categories) : []);
-  const visibleGroups = $derived(
-    filter === "favorites" ? [] : filterGroups(groups, filter),
-  );
-  // A chosen category lists all its programs in a wrapping grid; otherwise
-  // each group is one row that scrolls sideways.
-  const showingCategory = $derived(isCategoryFilter(filter));
-
   // The dropdown offers the categories that have programs.
+  const offered = $derived.by(() => {
+    if (!choices) return null;
+    const options: { key: CategoryFilter; name: string | null }[] =
+      choices.categories
+        .filter((category) => category.program_count > 0)
+        .map((category) => ({
+          key: categoryFilterOf(category.id),
+          name: category.name,
+        }));
+    if (choices.uncategorizedCount > 0)
+      options.push({ key: categoryFilterOf(null), name: null });
+    return options;
+  });
   $effect(() => {
-    libraryFilter.categories = groups.map((group) => ({
-      key: group.key,
-      name: group.category?.name ?? null,
-    }));
+    libraryFilter.categories = offered;
+  });
+
+  const filter: LibraryFilter = $derived(
+    shownFilter(libraryQuery.show, offered),
+  );
+  const chosenState: ProgramState | undefined = $derived(
+    filter === "all" || filter === "favorites" || isCategoryFilter(filter)
+      ? undefined
+      : filter,
+  );
+  const chosenCategory = $derived(
+    isCategoryFilter(filter)
+      ? offered?.find((option) => option.key === filter)
+      : undefined,
+  );
+
+  // Declared before the list effect, which then starts from the address.
+  onMount(() => {
+    // The shared store would otherwise keep the last visit's categories.
+    libraryFilter.categories = null;
+    const disconnect = libraryQuery.connect();
+    void loadChoices();
+    return disconnect;
+  });
+
+  // The list of the chosen view starts over whenever the choice changes.
+  $effect(() => {
+    if (isFiltered || filter === "favorites") return;
+    const shown = filter;
+    untrack(() => {
+      if (isCategoryFilter(shown))
+        void categoryList.start(programsUrl({ category: categoryIdOf(shown) }));
+      else
+        void overview.start(
+          programGroupsUrl(shown === "all" ? undefined : shown),
+        );
+    });
   });
 
   const favoritesStatus = $derived(
@@ -121,12 +172,12 @@
           ? "empty"
           : "ready",
   );
-  const groupsStatus = $derived(
-    groupsFailure
+  const browseStatus = $derived(
+    choicesFailure
       ? "error"
-      : !programs
+      : !offered
         ? "loading"
-        : programs.length === 0
+        : offered.length === 0
           ? "empty"
           : "ready",
   );
@@ -145,20 +196,19 @@
     fallback: typeof m.loadFailed,
   ) => t(failureMessage(failure, fallback).message);
 
-  async function loadGroups() {
-    programs = null;
-    groupsFailure = null;
+  async function loadChoices() {
+    choices = null;
+    choicesFailure = null;
     try {
-      const [loadedPrograms, loadedCategories, loadedTags] = await Promise.all([
-        fetchPrograms(),
-        fetchCategories(),
+      // Together: a tag in the address must be known when the lists show.
+      const [loadedChoices, loadedTags] = await Promise.all([
+        fetchCategoryChoices(),
         fetchOfferedTags().catch(() => [] as TagLabel[]),
       ]);
-      categories = loadedCategories;
-      programs = loadedPrograms;
       offeredTags = loadedTags;
+      choices = loadedChoices;
     } catch (error) {
-      groupsFailure = reasonOf(error);
+      choicesFailure = reasonOf(error);
     }
   }
 
@@ -208,14 +258,6 @@
     }
   });
 
-  onMount(() => {
-    // Like the other pages, every visit starts on "All"; the shared store
-    // would otherwise keep the last choice across navigations.
-    libraryFilter.value = "all";
-    void loadGroups();
-    return libraryQuery.connect();
-  });
-
   $effect(() => {
     void search(query, tagIds);
   });
@@ -231,7 +273,7 @@
   // The button that was pressed is gone once the category is chosen, so
   // focus moves to that category's heading.
   async function showCategory(key: CategoryFilter) {
-    libraryFilter.value = key;
+    libraryQuery.choose(key);
     await tick();
     document.getElementById(`library-group-${key}`)?.focus();
   }
@@ -246,7 +288,6 @@
     return t(message, { names });
   };
 
-  const programHref = (id: number) => `${ROUTES.program.path}?id=${id}`;
   const adminHref = `/admin/meditations/`;
 
   const activeFilterDescription = $derived.by(() => {
@@ -254,27 +295,6 @@
     return parts.join(", ");
   });
 </script>
-
-{#snippet programCard(program: Program)}
-  <ContentCard
-    aspect="3/4"
-    overlay
-    class="max-w-48"
-    href={programHref(program.id)}
-    title={program.title}
-    progress={program.progress}
-    progressLabel={programProgressLabel(program.progress, locale.current) ??
-      undefined}
-    coverUrl={program.has_cover
-      ? cardCoverUrl(programCoverUrl(program.id))
-      : null}
-    artworkSeed={program.id}
-    artworkCategory="meditation"
-    completed={program.progress >= 1}
-    favorite={program.favorite}
-    favoriteLabel={t(contentMessages.favorite)}
-  />
-{/snippet}
 
 {#snippet meditationCards(list: Meditation[])}
   <ul class="flex flex-wrap gap-4">
@@ -391,12 +411,12 @@
   </section>
 {:else}
   <RegionState
-    status={groupsStatus}
+    status={browseStatus}
     minHeight="20rem"
     label={t(m.programsLabel)}
     headingLevel={2}
-    errorMessage={failureText(groupsFailure, m.loadFailed)}
-    onRetry={() => void loadGroups()}
+    errorMessage={failureText(choicesFailure, m.loadFailed)}
+    onRetry={() => void loadChoices()}
     emptyTitle={t(m.emptyTitle)}
     emptyText={t(m.emptyText)}
     emptyAction={session.isAdmin ? adminLink : undefined}
@@ -429,7 +449,7 @@
               <ul class={cardRowClass} onfocusin={revealFocused}>
                 {#each favoritePrograms ?? [] as program (program.id)}
                   <li class={itemClass}>
-                    {@render programCard(program)}
+                    <LibraryProgramCard {program} />
                   </li>
                 {/each}
               </ul>
@@ -458,60 +478,66 @@
             </RegionState>
           </section>
         </div>
-      {:else if visibleGroups.length === 0}
-        <p class="text-ink-muted" role="status">
-          <span class="font-medium text-ink-strong">
-            {t(m.filterEmptyTitle)}
-          </span>
-          {t(m.filterEmptyText)}
-        </p>
-      {/if}
-      {#each visibleGroups as group (group.key)}
-        {@const name = group.category?.name ?? t(m.uncategorized)}
+      {:else if isCategoryFilter(filter)}
+        {@const name = chosenCategory?.name ?? t(m.uncategorized)}
         <section
-          aria-labelledby="library-group-{group.key}"
+          aria-labelledby="library-group-{filter}"
           class="flex flex-col gap-4"
         >
-          <div class="flex items-center justify-between gap-3">
-            <h2
-              id="library-group-{group.key}"
-              tabindex="-1"
-              class="min-w-0 text-heading break-words text-ink-strong outline-none"
-            >
-              {name}
-            </h2>
-            {#if filter === "all"}
-              <Button
-                variant="ghost"
-                size="sm"
-                class="shrink-0"
-                aria-label={t(m.showAllIn, { name })}
-                onclick={() => void showCategory(group.key)}
-              >
-                {t(m.showAll)}
-              </Button>
-            {/if}
-          </div>
-          {#if showingCategory}
+          <h2
+            id="library-group-{filter}"
+            tabindex="-1"
+            class="min-w-0 text-heading break-words text-ink-strong outline-none"
+          >
+            {name}
+          </h2>
+          <RegionState
+            status={categoryList.status}
+            minHeight="16rem"
+            errorMessage={failureText(categoryList.failure, m.loadFailed)}
+            onRetry={() => void categoryList.loadMore()}
+            emptyTitle={t(m.filterEmptyTitle)}
+            emptyText={t(m.filterEmptyText)}
+          >
             <ul class={gridClass}>
-              {#each group.programs as program (program.id)}
+              {#each categoryList.items as program (program.id)}
                 <li class={gridItemClass}>
-                  {@render programCard(program)}
+                  <LibraryProgramCard {program} />
                 </li>
               {/each}
             </ul>
-          {:else}
-            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-            <ul class={cardRowClass} onfocusin={revealFocused}>
-              {#each group.programs as program (program.id)}
-                <li class={itemClass}>
-                  {@render programCard(program)}
-                </li>
-              {/each}
-            </ul>
-          {/if}
+            <LoadMore list={categoryList} {name} automatic />
+          </RegionState>
         </section>
-      {/each}
+      {:else}
+        <RegionState
+          status={overview.status === "empty" ? "ready" : overview.status}
+          minHeight="16rem"
+          errorMessage={failureText(overview.failure, m.loadFailed)}
+          onRetry={() => void overview.loadMore()}
+        >
+          <div class="flex flex-col gap-8">
+            {#if overview.status === "empty"}
+              <p class="text-ink-muted" role="status">
+                <span class="font-medium text-ink-strong">
+                  {t(m.filterEmptyTitle)}
+                </span>
+                {t(m.filterEmptyText)}
+              </p>
+            {/if}
+            {#each overview.items as group (programGroupKey(group))}
+              <LibraryProgramRow
+                {group}
+                state={chosenState}
+                onShowAll={filter === "all"
+                  ? (key) => void showCategory(key)
+                  : undefined}
+              />
+            {/each}
+            <LoadMore list={overview} name={t(m.categoriesLabel)} automatic />
+          </div>
+        </RegionState>
+      {/if}
     </div>
   </RegionState>
 {/if}

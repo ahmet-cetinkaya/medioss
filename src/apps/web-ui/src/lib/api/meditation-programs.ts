@@ -1,15 +1,64 @@
 import type {
+  Category,
   Meditation,
   Program,
+  ProgramState,
   ContinueProgram,
   RecentProgram,
 } from "./meditation-types";
+import type { Page } from "./page";
 import { request } from "./request";
 
-export async function fetchPrograms(): Promise<Program[]> {
-  return request<Program[]>("/api/meditation/programs", undefined, {
-    action: "programs.load",
-  });
+const PROGRAMS = "/api/meditation/programs";
+
+/** One category row of the overview with its first programs. */
+export type ProgramGroupRow = {
+  /** `null` for the programs without a category. */
+  category: Category | null;
+  programs: Page<Program>;
+};
+
+/** What the program list is narrowed by. */
+export type ProgramListFilter = {
+  state?: ProgramState;
+  /** An id, or `none` for the programs without one. */
+  category?: number | "none";
+  search?: string;
+  /** Leaves out the programs that already hold this meditation. */
+  notContaining?: number;
+  /** By category first, so a grouped view only grows at its end. */
+  order?: "category";
+};
+
+/** Rows are told apart by category; no category has the id 0. */
+export const programGroupKey = (row: ProgramGroupRow) => row.category?.id ?? 0;
+
+function withParameters(path: string, parameters: URLSearchParams): string {
+  const query = parameters.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+export function programsUrl({
+  state,
+  category,
+  search,
+  notContaining,
+  order,
+}: ProgramListFilter = {}): string {
+  const parameters = new URLSearchParams();
+  if (state) parameters.set("state", state);
+  if (category !== undefined) parameters.set("category", String(category));
+  if (search) parameters.set("q", search);
+  if (notContaining !== undefined)
+    parameters.set("not_containing", String(notContaining));
+  if (order) parameters.set("order", order);
+  return withParameters(PROGRAMS, parameters);
+}
+
+export function programGroupsUrl(state?: ProgramState): string {
+  const parameters = new URLSearchParams();
+  if (state) parameters.set("state", state);
+  return withParameters(`${PROGRAMS}/groups`, parameters);
 }
 
 export async function fetchProgram(id: number): Promise<Program> {

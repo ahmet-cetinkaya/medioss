@@ -54,6 +54,7 @@ export const libraryMessages = defineMessages({
   },
   uncategorized: { en: "Uncategorized", tr: "Kategorisiz" },
   programsLabel: { en: "Programs", tr: "Programlar" },
+  categoriesLabel: { en: "Categories", tr: "Kategoriler" },
   emptyTitle: { en: "No programs yet", tr: "Henüz program yok" },
   emptyText: {
     en: "The host has not added any programs yet.",

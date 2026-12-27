@@ -1,16 +1,15 @@
-import type { CategoryFilter, LibraryFilter } from "./library-groups";
+import type { CategoryFilter } from "./library-groups";
 
 /** A category the dropdown offers: its group key and name (`null` for the
- *  Uncategorized group, which the dropdown names in the user's language). */
+ *  programs without one, which the dropdown names in the user's language). */
 export type LibraryCategoryOption = {
   key: CategoryFilter;
   name: string | null;
 };
 
-/** The Library filter and the categories it offers, shared between the header
- *  dropdown and the content (which loads the categories and shows the
- *  favorites list), because they live in different components. */
+/** The categories the header dropdown offers, `null` until they are loaded.
+ *  The content loads them; the dropdown lives in another component. The choice
+ *  itself is in the page address (`libraryQuery.show`). */
 export const libraryFilter = $state<{
-  value: LibraryFilter;
-  categories: LibraryCategoryOption[];
-}>({ value: "all", categories: [] });
+  categories: LibraryCategoryOption[] | null;
+}>({ categories: null });

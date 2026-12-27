@@ -8,7 +8,9 @@
   import Dropdown from "$lib/components/dropdown.svelte";
   import { t } from "$lib/i18n/locale.svelte";
   import { libraryMessages as m } from "./library.messages";
+  import { libraryQuery } from "$lib/library/library-query.svelte";
   import { libraryFilter } from "./library-filter.svelte";
+  import { shownFilter, type LibraryFilter } from "./library-groups";
 
   const options = $derived([
     { value: "all" as const, label: t(m.all) },
@@ -16,7 +18,7 @@
     { value: "in-progress" as const, label: t(m.filterInProgress) },
     { value: "not-started" as const, label: t(m.filterNotStarted) },
     { value: "favorites" as const, label: t(m.filterFavorites) },
-    ...libraryFilter.categories.map((category) => ({
+    ...(libraryFilter.categories ?? []).map((category) => ({
       value: category.key,
       label: category.name ?? t(m.uncategorized),
     })),
@@ -25,6 +27,9 @@
 
 <Dropdown
   {options}
-  bind:value={libraryFilter.value}
+  bind:value={
+    () => shownFilter(libraryQuery.show, libraryFilter.categories),
+    (value: LibraryFilter) => libraryQuery.choose(value)
+  }
   legend={t(m.filterLegend)}
 />

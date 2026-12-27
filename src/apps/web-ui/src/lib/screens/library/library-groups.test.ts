@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { Category, Program } from "../../api/meditation";
 import {
-  filterGroups,
-  isCategoryFilter,
+  categoryFilterOf,
+  categoryIdOf,
   groupPrograms,
-  programState,
+  isCategoryFilter,
+  shownFilter,
   UNCATEGORIZED,
 } from "./library-groups";
 
@@ -60,96 +61,26 @@ describe("groupPrograms", () => {
   });
 });
 
-describe("programState", () => {
-  test("0 is not started, between is in progress, 1 or more is completed", () => {
-    expect(programState(0)).toBe("not-started");
-    expect(programState(0.01)).toBe("in-progress");
-    expect(programState(0.99)).toBe("in-progress");
-    expect(programState(1)).toBe("completed");
-    expect(programState(1.2)).toBe("completed");
-  });
-});
-
-describe("filterGroups", () => {
-  const withProgress = (id: number, category_id: number, progress: number) => ({
-    ...program(id, category_id),
-    progress,
-  });
-  const groups = groupPrograms(
-    [
-      withProgress(1, 1, 1),
-      withProgress(2, 1, 0.5),
-      withProgress(3, 2, 0),
-      withProgress(4, 2, 0),
-    ],
-    categories,
-  );
-
-  const ids = (filter: Parameters<typeof filterGroups>[1]) =>
-    filterGroups(groups, filter).map((group) =>
-      group.programs.map((p) => p.id),
-    );
-
-  test("all keeps every group and program", () => {
-    expect(ids("all")).toEqual([
-      [3, 4],
-      [1, 2],
-    ]);
-  });
-
-  test("each state keeps only its programs", () => {
-    expect(ids("completed")).toEqual([[1]]);
-    expect(ids("in-progress")).toEqual([[2]]);
-    expect(ids("not-started")).toEqual([[3, 4]]);
-  });
-
-  test("a group left empty by the filter is dropped, not shown as a bare heading", () => {
-    expect(filterGroups(groups, "completed").map((g) => g.key)).toEqual([
-      "category-1",
-    ]);
-  });
-
-  test("a filter nothing matches returns no groups", () => {
-    expect(
-      filterGroups(
-        groupPrograms([withProgress(1, 1, 0)], categories),
-        "completed",
-      ),
-    ).toEqual([]);
-  });
-});
-
-describe("category filter", () => {
-  const groups = groupPrograms(
-    [program(10, null), program(11, 1), program(12, 2)],
-    categories,
-  );
-
-  test("keeps only the chosen category, whole", () => {
-    const kept = filterGroups(groups, "category-1");
-    expect(kept.map((group) => group.key)).toEqual(["category-1"]);
-    expect(kept[0].programs).toHaveLength(1);
-  });
-
-  test("the Uncategorized group can be chosen too", () => {
-    expect(
-      filterGroups(groups, UNCATEGORIZED).map((group) => group.key),
-    ).toEqual([UNCATEGORIZED]);
-  });
-
-  test("a category without programs leaves nothing", () => {
-    expect(filterGroups(groups, "category-3")).toEqual([]);
+describe("category filters", () => {
+  test("name one category both ways", () => {
+    expect(categoryFilterOf(7)).toBe("category-7");
+    expect(categoryFilterOf(null)).toBe(UNCATEGORIZED);
+    expect(categoryIdOf("category-7")).toBe(7);
+    expect(categoryIdOf(UNCATEGORIZED)).toBe("none");
   });
 
   test("tells category values from the other dropdown values", () => {
-    expect(isCategoryFilter("category-2")).toBe(true);
+    expect(isCategoryFilter("favorites")).toBe(false);
+    expect(isCategoryFilter("completed")).toBe(false);
+    expect(isCategoryFilter("category-7")).toBe(true);
     expect(isCategoryFilter(UNCATEGORIZED)).toBe(true);
-    for (const other of [
-      "all",
-      "completed",
-      "in-progress",
-      "favorites",
-    ] as const)
-      expect(isCategoryFilter(other)).toBe(false);
+  });
+
+  test("a category that is not offered shows everything", () => {
+    const offered = [{ key: categoryFilterOf(1) }];
+    expect(shownFilter("category-1", offered)).toBe("category-1");
+    expect(shownFilter("category-2", offered)).toBe("all");
+    expect(shownFilter("category-2", null)).toBe("category-2");
+    expect(shownFilter("completed", [])).toBe("completed");
   });
 });
