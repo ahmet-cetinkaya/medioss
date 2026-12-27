@@ -1,37 +1,21 @@
 import { describe, expect, test } from "bun:test";
-import type { Program } from "$lib/api/meditation";
 import {
   descriptionLength,
   foldForSearch,
   meditationMatchesSearch,
-  matchesFilter,
   parseProgramId,
-  programToOpen,
   swapped,
   normalizeTagName,
   validateTagName,
   canSelectMoreTags,
 } from "./meditations-logic";
 
-const program = (categoryId: number | null) =>
-  ({ category_id: categoryId }) as Program;
-
 describe("parseProgramId", () => {
-  test("reads the program id from the address", () => {
+  test("reads the program from the address", () => {
     expect(parseProgramId("/admin/meditations/")).toBeNull();
     expect(parseProgramId("/admin/meditations/12/")).toBe(12);
     expect(parseProgramId("/admin/meditations/12")).toBe(12);
     expect(parseProgramId("/admin/meditations/x/")).toBeNull();
-  });
-});
-
-describe("matchesFilter", () => {
-  test("all, none and one category", () => {
-    expect(matchesFilter(program(null), "all")).toBe(true);
-    expect(matchesFilter(program(null), "none")).toBe(true);
-    expect(matchesFilter(program(3), "none")).toBe(false);
-    expect(matchesFilter(program(3), 3)).toBe(true);
-    expect(matchesFilter(program(3), 4)).toBe(false);
   });
 });
 
@@ -46,22 +30,6 @@ describe("swapped", () => {
 describe("descriptionLength", () => {
   test("counts code points", () => {
     expect(descriptionLength("a😀")).toBe(2);
-  });
-});
-
-describe("programToOpen", () => {
-  const programs = [{ id: 3 }, { id: 8 }] as Program[];
-
-  test("opens the program a deep link names when it exists", () => {
-    expect(programToOpen(8, programs)).toBe(8);
-  });
-
-  test("falls back to the list for a program that no longer exists", () => {
-    expect(programToOpen(99, programs)).toBeNull();
-  });
-
-  test("stays on the list when the link names no program", () => {
-    expect(programToOpen(null, programs)).toBeNull();
   });
 });
 

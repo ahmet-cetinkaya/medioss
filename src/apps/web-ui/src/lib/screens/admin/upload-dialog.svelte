@@ -5,32 +5,27 @@
     uploadAudio,
     type Program,
   } from "$lib/api/meditation";
-  import Dropdown from "$lib/components/dropdown.svelte";
   import FormDialog from "$lib/components/dialogs/form-dialog.svelte";
   import { Input } from "$lib/components/ui/input/index.js";
   import { Label } from "$lib/components/ui/label/index.js";
   import { Textarea } from "$lib/components/ui/textarea/index.js";
   import { t } from "$lib/i18n/locale.svelte";
-  import {
-    adminMessages,
-    meditationAdminMessages as m,
-  } from "./admin.messages";
+  import { meditationAdminMessages as m } from "./admin.messages";
+  import ProgramPicker from "./program-picker.svelte";
   import DescriptionCounter from "./description-counter.svelte";
   import { DESCRIPTION_MAX, descriptionLength } from "./meditations-logic";
   import { say } from "./meditations-say";
 
   let {
     id,
-    programs,
     onUploaded,
   }: {
     id: string;
-    programs: Program[];
     onUploaded: (programId: number) => Promise<void>;
   } = $props();
 
   let open = $state(false);
-  let programPick = $state("");
+  let chosenProgram = $state<Program | null>(null);
   let audioFile = $state<File | null>(null);
   let meditationName = $state("");
   let description = $state("");
@@ -39,7 +34,7 @@
   );
 
   export function ask(program: Program | null) {
-    programPick = program ? String(program.id) : "";
+    chosenProgram = program;
     audioFile = null;
     meditationName = "";
     description = "";
@@ -54,7 +49,7 @@
   }
 
   async function run() {
-    const programId = Number(programPick);
+    const programId = chosenProgram?.id;
     if (!audioFile || !programId) return;
     const meditation = await uploadAudio(
       audioFile,
@@ -72,22 +67,25 @@
   title={t(m.uploadTitle)}
   description={t(m.uploadHint)}
   submitLabel={t(m.upload)}
-  canSubmit={!!audioFile && programPick !== "" && !tooLong}
+  canSubmit={!!audioFile && chosenProgram !== null && !tooLong}
   onSubmit={run}
 >
-  <div class="grid grid-cols-1 gap-2">
-    <Label for="{id}-upload-program">{t(m.program)}</Label>
-    <Dropdown
-      id="{id}-upload-program"
-      options={programs.map((program) => ({
-        value: String(program.id),
-        label: program.title,
-      }))}
-      bind:value={programPick}
-      placeholder={t(adminMessages.chooseOption)}
-      class="sm:max-w-none"
-    />
-  </div>
+  <fieldset class="grid grid-cols-1 gap-2">
+    <legend class="mb-2 text-sm font-medium">{t(m.program)}</legend>
+    <p class="text-sm text-ink-muted" aria-live="polite">
+      {chosenProgram
+        ? t(m.chosenProgram, { title: chosenProgram.title })
+        : t(m.noProgramChosen)}
+    </p>
+    {#if open}
+      <ProgramPicker
+        id="{id}-upload-program"
+        selectedId={chosenProgram?.id ?? 0}
+        emptyText={t(m.noPrograms)}
+        onPick={(program) => (chosenProgram = program)}
+      />
+    {/if}
+  </fieldset>
   <div class="grid grid-cols-1 gap-2">
     <Label for="{id}-audio">{t(m.audioFile)}</Label>
     <Input

@@ -28,13 +28,16 @@
     id,
     categories,
     onChanged,
+    onSaved,
     onCoverReplaced,
     onDeleted,
   }: {
     id: string;
     categories: Category[];
-    /** Reload after a change; `programId` names the program that changed. */
-    onChanged: (programId?: number) => Promise<void>;
+    /** Reload after a program was deleted. */
+    onChanged: () => Promise<void>;
+    /** Reload after a program was added or edited. */
+    onSaved: (program: Pick<Program, "id" | "title">) => Promise<void>;
     onCoverReplaced: (programId: number) => void;
     /** Called once a program is deleted, so the screen can leave it. */
     onDeleted: (program: Program) => void;
@@ -59,7 +62,7 @@
       addCover,
     );
     say(m.programCreated, { title: program.title });
-    await onChanged();
+    await onSaved(program);
   }
 
   // Title, description, category, cover.
@@ -104,7 +107,7 @@
       onCoverReplaced(program.id);
     }
     say(m.programSaved, { title: editTitle.trim() });
-    await onChanged(program.id);
+    await onSaved({ id: program.id, title: editTitle.trim() });
   }
 
   // Its meditations stay in the library.
