@@ -7,19 +7,21 @@ The `Dockerfile` builds the UI with bun, the binary with Rust in release mode, a
 `docker-compose.yml` runs the published image from `ghcr.io`. `docker-compose.dev.yml` builds the image from the local source instead.
 
 ```bash
-cp .env.example .env     # then set SESSION_SECRET: openssl rand -base64 32
+cp .env.example .env     # then set SESSION_SECRET and MEDIOSS_ENCRYPTION_KEY (below)
+openssl rand -base64 32  # run once for each of the two
 docker compose up -d     # pulls ghcr.io/ahmet-cetinkaya/medioss
 ```
 
 To build from source (for development or an unreleased change), use `make docker-up`, which runs `docker compose -f docker-compose.dev.yml up -d --build`.
 
-Open the address you set in `MEDIOSS_ORIGIN` (default `http://localhost:3000`) and register the first admin. Both compose files refuse to start when `SESSION_SECRET` or `MEDIOSS_ORIGIN` is empty. Compose reads both from your environment or from `.env`; never commit `.env`.
+Open the address you set in `MEDIOSS_ORIGIN` (default `http://localhost:3000`) and register the first admin. Both compose files refuse to start when `SESSION_SECRET` or `MEDIOSS_ORIGIN` is empty. Compose reads both from your environment or from `.env`; never commit `.env`. The server itself refuses to start without an encryption key.
 
 ## Settings
 
 | Variable | Purpose |
 | --- | --- |
 | `SESSION_SECRET` | Proof of possession for first-run setup. It does not sign cookies. |
+| `MEDIOSS_ENCRYPTION_KEY` | Encrypts stored user data (or `MEDIOSS_ENCRYPTION_KEY_FILE`, never both). Keep a copy outside backups: a lost key cannot be recovered. |
 | `MEDIOSS_ORIGIN` | The exact URL users open. State-changing requests from other origins are rejected. |
 | `SESSION_COOKIE_SECURE` | Defaults to `true`, which needs HTTPS. Set `false` only for plain-HTTP local trials. |
 | `SESSION_TIMEOUT` | Session lifetime, default `7d`. |

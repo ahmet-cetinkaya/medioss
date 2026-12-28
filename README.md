@@ -34,10 +34,13 @@ More screens: [library](docs/screenshots/library-desktop.png), [program](docs/sc
 git clone https://github.com/ahmet-cetinkaya/medioss.git
 cd medioss
 cp .env.example .env
-# Edit .env: set SESSION_SECRET (generate with: openssl rand -base64 32)
-# and MEDIOSS_ORIGIN (e.g. http://localhost:3000 or your domain)
+# Edit .env: set MEDIOSS_ORIGIN (e.g. http://localhost:3000 or your domain),
+# then set SESSION_SECRET and MEDIOSS_ENCRYPTION_KEY, each to its own output of:
+openssl rand -base64 32
 docker compose up -d   # pulls ghcr.io/ahmet-cetinkaya/medioss:latest
 ```
+
+Keep a copy of `MEDIOSS_ENCRYPTION_KEY` outside your backups: without it the stored notes, mix names and avatars cannot be read again. See [Encrypting stored user data](docs/DEPLOYMENT.md#encrypting-stored-user-data).
 
 Pin a release with `MEDIOSS_VERSION=1.2.2` in `.env`. To build from source instead, run `make docker-up`. See [docs/docker.md](docs/docker.md).
 
@@ -63,6 +66,7 @@ Set these in `.env` or as environment variables (env vars take priority):
 | --- | --- | --- | --- |
 | `MEDIOSS_DATA_DIR` | ✓ | (none) | Directory for SQLite DB + media files; created if missing |
 | `SESSION_SECRET` | ✓ | (none) | Strong random secret; generate: `openssl rand -base64 32` |
+| `MEDIOSS_ENCRYPTION_KEY` | ✓ | (none) | 32 bytes that encrypt stored user data; generate: `openssl rand -base64 32`. Or set `MEDIOSS_ENCRYPTION_KEY_FILE` to a file that holds it, never both. Keep a copy: it cannot be recovered |
 | `MEDIOSS_ORIGIN` | ✓ | (none) | Single origin the app is served from (scheme + host + optional port, no path) |
 | `PORT` |  | 3000 | Listen port |
 | `MEDIOSS_BIND` |  | 0.0.0.0 | Listen address; use `127.0.0.1` for localhost only |

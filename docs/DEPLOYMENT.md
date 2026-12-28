@@ -21,8 +21,11 @@ Best for testing and personal use on a single machine.
 git clone https://github.com/ahmet-cetinkaya/medioss.git
 cd medioss
 
-# Set SESSION_SECRET and MEDIOSS_ORIGIN first (see Configuration below)
 cp .env.example .env
+# Edit .env: set MEDIOSS_ORIGIN, then set SESSION_SECRET and
+# MEDIOSS_ENCRYPTION_KEY, each to its own output of this command
+# (see Configuration below):
+openssl rand -base64 32
 
 # Start the application (or: make docker-up)
 docker compose up -d
@@ -48,6 +51,8 @@ Best for families or small groups (2-5 users).
 # Clone to your home server
 git clone https://github.com/ahmet-cetinkaya/medioss.git
 cd medioss
+
+# Create .env as in Option 1
 
 # Configure for home use (optional)
 cp docker-compose.yml compose.home.yml
@@ -77,6 +82,8 @@ sudo sh get-docker.sh
 # Clone and deploy
 git clone https://github.com/ahmet-cetinkaya/medioss.git
 cd medioss
+cp .env.example .env
+# Edit .env as in Option 1
 docker compose up -d
 
 # Configure firewall
@@ -107,7 +114,8 @@ For maximum performance and minimal resource usage.
 # Build the Rust binary
 cargo build --release
 
-# Run directly (MEDIOSS_DATA_DIR, SESSION_SECRET and MEDIOSS_ORIGIN are required;
+# Run directly (MEDIOSS_DATA_DIR, SESSION_SECRET, MEDIOSS_ENCRYPTION_KEY or
+# MEDIOSS_ENCRYPTION_KEY_FILE, and MEDIOSS_ORIGIN are required;
 # build the UI first with `make build-ui` or set MEDIOSS_STATIC_DIR)
 ./target/release/medioss
 
@@ -135,6 +143,8 @@ MEDIOSS_DATA_DIR=/data
 
 # Session and request security
 SESSION_SECRET=<strong-random-secret>
+# 32 bytes, base64 or hex (openssl rand -base64 32). Keep a copy outside backups.
+MEDIOSS_ENCRYPTION_KEY=<output-of-openssl>
 MEDIOSS_ORIGIN=https://medioss.example
 SESSION_TIMEOUT=7d
 SESSION_COOKIE_SECURE=true
