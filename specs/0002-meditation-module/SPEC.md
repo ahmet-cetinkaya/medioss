@@ -115,6 +115,7 @@ After practicing, a user writes notes linked to the meditation for their own ref
 **Independent test:** after a playback, user A writes a note on that meditation; it appears in A's note list; user B's list for the same meditation is empty and every route touching A's note returns 404 for B.
 
 - Given an authenticated user, when they create a note on a meditation, then the note is stored with its creation time, linked to that meditation and that author.
+- Given a user with notes on a meditation, when they finish it again and write in the closing dialog, then a new note is added and the earlier ones stay unchanged.
 - Given a user, when they list their notes on a meditation, then all their own notes for it are returned newest first, and no other user's notes.
 - Given the author, when they edit or delete their note, then the change is applied to exactly that note.
 - Given any user other than the author, when a route addressing another user's note is called, then 404 is returned, indistinguishable from a nonexistent identifier.

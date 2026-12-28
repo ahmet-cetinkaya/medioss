@@ -4,7 +4,7 @@
   categories (filter chips + add) and programs (add; each row selects it and
   has an overflow menu: set category, add existing meditation, upload audio).
   Right: the selected program's meditations with move up/down reordering
-  (optimistic, reverted on failure) and per-meditation actions (play, edit
+  (one place at a time: the server decides, then the list is read again) and per-meditation actions (play, edit
   description, download, remove from program). State is client-side only; on
   small screens the two panes stack and "Back to programs" returns to the list.
 -->

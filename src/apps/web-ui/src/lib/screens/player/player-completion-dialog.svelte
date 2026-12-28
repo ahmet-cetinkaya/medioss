@@ -1,22 +1,17 @@
 <!--
   @component
   Opens when the meditation ends and its completion records (PB-3): a warm
-  congratulations dialog, nothing required. The note is optional: the newest
-  existing note is prefilled, and whatever text stands in the field when the
-  dialog closes (Continue, X, Escape, or an outside click) is saved —
-  created when no note existed, updated otherwise. An empty field saves
-  nothing; an emptied prefill changes nothing. Continue then navigates back
-  to the program (or Library when the meditation is in no program), after
-  the note is safely on its way.
+  congratulations dialog, nothing required. The field opens empty, and text
+  left in it when the dialog closes (Continue, X, Escape, or an outside
+  click) becomes a new note, so earlier thoughts stay as they were. A note
+  that cannot be saved keeps the dialog open once, with the text; the next
+  close leaves anyway. Continue then navigates back to the program (or
+  Library when the meditation is in no program).
 -->
 <script lang="ts">
-  import {
-    createNote,
-    fetchNewestNote,
-    updateNote,
-    type Note,
-  } from "$lib/api/meditation";
+  import { createNote } from "$lib/api/meditation";
   import { announce } from "$lib/components/feedback/announcer.svelte";
+  import InlineMessage from "$lib/components/feedback/inline-message.svelte";
   import GeneratedArtwork from "$lib/components/content/generated-artwork.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import * as Dialog from "$lib/components/ui/dialog/index.js";
@@ -41,63 +36,44 @@
   }: Props = $props();
 
   let draft = $state("");
-  let existing = $state<Note | null>(null);
-  let saveDone = false;
+  let saving = $state(false);
+  let saveFailed = $state(false);
 
   $effect(() => {
     if (!open) return;
     draft = "";
-    existing = null;
-    saveDone = false;
-    let current = true;
-    fetchNewestNote(meditationId)
-      .then((newest) => {
-        if (!current || !newest) return;
-        existing = newest;
-        if (!draft) draft = newest.text;
-      })
-      .catch(() => {});
-    return () => (current = false);
+    saving = false;
+    saveFailed = false;
   });
 
-  // Closing is the save, exactly once per dialog session: whatever stands in
-  // the field goes to the server — created when no note existed, the
-  // prefilled one updated otherwise. Empty saves nothing; an emptied prefill
-  // keeps the stored note as it was. A failed save never blocks closing; the
-  // note can still be edited in the notes panel.
-  async function saveOnClose(): Promise<void> {
-    if (saveDone) return;
-    saveDone = true;
+  /** Adds the text as a new note; false when the server did not take it. */
+  async function save(): Promise<boolean> {
     const text = draft.trim();
-    if (!text || (existing && text === existing.text)) return;
+    if (!text) return true;
+    saving = true;
+    saveFailed = false;
     try {
-      if (existing) await updateNote(meditationId, existing.id, text);
-      else await createNote(meditationId, text);
+      await createNote(meditationId, text);
       announce(t(m.doneSaved));
       onSaved();
+      return true;
     } catch {
-      // Swallowed on purpose: closing is never blocked on the note.
+      saveFailed = true;
+      return false;
+    } finally {
+      saving = false;
     }
   }
 
-  // Every close path (X, Escape, outside click, unmount) runs through this
-  // effect's cleanup, which fires once per open→closed transition.
-  let wasOpen = false;
-  $effect(() => {
-    const opened = open;
-    if (opened) wasOpen = true;
-    return () => {
-      if (opened && wasOpen) {
-        wasOpen = false;
-        void saveOnClose();
-      }
-    };
-  });
+  // X, Escape and outside clicks. A close while a save runs, or after one
+  // failed, leaves at once: the dialog never holds the person.
+  async function dismiss() {
+    if (saving || saveFailed || (await save())) open = false;
+  }
 
-  // Continue saves first (so navigation cannot cancel the request), then
-  // leaves for the program page — or Library when there is no program.
+  // Continue saves first, so navigation cannot cancel the request.
   async function continueToProgram() {
-    await saveOnClose();
+    if (saving || !(await save())) return;
     open = false;
     location.assign(
       programId
@@ -107,7 +83,9 @@
   }
 </script>
 
-<Dialog.Root bind:open>
+<Dialog.Root
+  bind:open={() => open, (next) => (next ? (open = true) : void dismiss())}
+>
   <Dialog.Content class="motion-safe:data-[state=open]:duration-1500">
     <div
       class="grid gap-5 motion-safe:animate-in motion-safe:duration-1500 motion-safe:delay-500 motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4 motion-safe:fill-mode-both"
@@ -132,7 +110,17 @@
         id="player-done-note"
         bind:value={draft}
         placeholder={t(m.notePlaceholder)}
+        readonly={saving}
+        aria-describedby="player-done-note-hint"
       />
+      <p id="player-done-note-hint" class="-mt-3 text-sm text-ink-muted">
+        {t(m.doneNoteHint)}
+      </p>
+      {#if saveFailed}
+        <InlineMessage tone="error" role="alert">
+          {t(m.doneNoteNotSaved)}
+        </InlineMessage>
+      {/if}
 
       <Dialog.Footer>
         <Button onclick={() => void continueToProgram()}>

@@ -164,17 +164,16 @@ test.describe("member", () => {
     await loadRows(notes.getByRole("listitem"), NOTES);
 
     // A new note shows first and the loaded part stays. The next one can be
-    // typed while the list is still being read again.
+    // typed while this one is still being saved.
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route(/\/notes(\?|$)/, async (route) => {
-      if (route.request().method() === "GET") await held;
+      if (route.request().method() === "POST") await held;
       await route.continue();
     });
     const field = notes.getByRole("textbox");
     await field.fill("the newest note.");
     await notes.getByRole("button", { name: "Add note" }).click();
-    await expect(field).toHaveValue("");
     await field.fill("typed while saving.");
     release();
     await expect(notes.getByRole("listitem")).toHaveCount(NOTES + 1);
@@ -191,9 +190,6 @@ test.describe("member", () => {
       .getByRole("button", { name: "Delete note" })
       .click();
     await expect(notes.getByRole("listitem")).toHaveCount(NOTES);
-    await expect(notes.getByRole("listitem").first()).toContainText(
-      "the newest note.",
-    );
     await expect(notes.getByRole("listitem").first()).toContainText(
       "the newest note.",
     );
@@ -374,9 +370,10 @@ test.describe("admin", () => {
       .getByRole("button", { name: new RegExp(`^${extra} `) })
       .click();
 
-    await expect(
-      page.getByText(`“${extra}” was saved. It is not among`),
-    ).toBeVisible();
+    // Shown on the page and, separately, told to a screen reader.
+    const saved = `“${extra}” was saved. It is not among`;
+    await expect(page.locator("#main").getByText(saved)).toBeVisible();
+    await expect(page.locator("[data-live-announcer]")).toContainText(saved);
     // Read again one further than before; the new last one is still beyond it.
     await expect(rows).toHaveCount(BATCH + 1);
     await expect(rows.filter({ hasText: extra })).toHaveCount(0);

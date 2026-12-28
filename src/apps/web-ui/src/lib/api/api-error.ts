@@ -66,7 +66,6 @@ export type ApiAction =
   | "meditation.rename"
   | "notes.load"
   | "note.create"
-  | "note.update"
   | "note.delete"
   | "favorites.load"
   | "favorite.add"

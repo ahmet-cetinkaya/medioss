@@ -193,6 +193,7 @@ As any visitor or user, I want to choose whether the interface is in English or 
 - **FR-045 (US3):** WHILE the user operates the seek control THE SYSTEM SHALL announce the position to assistive technology as minutes and seconds, not as a raw number.
 - **FR-046 (US3):** THE SYSTEM SHALL show Player notes as feed items newest first with their local date and time, and a note input whose add action is unavailable while the input is blank.
 - **FR-047 (US3):** WHEN the user chooses to delete a meditation note THE SYSTEM SHALL ask for confirmation in an in-app dialog and keep the note when cancelled.
+- **FR-120 (US3):** WHEN a meditation ends THE SYSTEM SHALL offer an empty note field and SHALL save the text left in it when the dialog closes as a new note, leaving earlier notes unchanged. IF the note cannot be saved THEN THE SYSTEM SHALL say so and keep the text, without holding the user in the dialog.
 - **FR-048 (US3):** IF the meditation's audio cannot be loaded or played THEN THE SYSTEM SHALL show a playback error in the Player while keeping notes, mark completed, and download usable.
 
 #### Soundscape (US3)
