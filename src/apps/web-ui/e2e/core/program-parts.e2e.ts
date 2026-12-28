@@ -187,7 +187,7 @@ test.describe("member", () => {
       .getByRole("button", { name: "Delete note" })
       .click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Delete note" })
       .click();
     await expect(notes.getByRole("listitem")).toHaveCount(NOTES);
@@ -341,11 +341,17 @@ test.describe("admin", () => {
   }) => {
     const admin = await newApi(storageStatePath("admin"));
     const extra = "Zz part extra";
+    const other = await postMultipart<{ id: number }>(
+      admin,
+      "/api/meditation/programs",
+      { title: "Zz other program" },
+    );
     const { id } = await postMultipart<{ id: number }>(
       admin,
       "/api/meditation/audio",
       {
         name: extra,
+        program_id: String(other.id),
         file: {
           name: "tone.mp3",
           mimeType: "audio/mpeg",
@@ -354,7 +360,6 @@ test.describe("admin", () => {
       },
     );
     meditations.push(id);
-    await admin.dispose();
 
     await page.goto(`/admin/meditations/${programId}/`);
     const rows = page.locator('li[id*="-row-"]');
@@ -372,6 +377,10 @@ test.describe("admin", () => {
     await expect(
       page.getByText(`“${extra}” was saved. It is not among`),
     ).toBeVisible();
-    await expect(rows).toHaveCount(BATCH);
+    // Read again one further than before; the new last one is still beyond it.
+    await expect(rows).toHaveCount(BATCH + 1);
+    await expect(rows.filter({ hasText: extra })).toHaveCount(0);
+    await admin.delete(`/api/meditation/programs/${other.id}`);
+    await admin.dispose();
   });
 });
