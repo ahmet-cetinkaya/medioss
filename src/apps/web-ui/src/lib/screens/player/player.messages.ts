@@ -111,6 +111,14 @@ export const playerMessages = defineMessages({
     en: "How did it feel? (optional)",
     tr: "Nasıl hissettirdi? (isteğe bağlı)",
   },
+  doneNoteHint: {
+    en: "What you write is kept in this meditation's notes.",
+    tr: "Yazdıklarınız bu meditasyonun notlarında saklanır.",
+  },
+  doneNoteNotSaved: {
+    en: "The note was not saved. Continue tries again; closing this window discards it.",
+    tr: "Not kaydedilmedi. Devam et yeniden dener; bu pencereyi kapatırsanız yazdığınız kaybolur.",
+  },
   doneContinue: { en: "Continue", tr: "Devam et" },
   doneContinueLibrary: {
     en: "Continue to Library",

@@ -1,5 +1,12 @@
 import type { Page, Request } from "@playwright/test";
 import { storageStatePath } from "../support/auth";
+import {
+  openPlayer,
+  pauseButton,
+  playButton,
+  seekToEnd,
+  startPlaying,
+} from "../support/player";
 import { readSeed, type Named } from "../support/seed-content";
 import { baseURL } from "../support/server-env";
 import { expect, test } from "../support/test-fixture";
@@ -15,30 +22,6 @@ function meditation(name: string): Named {
   const found = meditations.find((item) => item.name === name);
   if (!found) throw new Error(`seed has no meditation "${name}"`);
   return found;
-}
-
-const playButton = (page: Page) =>
-  page.getByRole("button", { name: "Play", exact: true });
-const pauseButton = (page: Page) =>
-  page.getByRole("button", { name: "Pause", exact: true });
-const seekSlider = (page: Page) =>
-  page.getByRole("slider", { name: "Playback position" });
-
-async function openPlayer(page: Page, id: number): Promise<void> {
-  await page.goto(`/player/?id=${id}`);
-  await expect(seekSlider(page)).toBeVisible();
-  await page.waitForFunction(
-    () => (document.querySelector("audio")?.readyState ?? 0) >= 1,
-  );
-}
-
-async function startPlaying(page: Page): Promise<void> {
-  await playButton(page).click();
-  await expect(pauseButton(page)).toBeVisible();
-  await page.waitForFunction(() => {
-    const audio = document.querySelector("audio");
-    return !!audio && !audio.paused && audio.currentTime > 0.3;
-  });
 }
 
 const isPlaybackState = (request: Request) =>
@@ -130,8 +113,7 @@ test.describe("stateful playback", () => {
     );
     await openPlayer(page, slowBreathing.id);
     await startPlaying(page);
-    await seekSlider(page).focus();
-    await page.keyboard.press("End");
+    await seekToEnd(page);
     await completion;
     await expect.poll(() => completions.length).toBe(1);
     await expect(page.getByRole("dialog", { name: "Well done" })).toBeVisible();
