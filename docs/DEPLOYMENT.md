@@ -21,8 +21,11 @@ Best for testing and personal use on a single machine.
 git clone https://github.com/ahmet-cetinkaya/medioss.git
 cd medioss
 
-# Set SESSION_SECRET and MEDIOSS_ORIGIN first (see Configuration below)
 cp .env.example .env
+# Edit .env: set MEDIOSS_ORIGIN, then set SESSION_SECRET and
+# MEDIOSS_ENCRYPTION_KEY, each to its own output of this command
+# (see Configuration below):
+openssl rand -base64 32
 
 # Start the application (or: make docker-up)
 docker compose up -d
@@ -48,6 +51,8 @@ Best for families or small groups (2-5 users).
 # Clone to your home server
 git clone https://github.com/ahmet-cetinkaya/medioss.git
 cd medioss
+
+# Create .env as in Option 1
 
 # Configure for home use (optional)
 cp docker-compose.yml compose.home.yml
@@ -77,6 +82,8 @@ sudo sh get-docker.sh
 # Clone and deploy
 git clone https://github.com/ahmet-cetinkaya/medioss.git
 cd medioss
+cp .env.example .env
+# Edit .env as in Option 1
 docker compose up -d
 
 # Configure firewall
@@ -107,7 +114,8 @@ For maximum performance and minimal resource usage.
 # Build the Rust binary
 cargo build --release
 
-# Run directly (MEDIOSS_DATA_DIR, SESSION_SECRET and MEDIOSS_ORIGIN are required;
+# Run directly (MEDIOSS_DATA_DIR, SESSION_SECRET, MEDIOSS_ENCRYPTION_KEY or
+# MEDIOSS_ENCRYPTION_KEY_FILE, and MEDIOSS_ORIGIN are required;
 # build the UI first with `make build-ui` or set MEDIOSS_STATIC_DIR)
 ./target/release/medioss
 
@@ -135,6 +143,8 @@ MEDIOSS_DATA_DIR=/data
 
 # Session and request security
 SESSION_SECRET=<strong-random-secret>
+# 32 bytes, base64 or hex (openssl rand -base64 32). Keep a copy outside backups.
+MEDIOSS_ENCRYPTION_KEY=<output-of-openssl>
 MEDIOSS_ORIGIN=https://medioss.example
 SESSION_TIMEOUT=7d
 SESSION_COOKIE_SECURE=true
@@ -195,7 +205,7 @@ Two constraints are worth calling out, because breaking them produces confusing 
 
 The stack is defined in [`docker-compose.yml`](../docker-compose.yml) at the repository root, and `docker-compose.dev.yml` builds the same stack from local source (`make docker-up` / `make docker-down` drive that one). It declares one service and one named volume.
 
-The service builds the image from the `Dockerfile` above, publishes the app on port 3000, restarts unless you stop it explicitly, and polls `/api/health` so an unhealthy container is visible in `docker ps` rather than silently serving errors. Its environment sets `MEDIOSS_DATA_DIR` to the mount point and passes required `SESSION_SECRET` and `MEDIOSS_ORIGIN` values through from your shell or the `.env` file described above; the secret is never baked into the image or committed. Session timeout and secure-cookie settings retain their documented defaults unless explicitly overridden.
+The service builds the image from the `Dockerfile` above, publishes the app on port 3000, restarts unless you stop it explicitly, and polls `/api/health` so an unhealthy container is visible in `docker ps` rather than silently serving errors. Its environment sets `MEDIOSS_DATA_DIR` to the mount point and passes required `SESSION_SECRET` and `MEDIOSS_ORIGIN` values and the server's encryption key (`MEDIOSS_ENCRYPTION_KEY` or `MEDIOSS_ENCRYPTION_KEY_FILE`) through from your shell or the `.env` file described above; the secrets are never baked into the image or committed. Session timeout and secure-cookie settings retain their documented defaults unless explicitly overridden.
 
 `/data` is the single read-write mount for everything mutable: the `medioss.db` SQLite file and the `media/` directory where users' own meditation and white noise audio is stored. There is no separate media volume, so backing up the app means backing up one volume. Because the container runs as an unprivileged user, that mount is also the only path the process needs to write; the rest of the filesystem can stay untouched.
 
