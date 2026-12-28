@@ -58,14 +58,15 @@
 
   async function addNote(event: SubmitEvent) {
     event.preventDefault();
-    const text = draft.trim();
+    const written = draft;
+    const text = written.trim();
     if (!text || adding) return;
     adding = true;
     addFailure = null;
     try {
       await createNote(meditationId, text);
-      // Cleared before the list is read again: the next note may be typed now.
-      draft = "";
+      // What was typed since the click is the next note and stays.
+      if (draft === written) draft = "";
       await notes.reload(1);
       announce(t(m.noteAdded));
     } catch (error) {
