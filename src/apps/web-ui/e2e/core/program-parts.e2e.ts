@@ -374,9 +374,10 @@ test.describe("admin", () => {
       .getByRole("button", { name: new RegExp(`^${extra} `) })
       .click();
 
-    await expect(
-      page.getByText(`“${extra}” was saved. It is not among`),
-    ).toBeVisible();
+    // Shown on the page and, separately, told to a screen reader.
+    const saved = `“${extra}” was saved. It is not among`;
+    await expect(page.locator("#main").getByText(saved)).toBeVisible();
+    await expect(page.locator("[data-live-announcer]")).toContainText(saved);
     // Read again one further than before; the new last one is still beyond it.
     await expect(rows).toHaveCount(BATCH + 1);
     await expect(rows.filter({ hasText: extra })).toHaveCount(0);
