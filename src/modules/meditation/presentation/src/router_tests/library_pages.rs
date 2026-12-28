@@ -135,8 +135,8 @@ async fn a_program_member_row_carries_its_tags() {
 
     let (_, members) = get(&app, member_actor(), "/meditation/programs/1/members").await;
 
-    assert_eq!(members[0]["id"], 3);
-    assert_eq!(members[0]["tags"][0]["name"], "Sleep");
+    assert_eq!(members["items"][0]["id"], 3);
+    assert_eq!(members["items"][0]["tags"][0]["name"], "Sleep");
 }
 
 #[tokio::test]

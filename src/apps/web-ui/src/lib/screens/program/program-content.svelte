@@ -10,15 +10,17 @@
 -->
 <script lang="ts">
   import { onMount } from "svelte";
+  import LoadMore from "$lib/components/content/load-more.svelte";
+  import { PagedList } from "$lib/list/paged-list.svelte";
   import {
     fetchCategories,
     fetchProgram,
-    fetchProgramMembers,
     favoriteProgram,
+    programMembersUrl,
     unfavoriteProgram,
     type Category,
     type Meditation,
-    type Program,
+    type ProgramDetail,
   } from "$lib/api/meditation";
   import { toggleFavoriteOptimistically } from "$lib/meditation/favorite-toggle";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
@@ -45,14 +47,16 @@
   import { ROUTES, playerHref } from "$lib/navigation/routes";
   import { parseProgramId } from "./program-id";
   import ProgramHero from "./program-hero.svelte";
-  import { programPrimaryAction } from "./program-primary-action";
   import { programMessages as m } from "./program.messages";
 
   type Loaded = {
-    program: Program;
-    members: Meditation[];
+    program: ProgramDetail;
     categoryName: string | null;
   };
+
+  const members = new PagedList<Meditation>({
+    action: "program.members.load",
+  });
 
   let programId = 0;
   let data = $state<Loaded | null>(null);
@@ -105,11 +109,11 @@
     ),
   );
 
-  const action = $derived(data ? programPrimaryAction(data.members) : null);
+  const action = $derived(data?.program.primary_action ?? null);
   const actionLabel = $derived(
     action?.kind === "continue"
       ? m.continue
-      : action?.kind === "playAgain"
+      : action?.kind === "play_again"
         ? m.playAgain
         : m.start,
   );
@@ -119,16 +123,17 @@
     data = null;
     failure = null;
     try {
-      const [program, members, categories] = await Promise.all([
+      const [program, categories] = await Promise.all([
         fetchProgram(id),
-        fetchProgramMembers(id),
         // The chip is secondary: the page still works without it.
         fetchCategories().catch((): Category[] => []),
+        // A failure of the list shows in its own panel.
+        members.start(programMembersUrl(id)),
       ]);
       const categoryName =
         categories.find((category) => category.id === program.category_id)
           ?.name ?? null;
-      if (current === request) data = { program, members, categoryName };
+      if (current === request) data = { program, categoryName };
     } catch (error) {
       if (current === request) failure = reasonOf(error);
     }
@@ -163,7 +168,7 @@
     </Button>
   {/snippet}
   {#if data && action}
-    {@const { program, members, categoryName } = data}
+    {@const { program, categoryName } = data}
     <!-- Phones have no sidebar: a way back to the Library from the page. -->
     <Button variant="ghost" href={ROUTES.library.path} class="mb-4 md:hidden">
       <AppIcon name="arrow-left" />
@@ -222,7 +227,7 @@
                 {t(actionLabel)}
               </Button>
             {:else}
-              <Button href={playerHref(action.meditationId)}>
+              <Button href={playerHref(action.meditation_id)}>
                 {t(actionLabel)}
               </Button>
             {/if}
@@ -240,13 +245,19 @@
           </h2>
         {/snippet}
         <RegionState
-          status={members.length ? "ready" : "empty"}
+          status={members.status}
           minHeight="8rem"
+          errorMessage={t(
+            failureMessage(members.failure, m.loadFailed, {
+              specificReasons: NETWORK_OR_SERVER_REASONS,
+            }).message,
+          )}
+          onRetry={() => void members.loadMore()}
           emptyTitle={t(m.emptyTitle)}
           emptyText={t(m.emptyText)}
         >
           <ol class="flex flex-col gap-3">
-            {#each members as meditation (meditation.id)}
+            {#each members.items as meditation (meditation.id)}
               <li class="min-w-0">
                 <MeditationRow
                   title={meditation.name}
@@ -269,6 +280,9 @@
               </li>
             {/each}
           </ol>
+          <div class="mt-4">
+            <LoadMore list={members} name={t(m.sessionsHeading)} automatic />
+          </div>
         </RegionState>
       </Panel>
     </div>

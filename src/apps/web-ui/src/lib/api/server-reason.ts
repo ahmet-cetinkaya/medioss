@@ -19,7 +19,8 @@ export const SERVER_REASONS = [
   "avatarInvalid",
   "descriptionTooLong",
   "categoryInUse",
-  "reorderMismatch",
+  "memberGone",
+  "neighborChanged",
   "duplicateName",
   "unsupportedMedia",
   "fileTooLarge",
@@ -139,12 +140,13 @@ export function serverReason(
     return { reason: "categoryInUse" };
   if (DUPLICATE_NAME_ACTIONS.includes(action) && status === 409)
     return { reason: "duplicateName" };
-  if (
-    action === "program.members.reorder" &&
-    status === 400 &&
-    message === "meditation_ids must contain exactly the program's meditations"
-  )
-    return { reason: "reorderMismatch" };
+  if (action === "program.member.move" && status === 409)
+    return {
+      reason:
+        message === "the meditation is no longer in the program"
+          ? "memberGone"
+          : "neighborChanged",
+    };
   if (action === "profile.avatar" && status === 413)
     return { reason: "avatarTooLarge" };
   if (

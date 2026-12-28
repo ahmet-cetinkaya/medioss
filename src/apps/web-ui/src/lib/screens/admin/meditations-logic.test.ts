@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import {
   descriptionLength,
   parseProgramId,
-  swapped,
   normalizeTagName,
   validateTagName,
   canSelectMoreTags,
@@ -14,14 +13,6 @@ describe("parseProgramId", () => {
     expect(parseProgramId("/admin/meditations/12/")).toBe(12);
     expect(parseProgramId("/admin/meditations/12")).toBe(12);
     expect(parseProgramId("/admin/meditations/x/")).toBeNull();
-  });
-});
-
-describe("swapped", () => {
-  test("returns a swapped copy and leaves the input alone", () => {
-    const input = [1, 2, 3];
-    expect(swapped(input, 0, 1)).toEqual([2, 1, 3]);
-    expect(input).toEqual([1, 2, 3]);
   });
 });
 

@@ -1,16 +1,18 @@
 //! Note handlers: create, list, edit, delete — author-scoped throughout
 //! (spec FR-034..037).
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     Json,
 };
+use kernel::PageLimit;
 use meditation_application::commands::create_note::CreateNoteCommand;
 use meditation_application::commands::delete_note::DeleteNoteCommand;
 use meditation_application::commands::update_note::UpdateNoteCommand;
 use meditation_application::queries::list_notes::ListNotesQuery;
 use serde::{Deserialize, Serialize};
 
+use crate::page_request::{page_limit, ListContinuation, ListParameters, PageResponse};
 use crate::{ensure_browser_origin, ApiError, CurrentActor, SharedDependencies};
 
 #[derive(Deserialize)]
@@ -36,21 +38,25 @@ fn note_response(note: &meditation_application::ports::Note) -> NoteResponse {
 }
 
 /// `GET /meditation/{id}/notes` — the caller's own notes, newest first
-/// (spec FR-035).
+/// (spec FR-035), one batch at a time.
 pub async fn notes(
     CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
     Path(id): Path<i64>,
-) -> Result<Json<Vec<NoteResponse>>, ApiError> {
+    ListContinuation(after): ListContinuation,
+    Query(parameters): Query<ListParameters>,
+) -> Result<Json<PageResponse<NoteResponse>>, ApiError> {
     let listed = deps
         .list_notes
         .handle(ListNotesQuery {
             user_id: actor.user_id(),
             meditation_id: id,
+            after,
+            limit: page_limit(parameters.limit, PageLimit::DEFAULT)?,
         })
         .await
         .map_err(ApiError::Application)?;
-    Ok(Json(listed.iter().map(note_response).collect()))
+    Ok(Json(PageResponse::new(listed, |note| note_response(&note))))
 }
 
 /// `POST /meditation/{id}/notes` — create (spec FR-034).

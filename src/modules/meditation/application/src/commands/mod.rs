@@ -10,6 +10,7 @@ pub mod delete_program;
 pub mod delete_tag;
 pub mod favorite_meditation;
 pub mod favorite_program;
+pub mod move_member;
 pub mod record_completion;
 pub mod record_position;
 pub mod remove_member;
@@ -26,7 +27,6 @@ pub mod unfavorite_program;
 pub mod update_meditation_description;
 pub mod update_note;
 pub mod update_program;
-pub mod update_program_order;
 pub mod upload_meditation;
 
 pub use crate::services::MAX_NAME_LENGTH;

@@ -383,7 +383,14 @@
       {/snippet}
       <div class="flex flex-col gap-8">
         {@render meditationCards(results.items)}
-        <LoadMore list={results} name={t(m.resultsName)} automatic />
+        <LoadMore
+          list={results}
+          name={t(m.resultsName)}
+          summary={results.total === undefined
+            ? undefined
+            : t(m.resultCount, { count: results.total })}
+          automatic
+        />
       </div>
     </RegionState>
   </section>

@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 
 use super::repo_state::RepoState;
-use crate::ports::{Membership, MembershipRepository};
+use crate::ports::{MemberMove, Membership, MembershipRepository, MoveRefusal};
 
 /// MembershipRepository fake.
 #[derive(Clone)]
@@ -19,15 +19,13 @@ impl MembershipRepository for FakeMembershipRepository {
             return Err("membership insert failed".to_owned());
         }
         let mut rows = self.0.memberships.lock().unwrap();
-        let existing_index = rows.iter().position(|membership| {
+        let existing = rows.iter().find(|membership| {
             membership.program_id == program_id && membership.meditation_id == meditation_id
         });
-        if let Some(index) = existing_index {
-            // Row id == 1-based position, matching the fresh-insert numbering
-            // below.
-            return Ok(index as i64 + 1);
+        if let Some(membership) = existing {
+            return Ok(membership.id);
         }
-        let row_id = rows.len() as i64 + 1;
+        let row_id = RepoState::next_id(&rows, |membership| membership.id);
         let position = rows
             .iter()
             .filter(|membership| membership.program_id == program_id)
@@ -35,6 +33,7 @@ impl MembershipRepository for FakeMembershipRepository {
             .max()
             .unwrap_or(0);
         rows.push(Membership {
+            id: row_id,
             program_id,
             meditation_id,
             added_at,
@@ -62,7 +61,7 @@ impl MembershipRepository for FakeMembershipRepository {
             .filter(|membership| membership.program_id == program_id)
             .cloned()
             .collect();
-        rows.sort_by_key(|membership| membership.position);
+        rows.sort_by_key(|membership| (membership.position, membership.id));
         Ok(rows)
     }
 
@@ -70,17 +69,39 @@ impl MembershipRepository for FakeMembershipRepository {
         Ok(self.0.memberships.lock().unwrap().clone())
     }
 
-    async fn set_order(&self, program_id: i64, meditation_ids: &[i64]) -> Result<(), String> {
+    async fn list_page(
+        &self,
+        program_id: i64,
+        after: Option<(i64, i64)>,
+        count: usize,
+    ) -> Result<Vec<Membership>, String> {
+        let mut rows = self.list_by_program(program_id).await?;
+        rows.retain(|row| after.is_none_or(|key| (row.position, row.id) > key));
+        rows.truncate(count);
+        Ok(rows)
+    }
+
+    async fn count_by_program(&self, program_id: i64) -> Result<usize, String> {
+        Ok(self.list_by_program(program_id).await?.len())
+    }
+
+    async fn move_member(
+        &self,
+        program_id: i64,
+        step: MemberMove,
+    ) -> Result<Result<(), MoveRefusal>, String> {
+        let order = self.list_by_program(program_id).await?;
+        let positions = match step.new_positions(&order) {
+            Ok(positions) => positions,
+            Err(refusal) => return Ok(Err(refusal)),
+        };
         let mut rows = self.0.memberships.lock().unwrap();
-        for (index, id) in meditation_ids.iter().enumerate() {
-            if let Some(row) = rows
-                .iter_mut()
-                .find(|m| m.program_id == program_id && m.meditation_id == *id)
-            {
-                row.position = index as i64;
+        for (id, position) in positions {
+            if let Some(row) = rows.iter_mut().find(|row| row.id == id) {
+                row.position = position;
             }
         }
-        Ok(())
+        Ok(Ok(()))
     }
 
     async fn remove_for_meditation(&self, meditation_id: i64) -> Result<u64, String> {

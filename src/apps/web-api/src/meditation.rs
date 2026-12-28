@@ -21,6 +21,7 @@ use meditation_application::commands::delete_program::DeleteProgramCommandHandle
 use meditation_application::commands::delete_tag::DeleteTagCommandHandler;
 use meditation_application::commands::favorite_meditation::FavoriteMeditationCommandHandler;
 use meditation_application::commands::favorite_program::FavoriteProgramCommandHandler;
+use meditation_application::commands::move_member::MoveMemberCommandHandler;
 use meditation_application::commands::record_completion::RecordCompletionCommandHandler;
 use meditation_application::commands::record_position::RecordPositionCommandHandler;
 use meditation_application::commands::remove_member::RemoveMemberCommandHandler;
@@ -37,7 +38,6 @@ use meditation_application::commands::unfavorite_program::UnfavoriteProgramComma
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommandHandler;
 use meditation_application::commands::update_note::UpdateNoteCommandHandler;
 use meditation_application::commands::update_program::UpdateProgramCommandHandler;
-use meditation_application::commands::update_program_order::UpdateProgramOrderCommandHandler;
 use meditation_application::commands::upload_meditation::UploadMeditationCommandHandler;
 use meditation_application::ports::{
     FavoriteRepository, NoteRepository, PlaybackStateRepository, ProgramFavoriteRepository,
@@ -49,6 +49,7 @@ use meditation_application::queries::get_meditation::GetMeditationQueryHandler;
 use meditation_application::queries::get_meditation_detail::GetMeditationDetailQueryHandler;
 use meditation_application::queries::get_playback_state::GetPlaybackStateQueryHandler;
 use meditation_application::queries::get_program_cover::GetProgramCoverQueryHandler;
+use meditation_application::queries::get_program_standing::GetProgramStandingQueryHandler;
 use meditation_application::queries::get_user_statistics::GetUserStatisticsQueryHandler;
 use meditation_application::queries::list_categories::ListCategoriesQueryHandler;
 use meditation_application::queries::list_favorite_ids::ListFavoriteIdsQueryHandler;
@@ -391,9 +392,14 @@ fn meditation_dependencies_with_ports(
             programs.clone(),
             memberships.clone(),
         )),
-        update_program_order: Arc::new(UpdateProgramOrderCommandHandler::new(
+        move_member: Arc::new(MoveMemberCommandHandler::new(
             programs.clone(),
             memberships.clone(),
+        )),
+        get_program_standing: Arc::new(GetProgramStandingQueryHandler::new(
+            meditations.clone(),
+            memberships.clone(),
+            playback.clone(),
         )),
         upload_meditation: Arc::new(UploadMeditationCommandHandler::new(
             meditations.clone(),

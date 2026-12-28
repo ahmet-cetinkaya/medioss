@@ -1,10 +1,11 @@
 //! `MembershipRepository` over SeaORM/SQLite.
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use meditation_application::ports::{Membership, MembershipRepository};
+use meditation_application::ports::{MemberMove, Membership, MembershipRepository, MoveRefusal};
 use sea_orm::{
-    sea_query::Expr, ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection,
-    EntityTrait, QueryFilter, QueryOrder, Set, TransactionTrait,
+    sea_query::Expr, ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DatabaseConnection,
+    EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Select, Set,
+    TransactionTrait,
 };
 
 use crate::persistence::entities::memberships as table;
@@ -25,11 +26,19 @@ fn to_domain(model: table::Model) -> Result<Membership, String> {
         .map(|value| value.with_timezone(&Utc))
         .map_err(|error| format!("corrupt added_at {error}"))?;
     Ok(Membership {
+        id: model.id,
         program_id: model.program_id,
         meditation_id: model.meditation_id,
         added_at,
         position: model.position,
     })
+}
+
+fn in_program_order(program_id: i64) -> Select<table::Entity> {
+    table::Entity::find()
+        .filter(table::Column::ProgramId.eq(program_id))
+        .order_by_asc(table::Column::Position)
+        .order_by_asc(table::Column::Id)
 }
 
 #[async_trait]
@@ -90,10 +99,7 @@ impl MembershipRepository for SeaOrmMembershipRepository {
     }
 
     async fn list_by_program(&self, program_id: i64) -> Result<Vec<Membership>, String> {
-        table::Entity::find()
-            .filter(table::Column::ProgramId.eq(program_id))
-            .order_by_asc(table::Column::Position)
-            .order_by_asc(table::Column::Id)
+        in_program_order(program_id)
             .all(&self.db)
             .await
             .map_err(|e| e.to_string())?
@@ -112,18 +118,79 @@ impl MembershipRepository for SeaOrmMembershipRepository {
             .collect()
     }
 
-    async fn set_order(&self, program_id: i64, meditation_ids: &[i64]) -> Result<(), String> {
+    async fn list_page(
+        &self,
+        program_id: i64,
+        after: Option<(i64, i64)>,
+        count: usize,
+    ) -> Result<Vec<Membership>, String> {
+        let mut members = in_program_order(program_id);
+        if let Some((position, id)) = after {
+            members = members.filter(
+                Condition::any()
+                    .add(table::Column::Position.gt(position))
+                    .add(
+                        Condition::all()
+                            .add(table::Column::Position.eq(position))
+                            .add(table::Column::Id.gt(id)),
+                    ),
+            );
+        }
+        members
+            .limit(count as u64)
+            .all(&self.db)
+            .await
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(to_domain)
+            .collect()
+    }
+
+    async fn count_by_program(&self, program_id: i64) -> Result<usize, String> {
+        let count = table::Entity::find()
+            .filter(table::Column::ProgramId.eq(program_id))
+            .count(&self.db)
+            .await
+            .map_err(|e| e.to_string())?;
+        usize::try_from(count).map_err(|e| e.to_string())
+    }
+
+    async fn move_member(
+        &self,
+        program_id: i64,
+        step: MemberMove,
+    ) -> Result<Result<(), MoveRefusal>, String> {
         let txn = self.db.begin().await.map_err(|e| e.to_string())?;
-        for (index, meditation_id) in meditation_ids.iter().enumerate() {
+        // Writing first takes SQLite's write lock, so the order read next
+        // cannot change before the new positions are stored.
+        table::Entity::update_many()
+            .col_expr(table::Column::Position, Expr::col(table::Column::Position))
+            .filter(table::Column::ProgramId.eq(program_id))
+            .exec(&txn)
+            .await
+            .map_err(|e| e.to_string())?;
+        let order = in_program_order(program_id)
+            .all(&txn)
+            .await
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(to_domain)
+            .collect::<Result<Vec<_>, _>>()?;
+        let positions = match step.new_positions(&order) {
+            Ok(positions) => positions,
+            // Dropping the transaction rolls it back.
+            Err(refusal) => return Ok(Err(refusal)),
+        };
+        for (id, position) in positions {
             table::Entity::update_many()
-                .col_expr(table::Column::Position, Expr::value(index as i64))
-                .filter(table::Column::ProgramId.eq(program_id))
-                .filter(table::Column::MeditationId.eq(*meditation_id))
+                .col_expr(table::Column::Position, Expr::value(position))
+                .filter(table::Column::Id.eq(id))
                 .exec(&txn)
                 .await
                 .map_err(|e| e.to_string())?;
         }
-        txn.commit().await.map_err(|e| e.to_string())
+        txn.commit().await.map_err(|e| e.to_string())?;
+        Ok(Ok(()))
     }
 
     async fn remove_for_meditation(&self, meditation_id: i64) -> Result<u64, String> {

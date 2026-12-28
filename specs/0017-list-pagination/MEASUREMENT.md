@@ -117,6 +117,10 @@ Chromium in the same window, one run only: freeze on load 65 ms on the Library a
 
 Not measured: his Zen profile (extensions, Zen Mods, theme, settings), his real images, his server over the home network, frames locked to a 144 Hz screen (the virtual screen is not one, and that run was stopped), two monitors, and other programs running at the same time.
 
+## Owner report on 1.2.2 (2026-12-27)
+
+With 1.2.2, in his own Zen profile, the owner no longer sees the stutter. No numbers were taken; 1.2.2 has no paging.
+
 ## After paging, Library programs (PR 1, 2026-12-27)
 
 ### Setup

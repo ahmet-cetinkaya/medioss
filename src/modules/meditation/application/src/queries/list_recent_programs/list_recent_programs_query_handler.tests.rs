@@ -1,3 +1,5 @@
+use kernel::PageLimit;
+
 use crate::ports::PlaybackStateRepository;
 use crate::ports::QueryHandler;
 use crate::queries::list_recent_programs::{
@@ -38,7 +40,7 @@ async fn recent_programs_dedupes_by_program_most_recent_first_and_honors_limit()
     let all = service
         .handle(ListRecentProgramsQuery {
             user_id: user_a(),
-            limit: None,
+            limit: PageLimit::default(),
         })
         .await
         .expect("query");
@@ -52,7 +54,7 @@ async fn recent_programs_dedupes_by_program_most_recent_first_and_honors_limit()
     let limited = service
         .handle(ListRecentProgramsQuery {
             user_id: user_a(),
-            limit: Some(1),
+            limit: PageLimit::new(1).expect("a valid size"),
         })
         .await
         .expect("query");

@@ -5,10 +5,13 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
+use kernel::PageLimit;
 use meditation_application::queries::get_continue_program::GetContinueProgramQuery;
+use meditation_application::queries::get_meditation::GetMeditationQuery;
 use meditation_application::queries::list_recent_programs::ListRecentProgramsQuery;
 use serde::{Deserialize, Serialize};
 
+use crate::page_request::page_limit;
 use crate::programs::{
     caller_favorite_program_ids, program_response, progress_for, ProgramResponse,
 };
@@ -18,6 +21,7 @@ use crate::{ApiError, CurrentActor, SharedDependencies};
 pub struct ContinueProgramResponse {
     pub program: ProgramResponse,
     pub meditation_id: i64,
+    pub meditation_name: Option<String>,
 }
 
 /// `GET /meditation/continue` — the program holding the caller's most
@@ -39,9 +43,19 @@ pub async fn continue_program(
     let favorite_ids = caller_favorite_program_ids(&deps, actor.user_id()).await;
     let progress = progress_for(&deps, actor.user_id(), found.program.id).await;
     let favorite = favorite_ids.contains(&found.program.id);
+    // The card still works with the program title when the name is unreadable.
+    let meditation_name = deps
+        .get_meditation
+        .handle(GetMeditationQuery {
+            meditation_id: found.meditation_id,
+        })
+        .await
+        .ok()
+        .map(|meditation| meditation.name().to_owned());
     Ok(Json(ContinueProgramResponse {
         program: program_response(&found.program, progress, favorite),
         meditation_id: found.meditation_id,
+        meditation_name,
     })
     .into_response())
 }
@@ -58,8 +72,8 @@ pub struct RecentProgramResponse {
 }
 
 /// `GET /meditation/recent-programs?limit=N` — the caller's touched
-/// programs, most recently touched first; `limit` caps the count (the home
-/// page's strip asks for 5, the history page omits it for the full list).
+/// programs, most recently touched first, at most `limit` of them (1..=100,
+/// default 50; the home page asks for 5). The one list without a continuation.
 pub async fn recent_programs(
     CurrentActor(actor): CurrentActor,
     State(deps): State<SharedDependencies>,
@@ -69,7 +83,7 @@ pub async fn recent_programs(
         .list_recent_programs
         .handle(ListRecentProgramsQuery {
             user_id: actor.user_id(),
-            limit: query.limit,
+            limit: page_limit(query.limit, PageLimit::DEFAULT)?,
         })
         .await
         .map_err(ApiError::Application)?;

@@ -75,14 +75,15 @@ describe("serverReason (refusal table)", () => {
     expect(reason("audio.upload", 400, body).reason).toBe("descriptionTooLong");
   });
 
-  test("reorder mismatch 400 → reorderMismatch", () => {
-    expect(
-      reason(
-        "program.members.reorder",
-        400,
-        "meditation_ids must contain exactly the program's meditations",
-      ).reason,
-    ).toBe("reorderMismatch");
+  test("a refused move says whether the meditation or its neighbor changed", () => {
+    const refused = (message: string) =>
+      reason("program.member.move", 409, message).reason;
+    expect(refused("the meditation is no longer in the program")).toBe(
+      "memberGone",
+    );
+    expect(refused("the meditation beside it has changed")).toBe(
+      "neighborChanged",
+    );
   });
 
   test("articles category: DELETE 409 → articleCategoryInUse, POST/PUT 409 → duplicateName", () => {

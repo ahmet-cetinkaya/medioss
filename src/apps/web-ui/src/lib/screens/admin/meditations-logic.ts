@@ -19,13 +19,6 @@ export function parseProgramId(pathname: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** Copy of `list` with the items at `from` and `to` swapped. */
-export function swapped<T>(list: readonly T[], from: number, to: number): T[] {
-  const next = [...list];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
-}
-
 /** Normalizes a tag name: trims leading/trailing whitespace and collapses inner whitespace runs. */
 export function normalizeTagName(name: string): string {
   return name.trim().replace(/\s+/g, " ");

@@ -5,8 +5,8 @@
   The program shows as a large cover card (title, next meditation and
   progress on the cover) that grows to the height of the suggestion card
   beside it; the whole card is one link to the Player on the next meditation.
-  The next meditation's name comes from the program's members; if they fail
-  to load, the card shows the program title only and stays playable. The
+  The next meditation's name comes with the answer; without it the card names
+  the program only (FR-025).
   parent learns the region's state through `onStatus` so it can hand
   `featured` to the suggestion card when nothing is in progress.
 
@@ -17,7 +17,6 @@
   import { onMount } from "svelte";
   import {
     fetchContinueProgram,
-    fetchProgramMembers,
     programCoverUrl,
     type ContinueProgram,
   } from "$lib/api/meditation";
@@ -45,10 +44,10 @@
 
   // `undefined` while loading; `null` when nothing is in progress.
   let current = $state<ContinueProgram | null | undefined>(undefined);
-  let nextName = $state<string | null>(null);
   let failure = $state<ServerReason | null>(null);
   let request = 0;
 
+  const nextName = $derived(current?.meditation_name ?? null);
   const status = $derived(
     failure
       ? "error"
@@ -62,26 +61,14 @@
 
   $effect(() => onStatus?.(status));
 
-  async function loadNextName(next: ContinueProgram, id: number) {
-    try {
-      const members = await fetchProgramMembers(next.program.id);
-      const match = members.find((item) => item.id === next.meditation_id);
-      if (id === request) nextName = match?.name ?? null;
-    } catch {
-      // The card still works with the program title only (FR-025).
-    }
-  }
-
   async function load() {
     const id = ++request;
     current = undefined;
-    nextName = null;
     failure = null;
     try {
       const result = await fetchContinueProgram();
       if (id !== request) return;
       current = result;
-      if (result) void loadNextName(result, id);
     } catch (error) {
       if (id === request) failure = reasonOf(error);
     }

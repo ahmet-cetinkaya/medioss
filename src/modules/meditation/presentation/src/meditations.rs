@@ -17,7 +17,7 @@ use crate::meditation_response::{
     caller_favorite_ids, meditation_response, with_playback, MeditationResponse, ProgramLabel,
     ProgramSummary, TagLabel,
 };
-use crate::page_request::{page_limit, ListContinuation, PageResponse};
+use crate::page_request::{page_limit, CountedPageResponse, ListContinuation, PageResponse};
 use crate::{ensure_browser_origin, AdminActor, ApiError, CurrentActor, SharedDependencies};
 
 /// `GET /meditation/daily-suggestion` — today's suggested meditation, the
@@ -117,14 +117,6 @@ pub struct LibraryQuery {
     pub limit: Option<usize>,
 }
 
-/// One batch of the library and the number of all matches.
-#[derive(serde::Serialize)]
-pub struct LibraryResponse {
-    #[serde(flatten)]
-    page: PageResponse<MeditationResponse>,
-    total: usize,
-}
-
 fn membership(query: &LibraryQuery) -> Result<LibraryMembership, ApiError> {
     match (query.unassigned.unwrap_or(false), query.not_in_program) {
         (true, Some(_)) => Err(ApiError::StatusCode(StatusCode::BAD_REQUEST)),
@@ -151,7 +143,7 @@ pub async fn library(
     State(deps): State<SharedDependencies>,
     ListContinuation(after): ListContinuation,
     axum::extract::Query(query): axum::extract::Query<LibraryQuery>,
-) -> Result<Json<LibraryResponse>, ApiError> {
+) -> Result<Json<CountedPageResponse<MeditationResponse>>, ApiError> {
     let q = query.q.as_deref();
     if q.is_some_and(|q| q.chars().count() > MAX_QUERY_CHARS) {
         return Err(ApiError::StatusCode(StatusCode::BAD_REQUEST));
@@ -201,7 +193,7 @@ pub async fn library(
         );
         responses.push(response);
     }
-    Ok(Json(LibraryResponse {
+    Ok(Json(CountedPageResponse {
         page: PageResponse {
             items: responses,
             next: listed.page.next.map(|next| next.encode()),

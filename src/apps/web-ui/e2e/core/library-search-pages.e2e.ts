@@ -139,6 +139,19 @@ test.describe("member", () => {
     await loadToEnd(page);
   });
 
+  test("batches that load by themselves do not replace the number of matches", async ({
+    page,
+  }) => {
+    // Tall enough for the second batch to load without any scrolling.
+    await page.setViewportSize({ width: 1440, height: 6000 });
+    await page.goto(`/library/?q=${encodeURIComponent(PREFIX)}`);
+
+    await expect(resultCards(page)).toHaveCount(MEDITATIONS);
+    await expect(page.locator("[data-live-announcer]")).toContainText(
+      `${MEDITATIONS} meditations found`,
+    );
+  });
+
   test("every tag in use is offered and filters the whole library", async ({
     page,
   }) => {
@@ -219,6 +232,32 @@ test.describe("admin", () => {
         return last.count();
       })
       .toBe(1);
+  });
+
+  test("the picker loads by itself again once the keyboard is back in the search", async ({
+    page,
+  }) => {
+    await page.goto(`/admin/meditations/${programId}/`);
+    await page
+      .getByRole("button", { name: "Add existing meditation" })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog");
+    const offered = dialog.getByRole("listitem");
+    await expect(offered).toHaveCount(50);
+
+    await dialog.getByRole("searchbox").focus();
+    await page.keyboard.press("Tab");
+    await expect(offered.first().getByRole("button")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(dialog.getByRole("searchbox")).toBeFocused();
+
+    await expect
+      .poll(async () => {
+        await offered.last().scrollIntoViewIfNeeded();
+        return offered.count();
+      })
+      .toBeGreaterThan(50);
   });
 
   test("the picker finds any meditation and leaves out members", async ({

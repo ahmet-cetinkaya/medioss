@@ -11,7 +11,7 @@ mod library;
 mod library_pages;
 mod listening;
 mod program_pages;
-mod reorder;
+mod program_parts;
 mod statistics;
 
 pub(crate) use helpers::*;

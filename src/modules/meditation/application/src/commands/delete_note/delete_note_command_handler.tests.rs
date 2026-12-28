@@ -38,7 +38,7 @@ async fn author_deletes_their_note() {
 
     let remaining = deps
         .notes
-        .list_for(user_a(), meditation.id())
+        .list_for(user_a(), meditation.id(), None, 100)
         .await
         .unwrap();
     assert!(remaining.is_empty());
@@ -61,7 +61,7 @@ async fn another_authors_note_is_not_found_and_survives() {
     assert_eq!(result, Err(ApplicationError::NotFound));
     let remaining = deps
         .notes
-        .list_for(user_a(), meditation.id())
+        .list_for(user_a(), meditation.id(), None, 100)
         .await
         .unwrap();
     assert_eq!(remaining.len(), 1);

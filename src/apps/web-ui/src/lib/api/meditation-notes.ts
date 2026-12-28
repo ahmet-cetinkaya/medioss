@@ -1,10 +1,16 @@
 import type { Note } from "./meditation-types";
+import { fetchPage } from "./page";
 import { request } from "./request";
 
-export async function fetchNotes(id: number): Promise<Note[]> {
-  return request<Note[]>(`/api/meditation/${id}/notes`, undefined, {
+/** The caller's notes on one meditation, newest first, in batches. */
+export const notesUrl = (id: number) => `/api/meditation/${id}/notes`;
+
+export async function fetchNewestNote(id: number): Promise<Note | null> {
+  const page = await fetchPage<Note>(notesUrl(id), null, {
     action: "notes.load",
+    limit: 1,
   });
+  return page.items[0] ?? null;
 }
 
 export async function createNote(id: number, text: string): Promise<Note> {

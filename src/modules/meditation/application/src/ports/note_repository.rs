@@ -26,8 +26,16 @@ pub trait NoteRepository: Send + Sync {
         created_at: DateTime<Utc>,
     ) -> Result<Note, String>;
 
-    /// Lists the author's notes for one meditation, newest first.
-    async fn list_for(&self, user_id: UserId, meditation_id: i64) -> Result<Vec<Note>, String>;
+    /// At most `count` of the author's notes on one meditation, newest first
+    /// (by time written, then id); `older_than` continues after that note's
+    /// `(created_at, id)`.
+    async fn list_for(
+        &self,
+        user_id: UserId,
+        meditation_id: i64,
+        older_than: Option<(DateTime<Utc>, i64)>,
+        count: usize,
+    ) -> Result<Vec<Note>, String>;
 
     /// Lists every note owned by one author, newest first.
     async fn list_for_user(&self, user_id: UserId) -> Result<Vec<Note>, String>;

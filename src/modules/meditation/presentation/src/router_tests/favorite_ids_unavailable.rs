@@ -59,8 +59,8 @@ async fn library_detail_daily_suggestion_and_program_members_still_answer() {
     assert_eq!(suggestion["favorite"], false);
 
     let members = get_json(&app, "/meditation/programs/2/members").await;
-    assert!(!members.as_array().unwrap().is_empty());
-    assert!(members
+    assert!(!members["items"].as_array().unwrap().is_empty());
+    assert!(members["items"]
         .as_array()
         .unwrap()
         .iter()

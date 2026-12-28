@@ -5,8 +5,8 @@ use data_protection::{Protector, Purpose};
 use kernel::UserId;
 use meditation_application::ports::{Note, NoteRepository};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
-    TransactionTrait,
+    ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter,
+    QueryOrder, QuerySelect, Set, TransactionTrait,
 };
 
 use crate::persistence::entities::notes as table;
@@ -104,12 +104,35 @@ impl NoteRepository for SeaOrmNoteRepository {
         self.to_note(stored).await
     }
 
-    async fn list_for(&self, user_id: UserId, meditation_id: i64) -> Result<Vec<Note>, String> {
-        let models = table::Entity::find()
+    async fn list_for(
+        &self,
+        user_id: UserId,
+        meditation_id: i64,
+        older_than: Option<(DateTime<Utc>, i64)>,
+        count: usize,
+    ) -> Result<Vec<Note>, String> {
+        let mut notes = table::Entity::find()
             .filter(table::Column::UserId.eq(user_id.value()))
-            .filter(table::Column::MeditationId.eq(meditation_id))
-            // Newest first: highest id first (AUTOINCREMENT monotonic).
+            .filter(table::Column::MeditationId.eq(meditation_id));
+        if let Some((created_at, id)) = older_than {
+            // Stored as UTC RFC 3339, so text order is time order.
+            let stamp = created_at.to_rfc3339();
+            notes = notes.filter(
+                Condition::any()
+                    .add(table::Column::CreatedAt.lt(stamp.clone()))
+                    .add(
+                        Condition::all()
+                            .add(table::Column::CreatedAt.eq(stamp))
+                            .add(table::Column::Id.lt(id)),
+                    ),
+            );
+        }
+        let models = notes
+            // Imported notes keep their own, older time, so id order is not
+            // time order.
+            .order_by_desc(table::Column::CreatedAt)
             .order_by_desc(table::Column::Id)
+            .limit(count as u64)
             .all(&self.db)
             .await
             .map_err(|e| e.to_string())?;

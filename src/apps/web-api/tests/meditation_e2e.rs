@@ -642,7 +642,11 @@ async fn m2_full_battery() {
             None,
         )
         .await;
-    assert_eq!(notes_b.text().trim(), "[]", "B sees none of A's notes");
+    assert_eq!(
+        notes_b.text().trim(),
+        r#"{"items":[],"next":null}"#,
+        "B sees none of A's notes"
+    );
 
     let response = server
         .request(

@@ -22,6 +22,7 @@ use meditation_application::commands::delete_program::DeleteProgramCommandHandle
 use meditation_application::commands::delete_tag::DeleteTagCommandHandler;
 use meditation_application::commands::favorite_meditation::FavoriteMeditationCommandHandler;
 use meditation_application::commands::favorite_program::FavoriteProgramCommandHandler;
+use meditation_application::commands::move_member::MoveMemberCommandHandler;
 use meditation_application::commands::record_completion::RecordCompletionCommandHandler;
 use meditation_application::commands::record_position::RecordPositionCommandHandler;
 use meditation_application::commands::remove_member::RemoveMemberCommandHandler;
@@ -38,7 +39,6 @@ use meditation_application::commands::unfavorite_program::UnfavoriteProgramComma
 use meditation_application::commands::update_meditation_description::UpdateMeditationDescriptionCommandHandler;
 use meditation_application::commands::update_note::UpdateNoteCommandHandler;
 use meditation_application::commands::update_program::UpdateProgramCommandHandler;
-use meditation_application::commands::update_program_order::UpdateProgramOrderCommandHandler;
 use meditation_application::commands::upload_meditation::UploadMeditationCommandHandler;
 use meditation_application::ports::ProgramFavoriteRepository;
 use meditation_application::queries::get_continue_program::GetContinueProgramQueryHandler;
@@ -47,6 +47,7 @@ use meditation_application::queries::get_meditation::GetMeditationQueryHandler;
 use meditation_application::queries::get_meditation_detail::GetMeditationDetailQueryHandler;
 use meditation_application::queries::get_playback_state::GetPlaybackStateQueryHandler;
 use meditation_application::queries::get_program_cover::GetProgramCoverQueryHandler;
+use meditation_application::queries::get_program_standing::GetProgramStandingQueryHandler;
 use meditation_application::queries::get_user_statistics::GetUserStatisticsQueryHandler;
 use meditation_application::queries::list_categories::ListCategoriesQueryHandler;
 use meditation_application::queries::list_favorite_ids::ListFavoriteIdsQueryHandler;
@@ -184,9 +185,14 @@ pub(crate) fn test_dependencies(state: RepoState, store: &FakeBlobStore) -> Medi
             programs.clone(),
             memberships.clone(),
         )),
-        update_program_order: Arc::new(UpdateProgramOrderCommandHandler::new(
+        move_member: Arc::new(MoveMemberCommandHandler::new(
             programs.clone(),
             memberships.clone(),
+        )),
+        get_program_standing: Arc::new(GetProgramStandingQueryHandler::new(
+            meditations.clone(),
+            memberships.clone(),
+            playback.clone(),
         )),
         upload_meditation: Arc::new(UploadMeditationCommandHandler::new(
             meditations.clone(),
@@ -563,37 +569,13 @@ pub(crate) async fn seed_ordered_program(app: &TestApp) -> i64 {
     program
 }
 
-pub(crate) async fn put_order(
-    app: &TestApp,
-    actor: Actor,
-    program: i64,
-    ids: &str,
-) -> (StatusCode, serde_json::Value) {
-    let (status, _, body) = call(
-        app,
-        Some(actor),
-        "PUT",
-        &format!("/meditation/programs/{program}/meditations/order"),
-        vec![("content-type", "application/json")],
-        Body::from(format!(r#"{{"meditation_ids":{ids}}}"#)),
-    )
-    .await;
-    (status, serde_json::from_slice(&body).unwrap_or_default())
-}
-
 pub(crate) async fn member_ids(app: &TestApp, program: i64) -> Vec<i64> {
-    let (status, _, body) = call(
-        app,
-        Some(member_actor()),
-        "GET",
-        &format!("/meditation/programs/{program}/members"),
-        vec![],
-        Body::empty(),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
-    let rows: Vec<serde_json::Value> = serde_json::from_slice(&body).unwrap();
-    rows.iter().map(|row| row["id"].as_i64().unwrap()).collect()
+    let uri = format!("/meditation/programs/{program}/members");
+    whole_list(app, member_actor(), &uri)
+        .await
+        .iter()
+        .map(|row| row["id"].as_i64().unwrap())
+        .collect()
 }
 
 /// Case-insensitive lookup of a response header value.

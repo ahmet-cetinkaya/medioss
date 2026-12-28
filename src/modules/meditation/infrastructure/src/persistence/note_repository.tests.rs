@@ -99,7 +99,7 @@ async fn list_for_is_scoped_to_user_and_meditation_newest_first() {
         .unwrap();
 
     let texts: Vec<String> = repository
-        .list_for(UserId::new(ALICE), 10)
+        .list_for(UserId::new(ALICE), 10, None, 100)
         .await
         .unwrap()
         .into_iter()
@@ -108,7 +108,7 @@ async fn list_for_is_scoped_to_user_and_meditation_newest_first() {
 
     assert_eq!(texts, vec!["two", "one"]);
     assert!(repository
-        .list_for(UserId::new(3), 10)
+        .list_for(UserId::new(3), 10, None, 100)
         .await
         .unwrap()
         .is_empty());
@@ -179,7 +179,7 @@ async fn update_changes_text_and_updated_at_only_for_the_author_and_meditation()
         .unwrap());
 
     let stored = repository
-        .list_for(UserId::new(ALICE), 10)
+        .list_for(UserId::new(ALICE), 10, None, 100)
         .await
         .unwrap()
         .remove(0);
@@ -369,4 +369,41 @@ async fn a_second_server_key_reads_unreadable_and_cannot_write() {
     assert_eq!(listed[0].text, Unreadable::NOTE);
     assert!(refused.is_err());
     assert_eq!(stored_texts(&db).await.len(), 1);
+}
+
+#[tokio::test]
+async fn pages_follow_the_time_written_not_the_row_id() {
+    let repository = repository_on(open().await).await;
+    let user = UserId::new(ALICE);
+    let now = Utc::now();
+    let day = chrono::Duration::days(1);
+    // The imported note gets the newest row id and the oldest time.
+    for (text, written) in [
+        ("today", now),
+        ("yesterday", now - day),
+        ("imported", now - day * 9),
+    ] {
+        repository
+            .insert(user, 10, text.to_owned(), written)
+            .await
+            .unwrap();
+    }
+    repository
+        .insert(user, 10, "also today".to_owned(), now)
+        .await
+        .unwrap();
+
+    let first = repository.list_for(user, 10, None, 2).await.unwrap();
+    let last = first.last().unwrap();
+    let rest = repository
+        .list_for(user, 10, Some((last.created_at, last.id)), 5)
+        .await
+        .unwrap();
+
+    let texts: Vec<&str> = first
+        .iter()
+        .chain(&rest)
+        .map(|note| note.text.as_str())
+        .collect();
+    assert_eq!(texts, ["also today", "today", "yesterday", "imported"]);
 }
