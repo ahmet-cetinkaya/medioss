@@ -124,6 +124,7 @@ export const playerMessages = defineMessages({
     en: "Continue to Library",
     tr: "Kütüphaneye devam et",
   },
+  doneSaving: { en: "Saving note", tr: "Not kaydediliyor" },
   doneSaved: { en: "Note saved", tr: "Not kaydedildi" },
   deleteNote: { en: "Delete note", tr: "Notu sil" },
   deleteNoteTitle: { en: "Delete this note?", tr: "Bu not silinsin mi?" },

@@ -111,3 +111,33 @@ test("a note that cannot be saved is said so and kept, never trapping", async ({
 
   expect(await storedTexts()).toEqual(["kept for another try"]);
 });
+
+test("closing during a slow save waits, then says it failed", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`**${notesPath()}`, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await held;
+    await route.fulfill({ status: 500, body: "" });
+  });
+
+  const dialog = await finishMeditation(page);
+  await dialog.getByRole("textbox").fill("slow to save");
+  await page.keyboard.press("Escape");
+  const proceed = dialog.getByRole("button", { name: /^Continue/ });
+  await expect(proceed).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("[data-live-announcer]")).toContainText(
+    "Saving note",
+  );
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+
+  release();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "The note was not saved",
+  );
+  await expect(dialog.getByRole("textbox")).toHaveValue("slow to save");
+  await expect(proceed).not.toHaveAttribute("aria-busy", "true");
+});
