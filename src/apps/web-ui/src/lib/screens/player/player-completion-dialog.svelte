@@ -4,11 +4,13 @@
   congratulations dialog, nothing required. The field opens empty, and text
   left in it when the dialog closes (Continue, X, Escape, or an outside
   click) becomes a new note, so earlier thoughts stay as they were. A note
-  that cannot be saved keeps the dialog open once, with the text; the next
-  close leaves anyway. Continue then navigates back to the program (or
-  Library when the meditation is in no program).
+  being saved holds the dialog until the result; one that cannot be saved
+  keeps it open once, with the text, and the next close leaves anyway.
+  Continue then navigates back to the program (or Library when the meditation
+  is in no program).
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import { createNote } from "$lib/api/meditation";
   import { announce } from "$lib/components/feedback/announcer.svelte";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
@@ -18,7 +20,11 @@
   import { Textarea } from "$lib/components/ui/textarea/index.js";
   import { t } from "$lib/i18n/translate";
   import { ROUTES } from "$lib/navigation/routes";
+  import { createCompletionNote } from "./completion-note";
   import { playerMessages as m } from "./player.messages";
+
+  // Closing waits for the save, so a server that never answers must not hold it.
+  const SAVE_TIMEOUT_MS = 10_000;
 
   type Props = {
     open?: boolean;
@@ -39,41 +45,37 @@
   let saving = $state(false);
   let saveFailed = $state(false);
 
+  const note = createCompletionNote({
+    send: async (text) => {
+      announce(t(m.doneSaving));
+      await createNote(
+        meditationId,
+        text,
+        AbortSignal.timeout(SAVE_TIMEOUT_MS),
+      );
+      announce(t(m.doneSaved));
+      onSaved();
+    },
+    onChange: (state) => {
+      saving = state.saving;
+      saveFailed = state.failed;
+    },
+  });
+
   $effect(() => {
     if (!open) return;
     draft = "";
-    saving = false;
-    saveFailed = false;
+    untrack(note.reset);
   });
 
-  /** Adds the text as a new note; false when the server did not take it. */
-  async function save(): Promise<boolean> {
-    const text = draft.trim();
-    if (!text) return true;
-    saving = true;
-    saveFailed = false;
-    try {
-      await createNote(meditationId, text);
-      announce(t(m.doneSaved));
-      onSaved();
-      return true;
-    } catch {
-      saveFailed = true;
-      return false;
-    } finally {
-      saving = false;
-    }
-  }
-
-  // X, Escape and outside clicks. A close while a save runs, or after one
-  // failed, leaves at once: the dialog never holds the person.
+  // X, Escape and outside clicks.
   async function dismiss() {
-    if (saving || saveFailed || (await save())) open = false;
+    if (await note.dismiss(draft)) open = false;
   }
 
   // Continue saves first, so navigation cannot cancel the request.
   async function continueToProgram() {
-    if (saving || !(await save())) return;
+    if (!(await note.save(draft))) return;
     open = false;
     location.assign(
       programId
@@ -123,7 +125,7 @@
       {/if}
 
       <Dialog.Footer>
-        <Button onclick={() => void continueToProgram()}>
+        <Button busy={saving} onclick={() => void continueToProgram()}>
           {t(programId ? m.doneContinue : m.doneContinueLibrary)}
         </Button>
       </Dialog.Footer>
