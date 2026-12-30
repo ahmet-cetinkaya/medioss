@@ -10,7 +10,7 @@
   is in no program).
 -->
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { createNote } from "$lib/api/meditation";
   import { announce } from "$lib/components/feedback/announcer.svelte";
   import InlineMessage from "$lib/components/feedback/inline-message.svelte";
@@ -31,34 +31,46 @@
     meditationId: number;
     /** null when the meditation is in no program; undefined while looking up. */
     programId: number | null | undefined;
-    onSaved: () => void;
+    /** After every attempt: one that got no answer may still have been stored. */
+    onSaveSettled: () => void;
   };
 
   let {
     open = $bindable(false),
     meditationId,
     programId,
-    onSaved,
+    onSaveSettled,
   }: Props = $props();
 
   let draft = $state("");
   let saving = $state(false);
   let saveFailed = $state(false);
+  let continueButton = $state<HTMLElement | null>(null);
+
+  // A busy button is disabled, which drops the keyboard focus out of the dialog.
+  async function restoreFocus() {
+    await tick();
+    if (document.activeElement === document.body) continueButton?.focus();
+  }
 
   const note = createCompletionNote({
     send: async (text) => {
       announce(t(m.doneSaving));
-      await createNote(
-        meditationId,
-        text,
-        AbortSignal.timeout(SAVE_TIMEOUT_MS),
-      );
-      announce(t(m.doneSaved));
-      onSaved();
+      try {
+        await createNote(
+          meditationId,
+          text,
+          AbortSignal.timeout(SAVE_TIMEOUT_MS),
+        );
+        announce(t(m.doneSaved));
+      } finally {
+        onSaveSettled();
+      }
     },
     onChange: (state) => {
       saving = state.saving;
       saveFailed = state.failed;
+      if (state.failed) void restoreFocus();
     },
   });
 
@@ -125,7 +137,11 @@
       {/if}
 
       <Dialog.Footer>
-        <Button busy={saving} onclick={() => void continueToProgram()}>
+        <Button
+          bind:ref={continueButton}
+          busy={saving}
+          onclick={() => void continueToProgram()}
+        >
           {t(programId ? m.doneContinue : m.doneContinueLibrary)}
         </Button>
       </Dialog.Footer>

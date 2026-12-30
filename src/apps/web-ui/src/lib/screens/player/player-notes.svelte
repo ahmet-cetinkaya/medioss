@@ -51,7 +51,7 @@
     const url = notesUrl(meditationId);
     untrack(() => void notes.start(url));
   });
-  // The completion dialog saved one.
+  // The completion dialog tried to save one.
   $effect(() => {
     if (refresh > 0) untrack(() => void notes.reload(1));
   });

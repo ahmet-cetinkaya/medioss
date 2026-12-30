@@ -141,3 +141,29 @@ test("closing during a slow save waits, then says it failed", async ({
   await expect(dialog.getByRole("textbox")).toHaveValue("slow to save");
   await expect(proceed).not.toHaveAttribute("aria-busy", "true");
 });
+
+test("a save with no answer counts as failed and shows what was stored", async ({
+  page,
+}) => {
+  // The server takes the note; its answer never arrives.
+  await page.route(`**${notesPath()}`, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+  });
+
+  const dialog = await finishMeditation(page);
+  await dialog.getByRole("textbox").fill("stored, never answered");
+  const proceed = dialog.getByRole("button", { name: /^Continue/ });
+  await proceed.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText(
+    "The note was not saved",
+    { timeout: 15_000 },
+  );
+  await expect(proceed).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Notes" })).toContainText(
+    "stored, never answered",
+  );
+});
