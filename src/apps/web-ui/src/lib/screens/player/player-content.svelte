@@ -148,6 +148,6 @@
     bind:open={doneOpen}
     meditationId={id}
     programId={program === undefined ? undefined : (program?.id ?? null)}
-    onSaved={() => notesVersion++}
+    onSaveSettled={() => notesVersion++}
   />
 {/if}
