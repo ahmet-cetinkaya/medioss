@@ -189,9 +189,7 @@ impl UploadMeditationCommandHandler {
 fn map_convert_error(error: ConvertError) -> ApplicationError {
     match error {
         ConvertError::Decode => ApplicationError::UnsupportedMedia,
-        ConvertError::Unavailable => {
-            ApplicationError::Storage("the Opus encoder is unavailable".to_owned())
-        }
+        ConvertError::Unavailable => ApplicationError::Busy,
     }
 }
 
