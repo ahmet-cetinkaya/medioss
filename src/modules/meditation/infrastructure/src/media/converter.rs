@@ -44,7 +44,7 @@ impl FfmpegOpusConverter {
             .prefix(CONVERTED_FILE_PREFIX)
             .suffix(".flac")
             .tempfile_in(&self.staging_root)
-            .map_err(|_| ConvertError::Unavailable)?
+            .map_err(unavailable)?
             .into_temp_path();
         let mut cmd = Command::new(FFMPEG);
         without_key_settings(&mut cmd);
@@ -71,7 +71,7 @@ impl FfmpegOpusConverter {
             .await
             // A missing encoder is an operator problem, not bad media; the
             // API maps it to 503 later.
-            .map_err(|_| ConvertError::Unavailable)?;
+            .map_err(unavailable)?;
         if !encoded.status.success() {
             // The full decode gate: a file whose magic passed but whose stream
             // breaks fails here, so nothing is stored (spec FR-004).
@@ -82,13 +82,13 @@ impl FfmpegOpusConverter {
         }
         let size_bytes = tokio::fs::metadata(&output)
             .await
-            .map_err(|_| ConvertError::Unavailable)?
+            .map_err(unavailable)?
             .len();
-        let kept = output.keep().map_err(|_| ConvertError::Unavailable)?;
+        let kept = output.keep().map_err(unavailable)?;
         let address = kept
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
-            .ok_or(ConvertError::Unavailable)?;
+            .ok_or_else(|| unavailable("the converted file has no name"))?;
         Ok(StagedMedia {
             address,
             size_bytes,
@@ -96,9 +96,14 @@ impl FfmpegOpusConverter {
     }
 
     fn path_of(&self, media: &StagedMedia) -> Result<PathBuf, ConvertError> {
-        resolve_staged_path(&self.staging_root, &media.address)
-            .map_err(|_| ConvertError::Unavailable)
+        resolve_staged_path(&self.staging_root, &media.address).map_err(unavailable)
     }
+}
+
+/// [`ConvertError::Unavailable`] carries no cause, so it is logged here.
+fn unavailable(cause: impl std::fmt::Display) -> ConvertError {
+    tracing::error!(%cause, "audio conversion is unavailable");
+    ConvertError::Unavailable
 }
 
 async fn starts_with_flac_magic(path: &Path) -> bool {

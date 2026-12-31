@@ -4,6 +4,10 @@ All notable changes to MediOSS are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Fixed
+
+- **The server log says why a meditation request failed.** An `internal error` answer of the meditation routes, and an audio encoder that cannot run, now leave a log line with the cause. File paths are left out of the request lines.
+
 ### Changed
 
 - **The note after a meditation is always a new one.** The field opens empty and closing the window adds what you wrote to the meditation's notes, so earlier thoughts stay. While it saves, the window shows it and stays open; if it cannot be saved, or no answer comes within ten seconds, the window says so and keeps your text.
