@@ -1,4 +1,6 @@
-use crate::ports::{CommandHandler, StagedMedia};
+use crate::ports::{
+    AudioFormat, CommandHandler, ConvertError, OpusConverter, StagedMedia, StoredAudio,
+};
 use std::sync::Arc;
 
 use crate::commands::upload_meditation::{UploadMeditationCommand, UploadMeditationCommandHandler};
@@ -202,4 +204,43 @@ async fn store_failure_discards_the_staged_file() {
 
     assert!(matches!(result, Err(ApplicationError::Storage(_))));
     assert_eq!(deps.staging.file_count(), 0);
+}
+
+/// A converter whose encoder cannot run.
+struct UnavailableConverter;
+
+#[async_trait::async_trait]
+impl OpusConverter for UnavailableConverter {
+    async fn convert(
+        &self,
+        _media: StagedMedia,
+        _format: AudioFormat,
+    ) -> Result<(StagedMedia, i64, StoredAudio), ConvertError> {
+        Err(ConvertError::Unavailable)
+    }
+}
+
+/// `Busy` is answered `503`: the upload can be tried again later.
+#[tokio::test]
+async fn unavailable_encoder_reports_busy_and_stores_nothing() {
+    let deps = TestDeps::new();
+    let program_id = deps.seed_program("Holder Program").await;
+    let handler = UploadMeditationCommandHandler::new(
+        deps.meditations.clone(),
+        deps.memberships.clone(),
+        deps.programs.clone(),
+        Arc::new(FakeValidator),
+        Arc::new(UnavailableConverter),
+        deps.store.clone(),
+        deps.staging.clone(),
+        deps.clock.clone(),
+        TEST_MAX_UPLOAD_BYTES,
+    );
+    let command = upload(&deps, "Later", program_id, b"OggS....OpusHead");
+
+    let result = handler.handle(command).await;
+
+    assert_eq!(result.unwrap_err(), ApplicationError::Busy);
+    assert_eq!(deps.staging.file_count(), 0);
+    assert!(deps.store.is_empty());
 }
