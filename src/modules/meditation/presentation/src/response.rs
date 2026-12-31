@@ -74,7 +74,8 @@ async fn ensure_free_space(staging: &dyn UploadStaging, cap: usize) -> Result<()
 }
 
 fn staging_failure(error: StagingError) -> ApiError {
-    tracing::error!(%error, "upload staging failed");
+    let cause = without_paths(&error.to_string());
+    tracing::error!(%cause, "upload staging failed");
     ApiError::StatusCode(StatusCode::INTERNAL_SERVER_ERROR)
 }
 
@@ -117,10 +118,29 @@ pub(crate) fn status_for(error: &ApplicationError) -> StatusCode {
     }
 }
 
+/// A failure cause as it may be logged: a path carries names that people
+/// typed, so it is left out, up to the message that follows it.
+fn without_paths(cause: &str) -> String {
+    let Some(separator) = cause.find('/') else {
+        return cause.to_owned();
+    };
+    // A relative path starts with its folder, before the first separator.
+    let start = cause[..separator].rfind(' ').map_or(0, |space| space + 1);
+    let reason = cause[start..]
+        .rfind(": ")
+        .map_or("", |at| &cause[start + at..]);
+    format!("{}<path>{reason}", &cause[..start])
+}
+
 /// Maps application errors onto the API contract (404 stays generic, no
 /// internal detail leaks).
 pub fn application_error_response(error: ApplicationError) -> Response {
     let status = status_for(&error);
+    if status == StatusCode::INTERNAL_SERVER_ERROR {
+        // The answer carries no detail, so the log is the only trace of it.
+        let cause = without_paths(&error.to_string());
+        tracing::error!(%cause, "request failed with an internal error");
+    }
     let message = match &error {
         ApplicationError::Repository(_) | ApplicationError::Storage(_) => {
             "internal error".to_owned()
