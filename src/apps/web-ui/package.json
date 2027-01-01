@@ -16,7 +16,7 @@
     "astro": "7.4.14",
     "clsx": "^2",
     "dompurify": "3.5.1",
-    "marked": "18.4.0",
+    "marked": "18.4.1",
     "phosphor-svelte": "^3.1.0",
     "svelte": "^5.60.2",
     "tailwind-merge": "^3.7.3",
